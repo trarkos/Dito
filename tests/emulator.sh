@@ -148,13 +148,19 @@ allow_reader
 adb shell cmd statusbar add-tile "$app/$code.ReadTile"
 adb shell am start -W -a android.settings.SETTINGS
 sleep 8 # o uiautomator suspende a leitura, e o Android precisa de um tempo para religá-la
-# O celular virtual às vezes perde o toque simulado neste botão.
+# O celular virtual às vezes não coloca o botão no painel; tocar de novo não adianta, é preciso recolocar.
+tiles() { adb shell settings get secure sysui_qs_tiles | grep -qF "$code.ReadTile" && echo 'no painel' || echo 'fora do painel'; }
 for go in 1 2 3; do
   adb shell cmd statusbar click-tile "$app/$code.ReadTile"
   sleep 6
   if wait_for 'Qual você quer entender' 10; then break; fi
+  echo "Tentativa $go: botão $(tiles)"
+  adb shell dumpsys activity services "$app" | grep -E 'ServiceRecord|ConnectionRecord' || true
   if [ "$go" = 3 ]; then echo 'O botão rápido não abriu a leitura.'; exit 1; fi
-  sleep 8
+  adb shell cmd statusbar remove-tile "$app/$code.ReadTile"
+  sleep 3
+  adb shell cmd statusbar add-tile "$app/$code.ReadTile"
+  sleep 10
 done
 echo "Botão rápido: abriu na tentativa $go"
 shot 4-tela-lida
