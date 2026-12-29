@@ -113,8 +113,8 @@ const showPanel = () => {
   const { workArea } = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
   if (!panel.isVisible()) {
     const [width] = panel.getSize();
-    const height = Math.min(720, workArea.height - 40);
-    panel.setBounds({ x: workArea.x + workArea.width - width - 20, y: workArea.y + Math.round((workArea.height - height) / 3), width, height });
+    const height = Math.min(720, workArea.height - 112); // sem cobrir a barra
+    panel.setBounds({ x: workArea.x + workArea.width - width - 20, y: workArea.y + Math.max(8, Math.round((workArea.height - 100 - height) / 2)), width, height });
   }
   panel.show();
   panel.focus();
@@ -197,7 +197,7 @@ const CALLS = {
   status,
   open: () => arrive({}),
   tab: (tab) => { if (['write', 'phrases'].includes(tab)) arrive({ tab }); },
-  paste: () => arrive({ text: clipboard.readText().trim().slice(0, 20_000), copied: true }),
+  paste: async () => arrive({ text: (await clipboard.readText()).trim().slice(0, 20_000), copied: true }),
   mark,
   area: (area, view) => { if (marking.includes(view)) readArea(view, area); },
   unmark: stopMarking,
@@ -226,7 +226,7 @@ const CALLS = {
     if (paused || typeof text !== 'string' || !(rate > 0.4 && rate < 1.6)) throw new Error('voz');
     return speak({ text: text.slice(0, 600), rate });
   },
-  copy: (text) => { if (typeof text === 'string') clipboard.writeText(text); },
+  copy: (text) => { if (typeof text === 'string') return clipboard.writeText(text); },
   voice: (id) => { if (VOICES.some((voiceOf) => voiceOf.id === id)) save({ voice: id }); tell(); },
   keys: (keys) => { if (KEYS.includes(keys)) { save({ keys }); setKeys(); } tell(); },
   quit: () => app.quit(),
