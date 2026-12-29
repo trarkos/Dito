@@ -334,8 +334,11 @@ shot 16c-balao
 read -r x1 y1 x2 y2 <<< "$(card)" || { echo 'O balão não apareceu.'; exit 1; }
 echo "Balão em $x1,$y1 até $x2,$y2"
 check() { adb shell input tap $((x1 + (x2 - x1) / 4)) $(($(card | cut -d' ' -f4) - 100)); sleep 7; }
-tap 'Mensagem' || adb shell input tap 500 2450
-sleep 3
+# O campo fica no pé da página; a altura vem da imagem, porque o celular virtual pode ter menos que o pedido.
+tall=$(python3 -c "import struct,sys; print(struct.unpack('>I', open(sys.argv[1], 'rb').read(24)[20:24])[0])" "$out/16c-balao.png")
+adb shell input tap 500 $((tall * 91 / 100))
+sleep 4
+adb shell dumpsys input_method | grep -q 'mInputShown=true' || { shot 16c-sem-teclado; echo 'O teclado não abriu.'; exit 1; }
 adb shell input text 'Sorry%sfor%sthe%slete'
 sleep 2
 check
@@ -349,6 +352,7 @@ adb logcat -d | grep -oE 'conferir: .*' | tail -2
 # A página só chega ao fim da aula se o balão achou na imagem a frase certa.
 adb shell am start -W -n "$app/$code.MainActivity"
 wait_for 'Copiar resposta' 15
+shot 16f-pronto
 kill "$server"
 
 echo '== Foto compartilhada: lê o texto dentro da imagem'

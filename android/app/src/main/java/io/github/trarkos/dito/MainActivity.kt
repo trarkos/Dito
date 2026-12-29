@@ -180,6 +180,8 @@ class MainActivity : Activity() {
     override fun onStart() {
         super.onStart()
         visible = true
+        front = true
+        Screen.running?.balloonVisible()
         clock.removeCallbacks(rest)
         // Na volta, refaz o que a saída desfez ou interrompeu.
         if (bases.isNotEmpty() && (engine == null || bases.any { !savedFor(it).exists() })) prepare(bases)
@@ -188,6 +190,8 @@ class MainActivity : Activity() {
     override fun onStop() {
         super.onStop()
         visible = false
+        front = false
+        Screen.running?.balloonVisible()
         voice?.stop()
         // Fora da tela, só termina a aula que a pessoa pediu.
         if (lessons.get() == 0) engine?.cancel()
@@ -450,6 +454,10 @@ class MainActivity : Activity() {
 
         fun writeIntent(context: Context): Intent =
             Intent(context, MainActivity::class.java).setAction(WRITE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+        /** Se o Papadito está na frente; o balão do chat só aparece fora dele. */
+        @Volatile var front = false
+            private set
 
         const val WRITE = "io.github.trarkos.dito.ESCREVER"
         const val PASTE = "io.github.trarkos.dito.COPIADO"

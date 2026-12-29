@@ -98,7 +98,9 @@ class Screen : Service() {
     }
 
     /** Tira a arara e o balão da frente enquanto a pessoa escolhe um texto. */
-    fun birdVisible(on: Boolean) { writer?.visible(on) ?: bird?.visible(on) }
+    fun birdVisible(on: Boolean) { writer?.visible(on && !MainActivity.front) ?: bird?.visible(on) }
+
+    fun balloonVisible() { writer?.visible(!MainActivity.front) }
 
     /** Mostra o balão que dita e confere o que a pessoa escreve no chat. A arara dá lugar a ele. */
     fun write(): Boolean {
