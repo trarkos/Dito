@@ -38,7 +38,12 @@ class Eyes(context: Context) : AutoCloseable {
     private fun open(context: Context, name: String): OrtSession = env.createSession(context.assets.open(name).use { it.readBytes() }, options)
 
     /** Todos os trechos da imagem, com as linhas da mesma mensagem já juntas. */
-    fun read(image: Bitmap): List<Found> = group(find(image).mapNotNull { box -> spell(image, box)?.let { Found(it, box) } })
+    fun read(image: Bitmap): List<Found> = group(pieces(image))
+
+    /** Linha por linha, sem juntar as que parecem da mesma mensagem. */
+    fun rows(image: Bitmap): List<Found> = lines(pieces(image))
+
+    private fun pieces(image: Bitmap) = find(image).mapNotNull { box -> spell(image, box)?.let { Found(it, box) } }
 
     override fun close() {
         finder.close()
@@ -163,8 +168,8 @@ class Eyes(context: Context) : AutoCloseable {
             "can could should i'm it's don't what when where who why how not all any now new out up about if but or so just my she he please thanks " +
             "thank hello hi good great know want need get let's by an after before here there yes").split(' ').toSet()
 
-        /** Junta pedaços da mesma linha e linhas da mesma mensagem. */
-        fun group(pieces: List<Found>): List<Found> {
+        /** Junta pedaços da mesma linha. */
+        private fun lines(pieces: List<Found>): List<Found> {
             val rows = mutableListOf<Found>()
             for (piece in pieces.sortedBy { it.box.left }) {
                 val at = rows.indexOfLast { row ->
@@ -174,8 +179,13 @@ class Eyes(context: Context) : AutoCloseable {
                 }
                 if (at < 0) rows += piece else rows[at] = join(rows[at], piece)
             }
+            return rows
+        }
+
+        /** Junta pedaços da mesma linha e linhas da mesma mensagem. */
+        fun group(pieces: List<Found>): List<Found> {
             val blocks = mutableListOf<Pair<Found, Rect>>() // o bloco e a última linha dele
-            for (row in rows.map { Found(it.text.replace(CLOCK, "").trim(), it.box) }.filter { it.text.isNotEmpty() }.sortedBy { it.box.top }) {
+            for (row in lines(pieces).map { Found(it.text.replace(CLOCK, "").trim(), it.box) }.filter { it.text.isNotEmpty() }.sortedBy { it.box.top }) {
                 val at = blocks.indexOfLast { (_, line) ->
                     val height = min(line.height(), row.box.height())
                     val alike = max(line.height(), row.box.height()) < height * 1.4f

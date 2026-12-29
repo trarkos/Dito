@@ -556,7 +556,7 @@ try {
   await roomy('31-grande-ajustes');
   letters = 1;
 
-  // Versão simples do Android: lê a tela pela captura; nada da Acessibilidade nem do balão aparece.
+  // Versão simples do Android: lê a tela e confere o chat pela captura; nada da Acessibilidade aparece.
   await size(407, 592);
   await send('Page.navigate', { url: `${url}app.html?simples` });
   await until('window.dito?.reset && document.querySelectorAll("#phrases button").length > 20');
@@ -569,7 +569,46 @@ try {
   await click('[data-open=phrases]');
   await click('#phrases button');
   await on('dictate');
-  assert.equal(await run('document.querySelector("#dictate .in-chat").offsetHeight'), 0);
+  await click('#dictate .in-chat');
+  assert.ok(await run('document.getElementById("settings-title").closest("dialog").open'), 'desligado, precisa abrir os ajustes');
+  await run('(() => { const old = DitoAndroid.settings; DitoAndroid.settings = () => JSON.stringify({ ...JSON.parse(old()), over: true, floats: false }); })()');
+  await until('!document.getElementById("over-bird").hidden && document.getElementById("over-note").hidden');
+  await run('(() => { const old = DitoAndroid.settings; DitoAndroid.settings = () => JSON.stringify({ ...JSON.parse(old()), floats: true }); })()');
+  await until('document.getElementById("over-bird").hidden');
+  await click('#close-settings');
+  await run('localStorage.removeItem("chat-imagem"); window.followed = 0');
+  await click('#dictate .in-chat');
+  assert.match(await text('#consent-text'), /Conferir/);
+  await look('34-simples-chat');
+  await click('#allow-chat');
+  assert.equal(await run('window.followed'), 1);
+  const seen = (...lines) => run(`JSON.stringify(window.dito.seen(${JSON.stringify([['Did you see it?', 300], ...lines].map(([words, top]) => ({ text: words, left: 60, top, bottom: top + 40 })))}))`).then(JSON.parse);
+  await run('window.spoken = []; window.dito.begin()');
+  await until('window.spoken.length === 1');
+  assert.equal((await seen()).state, 'lost');
+  assert.equal(await run('window.dito.reveal()'), null, 'mostrou a frase sem três erros');
+  for (let i = 1; i <= 3; i++) {
+    const answer = await seen(['Sorry for the lete', 1500]);
+    assert.equal(answer.text, 'Olhe de novo a palavra "lete".');
+    assert.equal(answer.show, i === 3);
+    assert.ok(!JSON.stringify(answer).includes('late'), 'o cartão entregou a palavra');
+  }
+  assert.match(await run('window.dito.reveal().text'), /late/);
+  await run('window.spoken = []');
+  const next = await seen(['Sorry for the late', 1500]);
+  assert.equal(`${next.state} ${next.show}`, 'going false');
+  await until('window.spoken.length === 1');
+  assert.equal((await seen(['Sorry for the late reply', 1500])).state, 'done');
+  await on('done');
+  // "Escrever", na arara: começa uma frase nova ou responde o que acabou de ser lido.
+  await run('window.arrive({ write: true })');
+  assert.ok(await run('document.getElementById("draft").offsetHeight > 0 && document.activeElement.id === "draft"'));
+  await run('document.getElementById("download").click()');
+  await until('document.getElementById("setup").hidden');
+  await run('window.lessons = ["Em português:\\n1. Você pode vir à minha festa\\n2. no sábado?"]; window.arrive({ text: "Can you come to my party on Saturday?" })');
+  await until('document.getElementById("reply").offsetHeight > 0');
+  await run('window.arrive({ write: true })');
+  await on('respond');
 
   // Windows: marcar a área só com o teclado.
   await size(1280, 720);

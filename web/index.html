@@ -137,7 +137,7 @@
   <p id="copied" role="status"></p>
 </main>
 <script type="module">
-import { BASES, buildPrompt, compare, explained, follow, grammarFor, languageOf, marksFor, memoryWarning, parseAnswer, practiceOf, readable, readyAnswer, readyMade, wordsOf } from './core.js';
+import { BASES, buildPrompt, compare, explained, follow, grammarFor, languageOf, marksFor, memoryWarning, parseAnswer, practiceOf, readable, readyAnswer, readyMade, wordsOf, writtenIn } from './core.js';
 import { PHRASES } from './phrases.js';
 // Até aqui a página fica vazia, para não aparecer desmontada enquanto abre.
 document.body.classList.remove('opening');
@@ -833,7 +833,7 @@ if (app) {
     button.addEventListener('click', () => {
       const { replyParts, replyPt } = state.lesson;
       hush();
-      chat = { text: replyParts.join(' '), parts: replyParts, pt: replyPt, next: 0 };
+      chat = { text: replyParts.join(' '), parts: replyParts, pt: replyPt, next: 0, best: 0, misses: 0 };
       app.follow();
     });
   }
@@ -857,10 +857,40 @@ if (app) {
     return { state: now, title: seen[0], text: seen[1] };
   };
   /** Fala o pedaço em que a pessoa está. */
-  app.hear = () => {
-    if (!chat) return;
+  const chatPart = () => {
     let left = chat.next;
-    say(chat.parts.find((text) => (left -= wordsOf(text).length) < 0) ?? chat.text);
+    return chat.parts.find((text) => (left -= wordsOf(text).length) < 0) ?? chat.text;
+  };
+  app.hear = (slow) => { if (chat) say(chatPart(), slow); };
+  /** O cartão abriu por cima do chat: já dita o começo. */
+  app.begin = () => {
+    if (chat && !silent) app.hear();
+    return app.typed('', true);
+  };
+  /** Linhas lidas da tela quando a pessoa tocou em "Conferir". show: já pode pedir para ver o pedaço. */
+  app.seen = (rows) => {
+    if (!chat) return null;
+    const typed = writtenIn(chat.text, rows);
+    if (typed === null) return { state: 'lost', title: 'Não achei sua frase', text: 'Ela precisa estar aparecendo na tela. Toque em "Ouvir" e escreva no chat.', show: chat.misses >= 3 };
+    const answer = app.typed(typed, true);
+    if (answer.state === 'wrong') chat.misses++;
+    else if (chat.next > chat.best) {
+      Object.assign(chat, { best: chat.next, misses: 0 });
+      if (answer.state === 'going' && !silent) app.hear();
+    }
+    return { ...answer, show: chat.misses >= 3 };
+  };
+  app.reveal = () => (chat && chat.misses >= 3 ? { state: 'clue', title: 'Escreva assim', text: chatPart(), show: true } : null);
+  /** "Escrever", na arara ou na notificação: responde o que acabou de ser lido ou começa uma frase nova. */
+  app.write = () => {
+    const { step, work, lesson } = state;
+    if (step === 'learn' && !work && lesson.chunks.length && !lesson.replyParts.length) return go({ step: 'respond', word: null });
+    if (step === 'respond' && !work) return;
+    request?.abort();
+    tab = 'write';
+    $('draft').value = '';
+    go({ ...fresh(), outside: true });
+    $('draft').focus();
   };
   app.clue = () => {
     if (!chat) return null;

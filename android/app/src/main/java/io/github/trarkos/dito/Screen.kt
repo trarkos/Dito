@@ -54,6 +54,7 @@ class Screen : Service() {
     private var projection: MediaProjection? = null
     private var display: VirtualDisplay? = null
     private var bird: Bird? = null
+    private var writer: Writer? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -77,12 +78,13 @@ class Screen : Service() {
         }
         running = this
         Shortcut.refresh(this)
-        if (birdWanted(this) && Settings.canDrawOverlays(this)) bird = Bird(this).also { it.show() }
+        showBird()
         return START_NOT_STICKY
     }
 
     override fun onDestroy() {
         if (running === this) running = null
+        writer?.stop()
         bird?.hide()
         display?.release()
         projection?.stop()
@@ -91,8 +93,25 @@ class Screen : Service() {
         super.onDestroy()
     }
 
-    /** Tira a arara da frente enquanto a pessoa escolhe um texto. */
-    fun birdVisible(on: Boolean) { bird?.visible(on) }
+    fun showBird() {
+        if (bird == null && birdWanted(this) && Settings.canDrawOverlays(this)) bird = Bird(this).also { it.show() }
+    }
+
+    /** Tira a arara e o balão da frente enquanto a pessoa escolhe um texto. */
+    fun birdVisible(on: Boolean) { writer?.visible(on) ?: bird?.visible(on) }
+
+    /** Mostra o balão que dita e confere o que a pessoa escreve no chat. A arara dá lugar a ele. */
+    fun write(): Boolean {
+        writer?.stop()
+        val now = Writer(this) { writer = null; bird?.visible(true) }
+        if (!now.start()) {
+            Toast.makeText(this, "Não consegui mostrar o balão. Permita que o Papadito apareça sobre outros apps.", Toast.LENGTH_LONG).show()
+            return false
+        }
+        writer = now
+        bird?.visible(false)
+        return true
+    }
 
     @Suppress("DEPRECATION")
     private fun size() = Point().also { getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY).getRealSize(it) }
@@ -135,6 +154,7 @@ class Screen : Service() {
         getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         val icon = Icon.createWithResource(this, R.drawable.glyph)
         val read = PendingIntent.getActivity(this, 11, Look.intent(this), PendingIntent.FLAG_IMMUTABLE)
+        val write = PendingIntent.getActivity(this, 13, MainActivity.writeIntent(this), PendingIntent.FLAG_IMMUTABLE)
         val off = PendingIntent.getService(this, 12, Intent(this, Screen::class.java).setAction(OFF), PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(icon)
@@ -145,6 +165,7 @@ class Screen : Service() {
             .setOngoing(true)
             .setShowWhen(false)
             .addAction(Notification.Action.Builder(icon, "Ler", read).build())
+            .addAction(Notification.Action.Builder(icon, "Escrever", write).build())
             .addAction(Notification.Action.Builder(icon, "Desligar", off).build())
             .apply { if (Build.VERSION.SDK_INT >= 31) setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE) }
             .build()
@@ -174,7 +195,7 @@ class Allow : Activity() {
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         step = state?.getInt("passo") ?: 0
-        if (Screen.running != null) return finish()
+        if (Screen.running != null && (!Screen.birdWanted(this) || Settings.canDrawOverlays(this))) { Screen.running?.showBird(); return finish() }
         if (state == null) next()
     }
 
@@ -184,6 +205,8 @@ class Allow : Activity() {
     }
 
     private fun next() {
+        // Já estava ligado e só faltava a permissão da arara.
+        if (step > 0) Screen.running?.let { it.showBird(); return finish() }
         when (step++) {
             0 -> if (Screen.birdWanted(this) && !Settings.canDrawOverlays(this)) {
                 Toast.makeText(this, "Permita que o Papadito apareça sobre outros apps e volte.", Toast.LENGTH_LONG).show()
@@ -286,7 +309,8 @@ private class Bird(private val home: Screen) {
             pill(home, text, main).apply { setOnClickListener { close(); act() } },
             LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = (8 * dp).toInt() },
         )
-        add("Ler esta tela", true) { read() }
+        add("Ler esta tela", true) { launch(Look.intent(home)) { Look.opened } }
+        add("Escrever", false) { launch(MainActivity.writeIntent(home)) { MainActivity.asked } }
         add("Desligar", false) { Screen.stop(home) }
         val place = window(WindowManager.LayoutParams.WRAP_CONTENT).apply {
             flags = flags or WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH
@@ -298,12 +322,12 @@ private class Bird(private val home: Screen) {
         if (runCatching { windows.addView(box, place) }.isSuccess) menu = box
     }
 
-    private fun read() {
-        val before = Look.opened
-        runCatching { home.startActivity(Look.intent(home)) }
+    private fun launch(what: Intent, count: () -> Int) {
+        val before = count()
+        runCatching { home.startActivity(what) }
         // Alguns celulares só deixam abrir telas pela arara com uma permissão própria deles.
         view.postDelayed({
-            if (Look.opened == before) Toast.makeText(home, "Seu celular não deixou a arara abrir a leitura. Use o botão Ler da notificação ou veja \"A arara não abre?\" em Ajustes.", Toast.LENGTH_LONG).show()
+            if (count() == before) Toast.makeText(home, "Seu celular não deixou a arara abrir o Papadito. Use os botões da notificação ou veja \"A arara não abre?\" em Ajustes.", Toast.LENGTH_LONG).show()
         }, 2000)
     }
 

@@ -2,7 +2,7 @@
 (() => {
   const native = window.DitoAndroid;
   const $ = (id) => document.getElementById(id);
-  // Só a versão completa tem o balão do chat, que usa a Acessibilidade.
+  // Só a versão completa usa a Acessibilidade; a outra confere o chat por uma imagem, quando a pessoa pede.
   const canFollow = JSON.parse(native.settings()).canFollow !== false;
   const waiting = new Map();
   let last = 0;
@@ -75,7 +75,7 @@
   });
   const settings = make(`<dialog aria-labelledby="settings-title">
     <h2 id="settings-title">Ajustes</h2>
-    <div class="option"><h3>Por cima dos outros apps</h3><p class="note">Toque em "Ler" e escolha um texto que está na tela, até dentro de uma foto. O Android pede sua confirmação ao ligar. Só leio quando você toca, e a imagem é descartada em seguida.</p>
+    <div class="option"><h3>Por cima dos outros apps</h3><p class="note">"Ler" explica um texto que está na tela, até dentro de uma foto. "Escrever" dita a sua frase enquanto você digita no chat. O Android pede sua confirmação ao ligar. Só vejo a tela quando você toca em "Ler" ou "Conferir", e a imagem é descartada em seguida.</p>
       <div class="row"><button class="main" id="over-bird">Ligar com a arara</button><button id="over-note">Só na notificação</button><button id="over-off">Desligar</button></div>
       <div id="bird-help" hidden><p class="note">A arara não abre? Neste celular, permita "Abrir novas janelas enquanto está em segundo plano".</p><button id="open-help">Abrir permissões</button></div></div>
     <div class="option"><h3>Atalho para o texto copiado</h3><p class="note">Copie um texto, puxe a cortina e toque no Papadito. A aula já começa.</p><button id="set-shortcut"></button></div>
@@ -98,14 +98,24 @@
   // Antes do primeiro uso, diz com clareza o que o balão lê.
   const consent = make(`<dialog aria-labelledby="consent-title">
     <h2 id="consent-title">Escrever no chat</h2>
-    <p>Abro o app em que você estava e mostro um balão. Enquanto ele estiver na tela, leio o que você digita <b>só naquele app</b>, para dizer o que corrigir.</p>
-    <p class="note" style="margin-block:10px">Não leio senhas, não guardo o texto e não envio nada. Quem escreve e envia é você. O balão some quando você sai do app ou toca em "Parar".</p>
+    <p id="consent-text"></p>
+    <p class="note" style="margin-block:10px" id="consent-more"></p>
     <div class="row"><button class="main" id="allow-chat">Entendi, começar</button><button id="deny-chat">Agora não</button></div>
   </dialog>`);
   document.body.append(consent);
+  const usesReader = () => JSON.parse(native.settings()).reader;
+  const followKey = () => (usesReader() ? 'chat' : 'chat-imagem');
+  const explainFollow = () => {
+    const [what, more] = usesReader()
+      ? ['Abro o app em que você estava e mostro um balão. Enquanto ele estiver na tela, leio o que você digita só naquele app, para dizer o que corrigir.', 'Não leio senhas, não guardo o texto e não envio nada. Quem escreve e envia é você. O balão some quando você sai do app ou toca em "Parar".']
+      : ['Abro o app em que você estava e dito a frase em um cartão. Escreva no chat e toque em "Conferir": só aí vejo a tela, para achar a sua frase e dizer o que corrigir.', 'A imagem é lida no seu celular e descartada. Não guardo nem envio nada. Quem escreve e envia é você.'];
+    $('consent-text').textContent = what;
+    $('consent-more').textContent = more;
+    consent.showModal();
+  };
   $('deny-chat').addEventListener('click', () => consent.close());
   $('allow-chat').addEventListener('click', () => {
-    localStorage.setItem('chat', '1');
+    localStorage.setItem(followKey(), '1');
     consent.close();
     native.follow();
   });
@@ -117,12 +127,14 @@
     const raw = native.settings();
     if (raw === known) return;
     known = raw;
-    const { shortcut, reader, over, strict, tile, voice, voices, portuguese } = JSON.parse(raw);
+    const { shortcut, reader, over, floats, strict, tile, voice, voices, portuguese } = JSON.parse(raw);
     readsPortuguese = portuguese;
     window.dito?.voices?.();
     $('pt-note').textContent = portuguese ? 'O botão "PT", no alto da tela, lê em português.' : 'Para ouvir também em português, instale a voz "Português (Brasil)" nas configurações de texto em voz do Android.';
     card.hidden = Boolean(over || reader);
-    $('over-bird').hidden = $('over-note').hidden = Boolean(over);
+    // Ligado só na notificação, ainda dá para chamar a arara.
+    $('over-bird').hidden = Boolean(over && floats);
+    $('over-note').hidden = Boolean(over);
     $('over-off').hidden = !over;
     $('bird-help').hidden = !strict;
     for (const [button, on] of [[$('set-shortcut'), shortcut], [$('set-reader'), reader]]) {
@@ -187,11 +199,12 @@
   window.dito = {
     sheet: (on) => native.sheet(on),
     reads: true,
-    follow: canFollow && (() => {
-      if (!JSON.parse(native.settings()).reader) return settings.showModal();
-      if (localStorage.getItem('chat')) native.follow();
-      else consent.showModal();
-    }),
+    follow: () => {
+      const { reader, over, floats } = JSON.parse(native.settings());
+      if (!reader && !(over && floats)) return settings.showModal();
+      if (localStorage.getItem(followKey())) native.follow();
+      else explainFollow();
+    },
     leave: () => { window.dito.reset(); native.leave(); },
     device: 'celular',
     memory: native.memory(),
@@ -200,7 +213,7 @@
     // Apresentação da primeira abertura: o que a arara diz e a lista de cada passo.
     intro: [
       { says: ['Oi, eu sou o Papadito!', 'Seu professor de inglês, de graça.'], list: ['Explico textos em inglês, pedaço por pedaço.', 'Ajudo você a responder: eu dito, você escreve e eu corrijo.', 'Corrijo seu inglês e tenho frases prontas para o dia a dia.'] },
-      { says: ['Como me chamar', 'Escolha o jeito mais fácil para você.'], list: ['Deixe a arara por cima dos outros apps: ela lê a tela quando você toca. Ligue em Ajustes.', 'Ou selecione um texto em outro app e escolha "Papadito".', 'Ou compartilhe uma foto ou um texto com o Papadito.'] },
+      { says: ['Como me chamar', 'Escolha o jeito mais fácil para você.'], list: ['Deixe a arara por cima dos outros apps: ela lê a tela e ajuda você a escrever no chat. Ligue em Ajustes.', 'Ou selecione um texto em outro app e escolha "Papadito".', 'Ou compartilhe uma foto ou um texto com o Papadito.'] },
       { says: ['Seus textos são só seus', 'E eu também posso errar.'], list: ['Nada do que você lê ou escreve sai do celular nem fica guardado.', 'Só uso a internet para baixar o professor (2,6 GB) e quando você procura uma atualização.', 'Sou uma IA. Confira antes de usar em algo importante.'] },
     ],
     busy: 'Tudo acontece no seu celular, sem internet.',
@@ -221,7 +234,8 @@
       const raw = window.dito.open && native.take();
       if (!raw) return;
       settings.close();
-      const { text, copied, lines, inside } = JSON.parse(raw);
+      const { text, copied, lines, inside, write } = JSON.parse(raw);
+      if (write) return window.dito.write();
       if (lines) return window.dito.pick(lines);
       window.dito.open(text, Boolean(text) && !inside);
       if (copied && !text) window.dito.fail('Você ainda não copiou nenhum texto. Copie em outro app e tente de novo.');

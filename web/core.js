@@ -128,6 +128,92 @@ export const follow = (expectedText, typedText, settled = true) => {
   return { state: 'wrong', kind: now.marks[at].status, word: now.marks[at].text, after: now.marks[at - 1]?.text ?? '', next: gap < 0 ? Math.min(now.n, want.length - 1) : gap };
 };
 
+// A leitura da imagem troca letras de mesmo desenho e pode perder um apóstrofo; isso não é erro de quem escreveu.
+const shape = (word) => word.toLowerCase().replace(/[|1l]/g, 'i').replace(/0/g, 'o').replace(/[^\p{L}\p{N}]/gu, '').replace(/rn/g, 'm').replace(/vv/g, 'w');
+const distance = (a, b) => {
+  let row = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) next.push(Math.min(next[j - 1] + 1, row[j] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)));
+    row = next;
+  }
+  return row[b.length];
+};
+const alike = (a, b) => {
+  if (a === b) return 1;
+  if (Math.min(a.length, b.length) < 3 || Math.abs(a.length - b.length) > 2) return 0;
+  if ([...a].sort().join('') === [...b].sort().join('')) return 0.7;
+  const most = Math.max(a.length, b.length);
+  return distance(a, b) <= (most >= 7 ? 2 : most >= 4 ? 1 : 0) ? 0.7 : 0;
+};
+/** Quanto um trecho lido se parece com a frase, na ordem das palavras. */
+const resembles = (want, text) => {
+  const got = wordsOf(text).map(shape);
+  if (!got.length) return 0;
+  const best = Array.from({ length: want.length + 1 }, () => new Array(got.length + 1).fill(0));
+  for (let i = want.length - 1; i >= 0; i--) {
+    for (let j = got.length - 1; j >= 0; j--) best[i][j] = Math.max(best[i + 1][j], best[i][j + 1], best[i + 1][j + 1] + alike(want[i], got[j]));
+  }
+  const hits = best[0][0];
+  return hits < got.length / 2 ? 0 : hits - (got.length - hits) / 2;
+};
+/** Desfaz só os enganos da leitura. O que a pessoa errou continua errado. */
+const mend = (words, want, text) => {
+  const got = wordsOf(text.replace(/\|\s*$/, '').replace(/(^|\s)\|(?=[\s'’])/g, '$1I'));
+  const fixed = [];
+  for (let i = 0; i < got.length; i++) {
+    const now = shape(got[i]);
+    const last = i === got.length - 1;
+    let at = want.indexOf(now);
+    // No fim, a barrinha do cursor pode parecer uma letra.
+    if (at < 0 && last && now.length > 2 && now.endsWith('i')) at = want.indexOf(now.slice(0, -1));
+    if (at >= 0) { fixed.push(words[at]); continue; }
+    const pair = last ? -1 : want.indexOf(now + shape(got[i + 1]));
+    if (pair >= 0 && /['’]/.test(words[pair])) { fixed.push(words[pair]); i++; continue; }
+    // Palavras lidas sem o espaço entre elas.
+    let glued = null;
+    for (let n = 2; n <= 6 && !glued && now.length >= 8; n++) {
+      for (let j = 0; j + n <= want.length && !glued; j++) if (want.slice(j, j + n).join('') === now) glued = words.slice(j, j + n);
+    }
+    fixed.push(...(glued ?? [got[i]]));
+  }
+  return fixed.join(' ');
+};
+
+/**
+ * Acha, entre as linhas lidas da tela, a frase que a pessoa está escrevendo. rows: { text, left, top, bottom }.
+ * null: nada na tela se parece com ela.
+ */
+export const writtenIn = (expectedText, rows) => {
+  const words = wordsOf(expectedText);
+  const want = words.map(shape);
+  const shared = (a, b) => Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > Math.min(a.bottom - a.top, b.bottom - b.top) / 2;
+  // Três trechos lado a lado são as sugestões do teclado, que podem mostrar a palavra já corrigida.
+  const lines = rows.filter((row) => rows.filter((other) => other !== row && shared(row, other)).length < 2).sort((a, b) => a.top - b.top);
+  const found = [];
+  lines.forEach((first, i) => {
+    let { text } = first;
+    let last = first;
+    const add = () => found.push({ text, top: first.top, bottom: last.bottom, score: resembles(want, text) });
+    add();
+    for (const line of lines.slice(i + 1)) {
+      const height = last.bottom - last.top;
+      const gap = line.top - last.bottom;
+      if (gap > height * 1.2) break;
+      if (gap < -height / 2 || Math.abs(line.left - last.left) > height * 3) continue;
+      text += ` ${line.text}`;
+      last = line;
+      add();
+    }
+  });
+  let best = null;
+  for (const one of found) if (one.score > 0 && (!best || one.score >= best.score)) best = one;
+  if (!best) return null;
+  // Uma mensagem parecida mais acima já foi enviada: o campo de escrever fica embaixo dela.
+  for (const one of found) if (one.top >= best.bottom && one.score >= Math.max(1, best.score * 0.6)) best = one;
+  return mend(words, want, best.text);
+};
+
 const ENDS = /[.!?;:…]["')\]]*$/;
 const LINKS = new Set(['and', 'but', 'so', 'or', 'because', 'that', 'which', 'if', 'when', 'while', 'before', 'after', 'to', 'for', 'with', 'at', 'in', 'on', 'from', 'about']);
 

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { PHRASES } from '../web/phrases.js';
 import { KNOWN, TIPS, changesOf, daysIn, lost, lostInEnglish, mustAsk, readyReply, ruleFor, tipFor } from '../web/tips.js';
-import { BASES, buildPrompt, compare, explained, follow, grammarFor, languageOf, looksEnglish, marksFor, parseAnswer, piecesOf, practiceOf, readable, readyMade, split, wordsOf, memoryWarning } from '../web/core.js';
+import { BASES, buildPrompt, compare, explained, follow, grammarFor, languageOf, looksEnglish, marksFor, parseAnswer, piecesOf, practiceOf, readable, readyMade, split, wordsOf, writtenIn, memoryWarning } from '../web/core.js';
 
 const show = (expected, typed) => compare(expected, typed).typed.map((w) => `${w.status}:${w.text}`).join(' ');
 
@@ -261,6 +261,35 @@ test('confere a frase enquanto ela é escrita em outro app', () => {
   assert.equal(follow("I'm on my way.", 'I am on', true).state, 'going');
   // Nada do que ele devolve mostra a palavra certa.
   assert.ok(!JSON.stringify(follow('Yes, I would love to come.', 'yes i wuld', true)).includes('would'));
+});
+
+test('acha na tela a frase que a pessoa está escrevendo', () => {
+  const row = (text, top, left = 60, height = 40) => ({ text, left, top, bottom: top + height });
+  const want = 'Sorry for the late reply.';
+  const chat = [row('9:41', 10), row('Ana', 100), row('Did you get my message yesterday?', 300), row('Olá, tudo bem?', 420)];
+  const read = (...rows) => writtenIn(want, [...chat, ...rows]);
+  assert.equal(read(row('Sorry for the lete', 1500)), 'Sorry for the lete'); // o erro da pessoa continua lá
+  assert.equal(read(row('Message', 1500)), null);
+  assert.equal(read(), null);
+  // Mensagem em duas linhas, com o cursor no fim.
+  assert.equal(follow(want, read(row('Sorry for the', 1500), row('late reply|', 1546)), true).state, 'done');
+  assert.equal(follow(want, read(row('Sorry for the late', 1500), row('Send', 1505, 900)), true).state, 'going');
+  // As sugestões do teclado não contam: podem mostrar a palavra já corrigida.
+  assert.equal(read(row('Sory', 1500), row('Sory', 1640, 60), row('Sorry', 1640, 400), row('Story', 1640, 800)), 'Sory');
+  // A mesma frase enviada antes, mais acima, não vale como a de agora.
+  assert.equal(read(row('Sorry for the late reply', 700), row('Sorry for the lete reply', 1500)), 'Sorry for the lete reply.');
+  // Enganos da leitura não viram erro da pessoa.
+  const ok = (expected, seen) => follow(expected, writtenIn(expected, [...chat, row(seen, 1500)]), true).state;
+  assert.equal(ok("I'm on my way.", 'l’m on my way'), 'done');
+  assert.equal(ok("I'm on my way.", 'Im on my way'), 'done');
+  assert.equal(ok("I'm on my way.", "I' m on my way"), 'done');
+  assert.equal(ok('Sorry for the late reply.', 'Sorryforthe late reply'), 'done');
+  assert.equal(ok('I will call you at 10.', '| wi1l call you at 1O'), 'done');
+  assert.equal(ok('See you tomorrow.', 'See you tomorrowl'), 'done');
+  // Já estes são erros de verdade.
+  assert.equal(ok('Thank you a lot.', 'Thank you alot'), 'wrong');
+  assert.equal(ok('See you tomorrow.', 'See you tomorow'), 'wrong');
+  assert.equal(ok('Sorry for the late reply.', 'Sorry the late reply'), 'wrong');
 });
 
 test('avisa quando a memória é pouca, e só então', () => {

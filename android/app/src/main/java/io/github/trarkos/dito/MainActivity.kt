@@ -138,6 +138,7 @@ class MainActivity : Activity() {
         when {
             intent.action == PASTE -> { pasteNext = true; if (hasWindowFocus()) paste(false) }
             intent.action == SCREEN -> arrive(JSONObject().put("lines", JSONArray(intent.getStringArrayExtra(SCREEN).orEmpty().toList())))
+            intent.action == WRITE -> { asked++; arrive(JSONObject().put("write", true)) }
             text != null -> arrive(JSONObject().put("text", text.toString().trim()))
         }
     }
@@ -352,8 +353,13 @@ class MainActivity : Activity() {
 
         /** Volta para o app de antes, com o balão que confere o que a pessoa digita ali. */
         @JavascriptInterface fun follow() = runOnUiThread {
-            moveTaskToBack(true)
-            Reader.running?.follow() ?: run { Reader.wanted = true }
+            val over = Screen.running
+            if (over != null && !Reader.allowed(this@MainActivity)) {
+                if (over.write()) moveTaskToBack(true)
+            } else {
+                moveTaskToBack(true)
+                Reader.running?.follow() ?: run { Reader.wanted = true }
+            }
         }
 
         @JavascriptInterface fun leave() = runOnUiThread { moveTaskToBack(true) }
@@ -375,6 +381,7 @@ class MainActivity : Activity() {
             .put("canFollow", Reader.included(this@MainActivity))
             .put("over", Screen.running != null)
             .put("bird", Screen.birdWanted(this@MainActivity))
+            .put("floats", Settings.canDrawOverlays(this@MainActivity))
             .put("strict", Build.MANUFACTURER.lowercase() in setOf("xiaomi", "poco", "redmi"))
             .put("tile", Build.VERSION.SDK_INT >= 33)
             .put("portuguese", voicesFor("pt", "BR").isNotEmpty())
@@ -437,6 +444,14 @@ class MainActivity : Activity() {
             return true
         }
 
+        /** Quantas vezes "Escrever" já abriu esta tela; a arara usa para saber se o celular deixou. */
+        @Volatile var asked = 0
+            private set
+
+        fun writeIntent(context: Context): Intent =
+            Intent(context, MainActivity::class.java).setAction(WRITE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+        const val WRITE = "io.github.trarkos.dito.ESCREVER"
         const val PASTE = "io.github.trarkos.dito.COPIADO"
         const val SCREEN = "io.github.trarkos.dito.TELA"
         private const val MB = 1024L * 1024

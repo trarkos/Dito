@@ -227,6 +227,12 @@ floating() {
     mine && match($0, / frame=\[[0-9-]+,[0-9-]+\]\[[0-9-]+,[0-9-]+\]/) { spot = substr($0, RSTART + 7, RLENGTH - 7); gsub(/[\[\],]+/, " ", spot) }
     mine && /isVisible=/ { split(spot, n, " "); print (/isVisible=true/ ? "visivel" : "escondida"), int((n[1] + n[3]) / 2), int((n[2] + n[4]) / 2); mine = 0 }'
 }
+# O balão que dita: a janela larga. Devolve esquerda, topo, direita e base.
+card() {
+  adb shell dumpsys window windows | tr -d '\r' | awk -v name="u0 $app}:" '
+    /Window #[0-9]+ Window\{/ { mine = index($0, name) }
+    mine && match($0, / frame=\[[0-9-]+,[0-9-]+\]\[[0-9-]+,[0-9-]+\]/) { spot = substr($0, RSTART + 7, RLENGTH - 7); gsub(/[\[\],]+/, " ", spot); split(spot, n, " "); if (n[3] - n[1] > 1000 && n[4] - n[2] < 1200) { print n[1], n[2], n[3], n[4]; exit } mine = 0 }'
+}
 marked() { screen | tr '>' '\n' | grep 'class="android.widget.Button"' | grep -oE 'content-desc="[^"]+' | sed 's/content-desc="//'; }
 echo "Arara no Papadito: $(floating | tr '\n' ';')"
 floating | grep -q '^visivel' || { echo 'A arara não apareceu.'; exit 1; }
@@ -246,7 +252,7 @@ try() { # nome, comando que abre o app
   sleep 2
   shot 11-menu
   read -r _ x y <<< "$(floating | head -1)"
-  adb shell input tap "$x" $((y - 60)) # "Ler esta tela" fica na metade de cima do menu
+  adb shell input tap "$x" $((y - 170)) # "Ler esta tela" é o primeiro dos três botões
   wait_for 'Qual você quer entender|Toque no texto marcado|Não achei texto' 40
   if screen | grep -q 'Não achei texto'; then tap 'text="Fechar"'; sleep 1; else done=$name; fi
 }
@@ -286,6 +292,65 @@ sleep 3
 adb shell cmd statusbar collapse
 if adb shell dumpsys activity services "$app" | grep -q "$code.Screen"; then echo 'O Papadito não desligou.'; exit 1; fi
 
+echo '== Escrever por cima do chat: dita, e confere pela imagem o que foi digitado'
+# Uma conversa de mentira no navegador do celular virtual, com o campo embaixo, como nos apps de mensagem.
+site=$(mktemp -d)
+cp tests/conversa.html "$site/"
+python3 -m http.server 8765 --bind 127.0.0.1 --directory "$site" > /dev/null 2>&1 &
+server=$!
+adb reverse tcp:8765 tcp:8765
+adb shell "echo '_ --disable-fre --no-first-run --no-default-browser-check' > /data/local/tmp/chrome-command-line"
+adb shell am set-debug-app --persistent com.android.chrome || true
+adb shell pm grant com.android.chrome android.permission.POST_NOTIFICATIONS || true
+adb shell am start -W -a android.intent.action.VIEW -d http://127.0.0.1:8765/conversa.html || true
+sleep 12
+shot 16a-conversa
+adb shell am start -W -n "$app/$code.MainActivity"
+sleep 2
+adb shell am start -W -a "$code.ESCREVER" -n "$app/$code.MainActivity" # aula aberta: vai responder
+wait_for 'O que você quer dizer|Do seu jeito' 20
+adb shell am force-stop "$app"
+adb shell am start -W -n "$app/$code.MainActivity"
+wait_for 'por cima dos outros apps' 30
+tap 'text="Ligar"'
+wait_for 'Ligar com a arara' 10
+tap 'text="Ligar com a arara"'
+sleep 5
+adb shell am start -W -a "$code.ESCREVER" -n "$app/$code.MainActivity"
+wait_for 'Passar para o inglês' 20
+shot 16b-escrever
+adb shell input keyevent KEYCODE_ESCAPE
+tap 'text="Frases"'
+wait_for 'Desculpa a demora para responder' 10
+tap 'text="Desculpa a demora para responder."'
+wait_for 'Escrever no chat' 10
+tap 'text="Escrever no chat"'
+wait_for 'Entendi, começar' 10
+tap 'text="Entendi, começar"'
+sleep 4
+adb shell am start -a android.intent.action.VIEW -d http://127.0.0.1:8765/conversa.html > /dev/null || true
+sleep 6
+shot 16c-balao
+read -r x1 y1 x2 y2 <<< "$(card)" || { echo 'O balão não apareceu.'; exit 1; }
+echo "Balão em $x1,$y1 até $x2,$y2"
+check() { adb shell input tap $((x1 + (x2 - x1) / 4)) $(($(card | cut -d' ' -f4) - 100)); sleep 7; }
+tap 'Mensagem' || adb shell input tap 500 2450
+sleep 3
+adb shell input text 'Sorry%sfor%sthe%slete'
+sleep 2
+check
+shot 16d-balao-erro
+for _ in 1 2 3 4; do adb shell input keyevent 67; done
+adb shell input text 'late%sreply'
+sleep 2
+check
+shot 16e-balao-certo
+adb logcat -d | grep -oE 'conferir: .*' | tail -2
+# A página só chega ao fim da aula se o balão achou na imagem a frase certa.
+adb shell am start -W -n "$app/$code.MainActivity"
+wait_for 'Copiar resposta' 15
+kill "$server"
+
 echo '== Foto compartilhada: lê o texto dentro da imagem'
 adb push "$photo" /sdcard/Pictures/cartaz.png > /dev/null
 adb shell content call --uri content://media --method scan_volume --arg external_primary > /dev/null
@@ -297,4 +362,4 @@ echo "Lido na foto: $(marked | tr '\n' '|')"
 marked | grep -qi 'bring your own bag' || { echo 'Não leu o texto da foto.'; exit 1; }
 adb logcat -d | grep -oE 'imagem [0-9]+x[0-9]+: .*' | tail -4
 healthy
-echo 'Versão simples: fez aulas, leu a tela pela arara e pela notificação, desligou e leu uma foto.'
+echo 'Versão simples: fez aulas, leu a tela pela arara e pela notificação, desligou, conferiu o que foi escrito em uma conversa e leu uma foto.'
