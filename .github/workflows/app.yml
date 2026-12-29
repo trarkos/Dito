@@ -52,7 +52,7 @@ jobs:
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
-        with: { gradle-version: 9.9.4 }
+        with: { gradle-version: 9.5.1 }
       - run: gradle --no-daemon -p android :app:lintVitalRelease :app:assembleRelease -Pabi=${{ matrix.abi }}
       - run: mv android/app/build/outputs/apk/release/app-release.apk dito-${{ matrix.abi }}.apk && ls -l *.apk
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

@@ -268,7 +268,7 @@ Significado: mão; 'give me a hand' é me ajudar${TURN}`,
 /** Partes fixas dos pedidos, na ordem em que vale a pena deixá-las prontas. */
 export const BASES = [BASE.explain, BASE.reply, BASE.word, BASE.answer, BASE.write, BASE.fix];
 
-export const TONES = { normal: '', informal: 'informal, como com um amigo', formal: 'formal e muito educado' };
+const TONES = { normal: '', informal: 'informal, como com um amigo', formal: 'formal e muito educado' };
 const inTone = (tone) => (TONES[tone] ? `\nJeito: ${TONES[tone]}` : '');
 
 const withHelp = (help) => (help ? `\nAjuda: ${help}` : '');
