@@ -4,6 +4,10 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Só para o atalho fixo, se a pessoa ligar. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Papadito por cima dos apps: a arara flutuante e a captura, que o Android confirma com a pessoa ao ligar. -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <queries>
         <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
     </queries>
@@ -42,6 +46,37 @@
             android:noHistory="true"
             android:taskAffinity=""
             android:theme="@android:style/Theme.NoDisplay" />
+        <activity
+            android:name=".Allow"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|fontScale"
+            android:theme="@style/Papadito" />
+        <activity
+            android:name=".Look"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTop"
+            android:taskAffinity=""
+            android:theme="@style/PorCima" />
+        <!-- Foto compartilhada por outro app: só lê a imagem recebida. -->
+        <activity
+            android:name=".LookPhoto"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@style/PorCima">
+            <intent-filter android:label="Papadito">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+        </activity>
+        <service
+            android:name=".Screen"
+            android:exported="false"
+            android:foregroundServiceType="mediaProjection" />
         <service
             android:name=".ReadTile"
             android:exported="true"

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Abre o app em um celular virtual, com o modelo de verdade, e faz aulas com texto
 # escolhido em outro app e com a leitura da tela. Confere também a notificação.
-# Uso: tests/emulator.sh completo.apk modelo.gguf pasta-de-saida simples.apk
+# Uso: tests/emulator.sh completo.apk modelo.gguf pasta-de-saida simples.apk foto.png
 set -euo pipefail
-apk=$1 model=$2 out=$3 simple=$4
+apk=$1 model=$2 out=$3 simple=$4 photo=$5
 app=io.github.trarkos.dito.teste
 code=io.github.trarkos.dito
 mkdir -p "$out"
@@ -25,10 +25,10 @@ wait_for() { # expressão, segundos
   echo "Não apareceu: $1"
   return 1
 }
-# Toca no último item da tela que contém o pedido.
+# Toca no último item da tela que contém o pedido, ou no primeiro, com "head".
 tap() {
   local box x1 y1 x2 y2
-  box=$(screen | tr '>' '\n' | grep -F "$1" | grep -oE 'bounds="[^"]+"' | tail -1 | grep -oE '[0-9]+' | tr '\n' ' ' || true)
+  box=$(screen | tr '>' '\n' | grep -F "$1" | grep -oE 'bounds="[^"]+"' | "${2:-tail}" -1 | grep -oE '[0-9]+' | tr '\n' ' ' || true)
   read -r x1 y1 x2 y2 <<< "$box" || true
   if [ -z "$box" ] || [ $((y2 - y1)) -lt 20 ]; then echo "Não consegui tocar em: $1 (${box:-fora da tela})"; return 1; fi
   adb shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2))
@@ -128,7 +128,10 @@ adb shell am force-stop "$app"
 adb shell am start -W -n "$app/$code.MainActivity"
 wait_for 'text="Ligar"' 30
 shot 3b-inicio
-tap 'text="Ligar"'
+tap 'text="Ligar"' # abre os ajustes
+wait_for 'Atalho para o texto copiado' 10
+shot 3c-ajustes
+tap 'text="Ligar"' head
 wait_for 'text="Allow"' 20
 tap 'text="Allow"'
 sleep 2
@@ -165,14 +168,13 @@ wait_for 'Usar o que copiei' 30
 shot 7-letra-grande
 adb shell settings put system font_scale 1.0
 
-echo '== Versão simples: sem leitura da tela, com as aulas'
+echo '== Versão simples: sem Acessibilidade, com as aulas'
 adb install -r "$simple"
 if adb shell dumpsys package "$app" | grep -qE 'BIND_ACCESSIBILITY|REQUEST_INSTALL'; then echo 'A versão simples pede permissão demais.'; exit 1; fi
 adb shell am force-stop "$app"
 adb shell am start -W -n "$app/$code.MainActivity"
 wait_for 'Usar o que copiei' 30
 shot 8-simples
-if screen | grep -q 'Ler a tela'; then echo 'A versão simples mostra "Ler a tela".'; exit 1; fi
 adb shell setprop log.tag.PapaditoCompacto DEBUG # força o modo para pouca memória
 adb shell am force-stop "$app"
 adb shell "am start -W -a android.intent.action.PROCESS_TEXT -t text/plain -e android.intent.extra.PROCESS_TEXT 'See you at the station' -n $app/$code.MainActivity"
@@ -180,4 +182,65 @@ wait_for 'Começou em' 240
 shot 9-simples-aula
 echo "Aula na versão simples, com pouca memória: $(speed)"
 adb logcat -d | grep 'compacto: true' > /dev/null || { echo 'O modo para pouca memória não foi usado.'; exit 1; }
-echo 'App: fez aulas com texto de outro app e com a leitura da tela, conferiu o que foi digitado em outro app e abriu com a letra grande.'
+
+echo '== Por cima dos apps: liga, lê a tela pela arara e abre a aula'
+adb shell setprop log.tag.PapaditoCompacto INFO
+adb shell appops set "$app" SYSTEM_ALERT_WINDOW allow
+adb shell appops set "$app" PROJECT_MEDIA allow # no celular de verdade, é a pergunta do Android
+adb shell am force-stop "$app"
+adb shell am start -W -n "$app/$code.MainActivity"
+wait_for 'por cima dos outros apps' 30
+tap 'text="Ligar"'
+wait_for 'Ligar com a arara' 10
+tap 'text="Ligar com a arara"'
+sleep 5
+adb shell dumpsys activity services "$app" | grep -q 'isForeground=true' || { echo 'O Papadito não ligou.'; exit 1; }
+adb shell dumpsys notification --noredact | grep 'Papadito ligado' > /dev/null || { echo 'Faltou a notificação de ligado.'; exit 1; }
+adb shell am start -W -a android.settings.SETTINGS
+sleep 3
+shot 10-arara
+adb shell input tap 1103 1610
+sleep 2
+shot 11-menu
+adb shell input tap 800 1525
+marked() { screen | tr '>' '\n' | grep 'class="android.widget.Button"' | grep -oE 'content-desc="[^"]+' | sed 's/content-desc="//'; }
+wait_for 'Qual você quer entender' 40
+shot 12-marcado
+echo "Lido na tela: $(marked | tr '\n' '|')"
+line=$(marked | awk '{ if (length($0) > length(best)) best = $0 } END { print best }')
+tap "content-desc=\"$line\""
+wait_for 'Começou em' 240
+shot 13-aula-por-cima
+echo "Aula pela arara: $(speed)"
+
+echo '== Por cima dos apps: lê pela notificação e desliga'
+adb shell am start -W -a android.settings.SETTINGS
+sleep 2
+adb shell cmd statusbar expand-notifications
+wait_for 'Papadito ligado' 20
+shot 14-notificacao
+tap 'text="Papadito ligado"'
+wait_for 'Qual você quer entender' 40
+if marked | grep -q 'Papadito'; then echo 'Leu a cortina de notificações, não o app.'; exit 1; fi
+tap 'text="Fechar"'
+adb shell am startservice -n "$app/$code.Screen" > /dev/null 2>&1 || true # de fora do app, não pode funcionar
+adb shell cmd statusbar expand-notifications
+wait_for 'Papadito ligado' 20
+if ! screen | grep -q 'text="Desligar"'; then adb shell input swipe 610 900 610 1300 200; sleep 1; fi
+shot 15-desligar
+tap 'text="Desligar"'
+sleep 3
+adb shell cmd statusbar collapse
+if adb shell dumpsys activity services "$app" | grep -q "$code.Screen"; then echo 'O Papadito não desligou.'; exit 1; fi
+
+echo '== Foto compartilhada: lê o texto dentro da imagem'
+adb push "$photo" /sdcard/Pictures/cartaz.png > /dev/null
+adb shell content call --uri content://media --method scan_volume --arg external_primary > /dev/null
+id=$(adb shell content query --uri content://media/external/images/media --projection _id:_display_name | grep cartaz.png | grep -oE '_id=[0-9]+' | tail -1 | cut -d= -f2)
+adb shell am start -W -a android.intent.action.SEND -t image/png -d "content://media/external/images/media/$id" --grant-read-uri-permission -n "$app/$code.LookPhoto"
+wait_for 'Qual você quer entender|Toque no texto marcado' 40
+shot 16-foto
+echo "Lido na foto: $(marked | tr '\n' '|')"
+marked | grep -qi 'bring your own bag' || { echo 'Não leu o texto da foto.'; exit 1; }
+adb logcat -d | grep -oE 'imagem [0-9]+x[0-9]+: .*' | tail -4
+echo 'App: fez aulas com texto de outro app e com a leitura da tela, leu uma foto, conferiu o que foi digitado em outro app e abriu com a letra grande.'

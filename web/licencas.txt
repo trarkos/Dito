@@ -6,6 +6,10 @@ Este arquivo reúne as licenças do que vem dentro do app ou é baixado por ele.
 Professor: Qwen3.5 4B, Alibaba Cloud, Apache 2.0 (https://huggingface.co/Qwen/Qwen3.5-4B),
 na versão compacta da Unsloth (https://huggingface.co/unsloth/Qwen3.5-4B-GGUF).
 
+Leitura de imagens no Android: PP-OCRv6, PaddlePaddle, Apache 2.0 (https://github.com/PaddlePaddle/PaddleOCR),
+no pacote do light-ocr, Apache 2.0 (https://github.com/arcships/light-ocr).
+Motor dessa leitura: ONNX Runtime, MIT (https://github.com/microsoft/onnxruntime), Copyright (c) Microsoft Corporation.
+
 Os textos completos vêm a seguir.
 
 ======================================================================

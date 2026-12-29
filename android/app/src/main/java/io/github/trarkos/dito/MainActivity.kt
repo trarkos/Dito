@@ -333,7 +333,21 @@ class MainActivity : Activity() {
         /** Sai da frente e lê o app que estava atrás. */
         @JavascriptInterface fun readBehind() = runOnUiThread {
             moveTaskToBack(true)
-            Reader.running?.read() ?: run { Reader.asked = true }
+            if (Reader.allowed(this@MainActivity)) Reader.running?.read() ?: run { Reader.asked = true }
+            else startActivity(Look.intent(this@MainActivity))
+        }
+
+        /** Papadito por cima dos outros apps, com a arara ou só na notificação. */
+        @JavascriptInterface fun turnOn(bird: Boolean) = runOnUiThread {
+            Screen.wantBird(this@MainActivity, bird)
+            startActivity(Allow.intent(this@MainActivity, false))
+        }
+        @JavascriptInterface fun turnOff() = runOnUiThread { Screen.stop(this@MainActivity) }
+
+        /** Alguns celulares têm uma permissão própria para a arara abrir a leitura. */
+        @JavascriptInterface fun birdHelp() = runOnUiThread {
+            val own = Intent("miui.intent.action.APP_PERM_EDITOR").putExtra("extra_pkgname", packageName)
+            runCatching { startActivity(own) }.onFailure { appInfo() }
         }
 
         /** Volta para o app de antes, com o balão que confere o que a pessoa digita ali. */
@@ -358,7 +372,10 @@ class MainActivity : Activity() {
         @JavascriptInterface fun settings(): String = JSONObject()
             .put("shortcut", Shortcut.on(this@MainActivity))
             .put("reader", Reader.allowed(this@MainActivity))
-            .put("canRead", Reader.included(this@MainActivity))
+            .put("canFollow", Reader.included(this@MainActivity))
+            .put("over", Screen.running != null)
+            .put("bird", Screen.birdWanted(this@MainActivity))
+            .put("strict", Build.MANUFACTURER.lowercase() in setOf("xiaomi", "poco", "redmi"))
             .put("tile", Build.VERSION.SDK_INT >= 33)
             .put("portuguese", voicesFor("pt", "BR").isNotEmpty())
             .put("voice", saved.getString("voz", ""))

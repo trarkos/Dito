@@ -76,7 +76,10 @@ const phone = () => {
     partial: () => half,
     cancel() {},
     speak: (id, text, rate, language) => { window.spoken.push([text, rate, language]); setTimeout(() => window.dito.reply(id, true, ''), 10); },
-    settings: () => JSON.stringify({ ...settings, canRead: !location.search.includes('simples') }),
+    settings: () => JSON.stringify({ ...settings, canFollow: !location.search.includes('simples'), strict: true }),
+    turnOn: (bird) => { Object.assign(settings, { over: true, bird }); },
+    turnOff: () => { settings.over = false; },
+    readBehind: () => { window.read = (window.read ?? 0) + 1; },
     setShortcut: (on) => { settings.shortcut = on; },
     setVoice: (id) => { settings.voice = id; },
     hush() {},
@@ -330,8 +333,17 @@ try {
   await on('ask');
   assert.equal(await run('localStorage.getItem("apresentado")'), '1');
 
+  // Por cima dos apps: liga pelos ajustes, e "Ler a tela" passa a ler de verdade.
   await click('#shortcut-card button');
+  assert.ok(await run('document.querySelector("dialog").open'));
+  await fits('9a-app-por-cima');
+  assert.equal(await run('document.getElementById("over-off").offsetHeight'), 0);
+  await click('#over-bird');
   await until('document.getElementById("shortcut-card").hidden');
+  await click('#read-screen');
+  assert.equal(await run('window.read'), 1);
+  await run('DitoAndroid.turnOff()');
+  await until('!document.getElementById("shortcut-card").hidden');
   await click('[data-open=write]');
   await fits('9-app-escrever');
   await click('[data-open=phrases]');
@@ -544,13 +556,13 @@ try {
   await roomy('31-grande-ajustes');
   letters = 1;
 
-  // Versão simples do Android: nada da leitura da tela nem do balão aparece.
+  // Versão simples do Android: lê a tela pela captura; nada da Acessibilidade nem do balão aparece.
   await size(407, 592);
   await send('Page.navigate', { url: `${url}app.html?simples` });
   await until('window.dito?.reset && document.querySelectorAll("#phrases button").length > 20');
   await run('window.dito.reset()');
   await look('33-simples-inicio');
-  assert.equal(await run('document.getElementById("read-screen").offsetHeight'), 0);
+  assert.ok(await run('document.getElementById("read-screen").offsetHeight') > 0);
   await click('#gear');
   assert.equal(await run('document.getElementById("reader-option").offsetHeight'), 0);
   await click('#close-settings');

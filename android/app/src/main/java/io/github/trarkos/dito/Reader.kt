@@ -120,7 +120,7 @@ class Reader : AccessibilityService() {
     }
 }
 
-/** Porta de entrada invisível: fecha a cortina de notificações e pede a leitura. Sem permissão, usa o texto copiado. */
+/** Porta de entrada invisível: fecha a cortina de notificações e pede a leitura. Se ela estiver desligada, pede para ligar. */
 class ReadActivity : Activity() {
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
@@ -128,7 +128,8 @@ class ReadActivity : Activity() {
         when {
             reader != null -> reader.read()
             Reader.allowed(this) -> waitForReader()
-            else -> paste(this)
+            Screen.running != null -> startActivity(Look.intent(this))
+            else -> startActivity(Allow.intent(this, true))
         }
         finish()
     }

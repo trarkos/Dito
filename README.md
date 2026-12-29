@@ -86,22 +86,24 @@ Não precisa de senha de administrador. Em um computador da empresa, peça autor
 
 | No celular | No computador |
 |---|---|
-| Copie um texto e toque no atalho das notificações | Clique em **Marcar área** e arraste em volta do texto |
+| Toque na arara, que fica por cima dos outros apps, e escolha um texto da tela | Clique em **Marcar área** e arraste em volta do texto |
 | Selecione um texto em outro app e escolha **Papadito** | Copie um texto e clique em **Usar o que copiei** |
-| Compartilhe um texto de outro app com o **Papadito** | Use os atalhos do teclado, que dá para trocar nos ajustes |
+| Compartilhe uma foto ou um texto com o **Papadito** | Use os atalhos do teclado, que dá para trocar nos ajustes |
 
 ## Seus textos são só seus
 
 - As mensagens não saem do aparelho e não ficam guardadas.
-- No Windows, o Papadito só lê a área que você marca. No Android, só o texto que você copia, seleciona ou compartilha. Não digita, não envia e não toca em nada nos outros apps.
+- No Windows, o Papadito só lê a área que você marca. No Android, só o que você copia, seleciona ou compartilha, e a tela quando você toca em **Ler**. Não digita, não envia e não toca em nada nos outros apps.
 - Não usa o microfone.
 
 Os detalhes estão em [Privacidade](PRIVACIDADE.md) e [Segurança](SECURITY.md).
 
 <details>
-<summary><b>E a leitura da tela no Android?</b></summary>
+<summary><b>Como funciona a leitura da tela no Android?</b></summary>
 
-O código tem uma versão **completa**, que lê a tela com um toque e mostra um balão para corrigir o que você digita no chat. Ela usa a permissão de Acessibilidade, que é ampla. Fora da Play Store, o Google Play Protect pode bloquear apps que pedem essa permissão, para evitar golpes. Por isso, o download daqui é a versão **simples**, sem ela. Não desligue o Play Protect para instalar o Papadito.
+Você liga em **Ajustes**, e o Android pede sua confirmação. Depois, a arara ou a notificação leem a tela só quando você toca, até o texto dentro de fotos. A imagem é lida no celular e descartada em seguida. Apps de banco costumam bloquear essa leitura.
+
+O código também tem uma versão **completa**, com um balão para corrigir o que você digita no chat. Ela usa a permissão de Acessibilidade, que é ampla. Fora da Play Store, o Google Play Protect pode bloquear apps que pedem essa permissão, para evitar golpes. Por isso, o download daqui é a versão **simples**, sem ela. Não desligue o Play Protect para instalar o Papadito.
 
 O código está em [Reader.kt](android/app/src/main/java/io/github/trarkos/dito/Reader.kt) e [Follow.kt](android/app/src/main/java/io/github/trarkos/dito/Follow.kt).
 </details>

@@ -2,8 +2,8 @@
 (() => {
   const native = window.DitoAndroid;
   const $ = (id) => document.getElementById(id);
-  // A versão simples não tem a leitura da tela nem o balão do chat.
-  const canRead = JSON.parse(native.settings()).canRead !== false;
+  // Só a versão completa tem o balão do chat, que usa a Acessibilidade.
+  const canFollow = JSON.parse(native.settings()).canFollow !== false;
   const waiting = new Map();
   let last = 0;
   const call = (start) => new Promise((resolve, reject) => {
@@ -65,16 +65,20 @@
   // Ajustes: atalho, leitura da tela e voz.
   const gear = make('<button id="gear" aria-label="Ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.500"/><circle cx="8" cy="17" r="2.500"/></svg></button>');
   document.querySelector('.top').append(gear);
-  const card = make('<div class="card" id="shortcut-card" hidden><p>Deixe o Papadito nas notificações, a um toque.</p><button class="main">Ligar</button></div>');
+  const card = make('<div class="card" id="shortcut-card" hidden><p>Use o Papadito por cima dos outros apps, sem sair da conversa.</p><button class="main">Ligar</button></div>');
   document.querySelector('[data-tab=read]').append(card);
   $('use-copied').addEventListener('click', () => native.paste());
   $('read-screen').addEventListener('click', () => {
-    if (JSON.parse(native.settings()).reader) native.readBehind();
+    const { reader, over } = JSON.parse(native.settings());
+    if (reader || over) native.readBehind();
     else settings.showModal();
   });
   const settings = make(`<dialog aria-labelledby="settings-title">
     <h2 id="settings-title">Ajustes</h2>
-    <div class="option"><h3>Atalho nas notificações</h3><p class="note">Copie um texto, puxe a cortina e toque no Papadito. A aula já começa.</p><button id="set-shortcut"></button></div>
+    <div class="option"><h3>Por cima dos outros apps</h3><p class="note">Toque em "Ler" e escolha um texto que está na tela, até dentro de uma foto. O Android pede sua confirmação ao ligar. Só leio quando você toca, e a imagem é descartada em seguida.</p>
+      <div class="row"><button class="main" id="over-bird">Ligar com a arara</button><button id="over-note">Só na notificação</button><button id="over-off">Desligar</button></div>
+      <div id="bird-help" hidden><p class="note">A arara não abre? Neste celular, permita "Abrir novas janelas enquanto está em segundo plano".</p><button id="open-help">Abrir permissões</button></div></div>
+    <div class="option"><h3>Atalho para o texto copiado</h3><p class="note">Copie um texto, puxe a cortina e toque no Papadito. A aula já começa.</p><button id="set-shortcut"></button></div>
     <div class="option" id="reader-option"><h3>Ler a tela e escrever no chat</h3><p class="note">O Papadito lê o texto da tela só quando você toca no atalho. Em "Escrever no chat", confere o que você digita enquanto o balão estiver aparecendo. Usa a permissão de Acessibilidade do Android. Alguns apps de banco podem não abrir com ela ligada; nesse caso, desligue aqui.</p>
       <ol class="note" id="reader-steps"><li>Toque em "Ligar" e procure "Papadito: ler a tela".</li><li>Se o Android disser que é uma configuração restrita, volte, toque em "Liberar", abra os três pontinhos e permita as configurações restritas.</li></ol>
       <div class="row"><button id="set-reader"></button><button id="free-reader">Liberar</button></div></div>
@@ -85,7 +89,11 @@
     <button class="main" id="close-settings">Pronto</button>
   </dialog>`);
   document.body.append(settings);
-  $('reader-option').hidden = !canRead;
+  $('reader-option').hidden = !canFollow;
+  $('over-bird').addEventListener('click', () => { settings.close(); native.turnOn(true); });
+  $('over-note').addEventListener('click', () => { settings.close(); native.turnOn(false); });
+  $('over-off').addEventListener('click', () => native.turnOff());
+  $('open-help').addEventListener('click', () => native.birdHelp());
 
   // Antes do primeiro uso, diz com clareza o que o balão lê.
   const consent = make(`<dialog aria-labelledby="consent-title">
@@ -109,11 +117,14 @@
     const raw = native.settings();
     if (raw === known) return;
     known = raw;
-    const { shortcut, reader, tile, voice, voices, portuguese } = JSON.parse(raw);
+    const { shortcut, reader, over, strict, tile, voice, voices, portuguese } = JSON.parse(raw);
     readsPortuguese = portuguese;
     window.dito?.voices?.();
     $('pt-note').textContent = portuguese ? 'O botão "PT", no alto da tela, lê em português.' : 'Para ouvir também em português, instale a voz "Português (Brasil)" nas configurações de texto em voz do Android.';
-    card.hidden = shortcut;
+    card.hidden = Boolean(over || reader);
+    $('over-bird').hidden = $('over-note').hidden = Boolean(over);
+    $('over-off').hidden = !over;
+    $('bird-help').hidden = !strict;
     for (const [button, on] of [[$('set-shortcut'), shortcut], [$('set-reader'), reader]]) {
       button.textContent = on ? 'Desligar' : 'Ligar';
       button.className = on ? '' : 'main';
@@ -164,7 +175,7 @@
   });
   $('tour').addEventListener('click', () => { settings.close(); window.dito.tour(); });
   $('close-settings').addEventListener('click', () => settings.close());
-  card.querySelector('button').addEventListener('click', () => native.setShortcut(true));
+  card.querySelector('button').addEventListener('click', () => settings.showModal());
   $('set-shortcut').addEventListener('click', () => native.setShortcut(!JSON.parse(known).shortcut));
   $('set-reader').addEventListener('click', () => native.setReader(!JSON.parse(known).reader));
   $('free-reader').addEventListener('click', () => native.appInfo());
@@ -175,8 +186,8 @@
 
   window.dito = {
     sheet: (on) => native.sheet(on),
-    reads: canRead,
-    follow: canRead && (() => {
+    reads: true,
+    follow: canFollow && (() => {
       if (!JSON.parse(native.settings()).reader) return settings.showModal();
       if (localStorage.getItem('chat')) native.follow();
       else consent.showModal();
@@ -189,7 +200,7 @@
     // Apresentação da primeira abertura: o que a arara diz e a lista de cada passo.
     intro: [
       { says: ['Oi, eu sou o Papadito!', 'Seu professor de inglês, de graça.'], list: ['Explico textos em inglês, pedaço por pedaço.', 'Ajudo você a responder: eu dito, você escreve e eu corrijo.', 'Corrijo seu inglês e tenho frases prontas para o dia a dia.'] },
-      { says: ['Como me chamar', 'Escolha o jeito mais fácil para você.'], list: ['Copie um texto e toque no Papadito, nas notificações.', 'Ou selecione o texto em outro app e escolha "Papadito".', canRead ? 'Ou deixe que eu leia a tela, só quando você tocar. Ligue em Ajustes.' : 'Ou compartilhe o texto de outro app com o Papadito.'] },
+      { says: ['Como me chamar', 'Escolha o jeito mais fácil para você.'], list: ['Deixe a arara por cima dos outros apps: ela lê a tela quando você toca. Ligue em Ajustes.', 'Ou selecione um texto em outro app e escolha "Papadito".', 'Ou compartilhe uma foto ou um texto com o Papadito.'] },
       { says: ['Seus textos são só seus', 'E eu também posso errar.'], list: ['Nada do que você lê ou escreve sai do celular nem fica guardado.', 'Só uso a internet para baixar o professor (2,6 GB) e quando você procura uma atualização.', 'Sou uma IA. Confira antes de usar em algo importante.'] },
     ],
     busy: 'Tudo acontece no seu celular, sem internet.',
