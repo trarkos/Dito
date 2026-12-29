@@ -1,0 +1,30 @@
+name: Algo deu errado
+description: O professor errou ou o app falhou
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Obrigado por avisar! Esta página é pública: **não cole mensagens reais**. Troque nomes, empresas e detalhes por exemplos.
+  - type: dropdown
+    id: tipo
+    attributes:
+      label: O que aconteceu?
+      options: [O professor ensinou errado, O app travou ou fechou, Está lento, A voz não funcionou, Outra coisa]
+    validations: { required: true }
+  - type: dropdown
+    id: onde
+    attributes:
+      label: Onde você usa?
+      options: [Android, Windows]
+    validations: { required: true }
+  - type: textarea
+    id: conte
+    attributes:
+      label: Conte o que houve
+      placeholder: "Texto de exemplo em inglês, o que o Papadito respondeu e o que você esperava."
+    validations: { required: true }
+  - type: input
+    id: aparelho
+    attributes:
+      label: Modelo do aparelho e versão do Papadito

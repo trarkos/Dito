@@ -120,10 +120,12 @@ try {
   const text = (selector) => run(`document.querySelector(${JSON.stringify(selector)}).innerText`);
   const answer = (...list) => run(`window.answers = ${JSON.stringify(list)}`);
   const write = async (value) => { await fill('typed', value); await click('#check .main'); };
-  const size = (width, height = 820) => send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+  const size = (width, height = 820) => send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: Number(process.env.ESCALA ?? 1), mobile: false });
   const look = async (name) => {
     assert.ok(await run('document.documentElement.scrollWidth <= innerWidth'), `${name}: a página passa da largura`);
     assert.ok(await run('document.documentElement.scrollHeight <= innerHeight'), `${name}: a página passa da altura`);
+    // Nas imagens de divulgação, o tempo do professor de mentira não aparece.
+    if (process.env.ESCALA) await run('document.getElementById("speed")?.style.setProperty("opacity", 0)');
     if (shots) await writeFile(join(shots, `${name}.png`), Buffer.from((await send('Page.captureScreenshot')).data, 'base64'));
   };
 

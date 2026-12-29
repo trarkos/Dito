@@ -1,0 +1,10 @@
+name: Tenho uma ideia
+description: Uma frase, uma dica ou uma função nova
+labels: [enhancement]
+body:
+  - type: textarea
+    id: ideia
+    attributes:
+      label: Qual é a sua ideia?
+      placeholder: "O que você gostaria de fazer e em que situação ajudaria."
+    validations: { required: true }
