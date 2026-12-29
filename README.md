@@ -32,6 +32,14 @@ O professor roda dentro do seu celular ou computador. Não tem conta, mensalidad
   <img src=".github/imagens/passos.png" alt="Quatro telas do app: entender a mensagem em pedaços, dizer em português o que responder, escrever o que o Papadito dita e copiar a frase pronta." width="100%">
 </p>
 
+**Por cima do chat, no Android**
+
+<p align="center">
+  <img src=".github/imagens/por-cima.png" alt="Três momentos de uma conversa com o balão do Papadito no alto. Ele dita a frase, avisa para olhar de novo a palavra lete e, depois da correção, diz que está certo." width="100%">
+</p>
+
+<p align="center"><sub>Telas do app em um celular virtual, com uma conversa inventada.</sub></p>
+
 **No computador**
 
 <p align="center">
@@ -78,6 +86,7 @@ Não precisa de senha de administrador. Em um computador da empresa, peça autor
 - 📖 **Explica em pedaços**, com o português ao lado. Toque em uma palavra para ouvir e saber o que ela quer dizer ali.
 - 💬 **Ajuda a responder.** Escolha "Sim", "Não posso", "Talvez" ou diga do seu jeito, em tom normal, com amigo ou formal.
 - 🎧 **Dita em voz alta e corrige palavra por palavra.** Não pode usar som? Treine pela primeira letra e pelo tamanho de cada palavra.
+- 🦜 **Acompanha você no chat, no Android.** Toque na arara e em **Escrever**: um balão dita a frase, você digita na própria conversa e toca em **Conferir**.
 - ✏️ **Corrige o seu inglês**, mostrando onde está o erro antes de mostrar a frase certa.
 - ⚡ **Traz frases prontas** para situações comuns, com busca.
 - ♿ **Pensado para mais gente:** lê a tela em português no botão **PT**, acompanha a letra grande do aparelho, tem nomes para leitores de tela e, no Windows, funciona só com o teclado. Ainda falta testar com quem usa leitor de tela no dia a dia: [conte o que falhar](../../issues/new/choose).
@@ -93,7 +102,7 @@ Não precisa de senha de administrador. Em um computador da empresa, peça autor
 ## Seus textos são só seus
 
 - As mensagens não saem do aparelho e não ficam guardadas.
-- No Windows, o Papadito só lê a área que você marca. No Android, só o que você copia, seleciona ou compartilha, e a tela quando você toca em **Ler**. Não digita, não envia e não toca em nada nos outros apps.
+- No Windows, o Papadito só lê a área que você marca. No Android, só o que você copia, seleciona ou compartilha, e a tela quando você toca em **Ler** ou **Conferir**. Não digita, não envia e não toca em nada nos outros apps.
 - Não usa o microfone.
 
 Os detalhes estão em [Privacidade](PRIVACIDADE.md) e [Segurança](SECURITY.md).
@@ -101,9 +110,9 @@ Os detalhes estão em [Privacidade](PRIVACIDADE.md) e [Segurança](SECURITY.md).
 <details>
 <summary><b>Como funciona a leitura da tela no Android?</b></summary>
 
-Você liga em **Ajustes**, e o Android pede sua confirmação. Depois, a arara ou a notificação leem a tela só quando você toca, até o texto dentro de fotos. A imagem é lida no celular e descartada em seguida. Apps de banco costumam bloquear essa leitura.
+Você liga em **Ajustes**, e o Android pede sua confirmação. Depois, o Papadito vê a tela só quando você toca em **Ler** ou **Conferir**. Ele lê até o texto dentro de fotos. A imagem é lida no celular e descartada em seguida. Apps de banco costumam bloquear essa leitura.
 
-O código também tem uma versão **completa**, com um balão para corrigir o que você digita no chat. Ela usa a permissão de Acessibilidade, que é ampla. Fora da Play Store, o Google Play Protect pode bloquear apps que pedem essa permissão, para evitar golpes. Por isso, o download daqui é a versão **simples**, sem ela. Não desligue o Play Protect para instalar o Papadito.
+O código também tem uma versão **completa**, em que o balão corrige enquanto você digita, sem tocar em Conferir. Ela usa a permissão de Acessibilidade, que é ampla. Fora da Play Store, o Google Play Protect pode bloquear apps que pedem essa permissão, para evitar golpes. Por isso, o download daqui é a versão **simples**, sem ela. Não desligue o Play Protect para instalar o Papadito.
 
 O código está em [Reader.kt](android/app/src/main/java/io/github/trarkos/dito/Reader.kt) e [Follow.kt](android/app/src/main/java/io/github/trarkos/dito/Follow.kt).
 </details>

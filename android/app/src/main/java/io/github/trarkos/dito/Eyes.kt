@@ -41,7 +41,13 @@ class Eyes(context: Context) : AutoCloseable {
     fun read(image: Bitmap): List<Found> = group(pieces(image))
 
     /** Linha por linha, sem juntar as que parecem da mesma mensagem. */
-    fun rows(image: Bitmap): List<Found> = lines(pieces(image))
+    fun rows(image: Bitmap): List<Found> = lines(words(find(image)).mapNotNull { box -> spell(image, box)?.let { Found(it, box) } })
+
+    /** Tira as teclas do teclado: vários trechos de uma letra só, lado a lado. */
+    private fun words(boxes: List<Rect>): List<Rect> {
+        val single = boxes.filter { it.width() < it.height() * 1.3f }
+        return boxes.filter { box -> box !in single || single.count { it.centerY() in box.top..box.bottom } < 5 }
+    }
 
     private fun pieces(image: Bitmap) = find(image).mapNotNull { box -> spell(image, box)?.let { Found(it, box) } }
 
