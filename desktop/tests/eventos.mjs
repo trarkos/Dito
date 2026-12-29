@@ -54,12 +54,14 @@ const count = (what, quietly) => {
       return `${name} [${keywords}] ${data.join('; ')}`;
     });
 };
+// Os eventos que o Windows pode enviar à Microsoft levam uma destas três marcas; os outros são diagnóstico local.
+const sent = (events) => events.filter((event) => BigInt(event.match(/\[(0x[0-9a-fA-F]+)\]/)?.[1] ?? '0xE00000000000') & 0xE00000000000n);
 const left = [];
 for (const what of ['voz', 'ocr']) {
   const before = count(what, false);
   const after = count(what, true);
   console.log(`${what}, sem desligar: ${before.join('\n  ')}\n${what}, depois de desligar: ${after.join('\n  ') || 'nenhum'}`);
-  assert.ok(before.length > 0, 'a medição não viu nada, então não prova nada');
-  left.push(...after);
+  assert.ok(sent(before).length > 0, 'a medição não viu nada, então não prova nada');
+  left.push(...sent(after));
 }
-assert.deepEqual(left, [], 'o registro continua ligado');
+assert.deepEqual(left, [], 'ainda há eventos que podem ser enviados');
