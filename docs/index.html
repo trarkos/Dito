@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Papadito: professor de inglês grátis e sem internet para Android e Windows</title>
+<meta name="description" content="App gratuito para aprender inglês com as mensagens do seu dia. Uma IA explica em português, dita a resposta e corrige o que você escreve, dentro do seu aparelho.">
+<link rel="canonical" href="https://trarkos.github.io/Papadito/">
+<link rel="icon" href="img/icone.png">
+<meta name="theme-color" content="#2438b8">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:title" content="Papadito: professor de inglês grátis e sem internet para Android e Windows">
+<meta property="og:description" content="App gratuito para aprender inglês com as mensagens do seu dia. Uma IA explica em português, dita a resposta e corrige o que você escreve, dentro do seu aparelho.">
+<meta property="og:url" content="https://trarkos.github.io/Papadito/">
+<meta property="og:image" content="https://trarkos.github.io/Papadito/img/compartilhar.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "SoftwareApplication", "name": "Papadito", "url": "https://trarkos.github.io/Papadito/", "description": "App gratuito para aprender inglês com as mensagens do seu dia. Uma IA explica em português, dita a resposta e corrige o que você escreve, dentro do seu aparelho.", "inLanguage": "pt-BR", "applicationCategory": "EducationalApplication", "operatingSystem": "Android 10+, Windows 10+", "isAccessibleForFree": true, "license": "https://www.apache.org/licenses/LICENSE-2.0", "image": "https://trarkos.github.io/Papadito/img/compartilhar.jpg", "sameAs": ["https://github.com/trarkos/Papadito"], "offers": {"@type": "Offer", "price": "0", "priceCurrency": "BRL"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "O Papadito é grátis mesmo?", "acceptedAnswer": {"@type": "Answer", "text": "Sim. Não tem mensalidade, anúncio nem conta. O professor roda no seu aparelho, então não existe servidor para pagar. O código é aberto."}}, {"@type": "Question", "name": "Funciona sem internet?", "acceptedAnswer": {"@type": "Answer", "text": "Sim. A internet é usada para baixar o professor, uma única vez (2,6 GB). Depois disso, as aulas funcionam sem conexão."}}, {"@type": "Question", "name": "Meu celular ou computador aguenta?", "acceptedAnswer": {"@type": "Answer", "text": "No Android, é preciso ter a versão 10 ou mais nova, de 64 bits, e de preferência 8 GB de memória. No Windows, a versão 10 ou 11 de 64 bits e, de preferência, 16 GB. Com menos memória, as aulas podem demorar mais ou o professor pode não abrir."}}, {"@type": "Question", "name": "As minhas mensagens são enviadas para algum lugar?", "acceptedAnswer": {"@type": "Answer", "text": "Não. Os textos são usados só no seu aparelho e não ficam guardados."}}, {"@type": "Question", "name": "Dá para confiar no que ele ensina?", "acceptedAnswer": {"@type": "Answer", "text": "Na maioria das vezes, mas não sempre. O professor é uma inteligência artificial pequena, e ela erra. Confira antes de usar em algo importante."}}, {"@type": "Question", "name": "Tem para iPhone, Mac ou Linux?", "acceptedAnswer": {"@type": "Answer", "text": "Ainda não."}}]}]}</script>
+<style>
+@font-face{font-family:Atkinson;src:url(fontes/atkinson.ttf) format("truetype");font-weight:200 800;font-display:swap}
+:root{color-scheme:light dark;--fundo:light-dark(#f7f9ff,#0f1530);--carta:light-dark(#fff,#1a2247);--tinta:light-dark(#14204a,#eef1ff);--fraca:light-dark(#53608a,#b4bce0);--linha:light-dark(#dfe5f7,#2c3768);--azul:light-dark(#2f49d1,#a9b9ff);--sol:#ffd23f}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{font:400 18px/1.6 Atkinson,"Segoe UI",sans-serif;background:var(--fundo);color:var(--tinta)}
+.meio{width:min(1080px,100% - 40px);margin-inline:auto}
+a{color:var(--azul)}
+h1,h2,h3{line-height:1.15;text-wrap:balance}
+h2{font-size:clamp(28px,4vw,38px);font-weight:800}
+h3{font-size:21px;font-weight:700}
+section{padding-block:64px}
+section>.meio>p{max-width:64ch;margin-top:12px}
+.pular{position:absolute;left:-999px}
+.pular:focus{left:12px;top:12px;z-index:2;background:#fff;color:#14204a;padding:10px 16px;border-radius:8px}
+:focus-visible{outline:3px solid var(--sol);outline-offset:3px;border-radius:6px}
+/* Topo */
+.topo{background:linear-gradient(135deg,#2438b8,#3f62ee);color:#fff;overflow:hidden}
+.topo .meio{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:40px;align-items:end;padding-top:28px}
+nav{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 24px;align-items:center}
+nav strong{font-size:26px;margin-right:auto}
+nav a{color:#fff;padding-block:8px}
+.fala{align-self:center;padding-block:36px 56px}
+h1{font-size:clamp(36px,5.4vw,60px);font-weight:800}
+.fala p{font-size:20px;margin-top:18px;max-width:46ch}
+.baixar{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+.baixar a{display:block;min-height:56px;padding:12px 24px;border-radius:30px;background:var(--sol);color:#14204a;font-weight:700;text-decoration:none;line-height:1.25}
+.baixar a+a{background:#fff}
+.baixar small{display:block;font-weight:400;font-size:15px}
+.fala .aviso{font-size:16px;color:#dfe6ff}
+.arara{position:relative;isolation:isolate;display:grid;justify-items:center;overflow:hidden}
+.arara::before{content:"";position:absolute;z-index:-1;width:360px;height:360px;border-radius:50%;background:var(--sol);bottom:-80px}
+.arara svg{display:block;width:min(340px,100%);margin-bottom:-8px}
+/* Passos no celular */
+.passos{list-style:none;padding:0;margin-top:36px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px}
+.passos img{display:block;width:100%;height:auto;border:6px solid #14204a;border-radius:24px;margin-top:16px}
+.passos p{color:var(--fraca);font-size:17px;line-height:1.45;margin-top:4px;min-height:4.4em}
+/* Simulação */
+.pc{background:light-dark(#e4eaff,#161d42)}
+.cena{margin-top:28px;border-radius:16px;overflow:hidden;background:#14204a;color:#fff}
+.cena img{display:block;width:100%;height:auto}
+.controle{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 16px}
+.controle p{flex:1 1 300px;font-weight:700;font-size:19px;line-height:1.3}
+.controle button{font:inherit;font-weight:700;font-size:16px;min-height:46px;padding:6px 18px;border:0;border-radius:24px;background:#fff;color:#14204a;cursor:pointer}
+.nota{color:var(--fraca);font-size:16px}
+/* Listas */
+.lista{list-style:none;padding:0;margin-top:28px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 48px}
+.lista p{color:var(--fraca);margin-top:4px}
+.privado{background:#14204a;color:#fff}
+.privado .lista p{color:#c9d3fb}.privado a{color:var(--sol)}
+table{width:100%;border-collapse:collapse;margin-top:24px}
+th,td{text-align:left;vertical-align:top;padding:12px 16px 12px 0;border-bottom:1px solid var(--linha)}
+.rola{overflow-x:auto}
+details{border-bottom:1px solid var(--linha)}
+summary{cursor:pointer;font-weight:700;font-size:20px;padding-block:16px}
+details p{max-width:66ch;padding-bottom:18px}
+footer{padding-block:32px 48px;font-size:16px;color:var(--fraca);border-top:1px solid var(--linha)}
+footer p+p{margin-top:8px}
+@media(max-width:820px){
+  section{padding-block:48px}
+  .topo .meio{grid-template-columns:minmax(0,1fr);gap:0}
+  .fala{padding-block:28px 24px}
+  .arara svg{width:220px}.arara::before{width:240px;height:240px;bottom:-60px}
+  .passos{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .lista{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:480px){.passos{grid-template-columns:minmax(0,1fr)}.passos p{min-height:0}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<a class="pular" href="#conteudo">Ir para o conteúdo</a>
+<header class="topo">
+  <div class="meio">
+    <nav aria-label="Partes da página"><strong>Papadito</strong><a href="#como">Como funciona</a><a href="#instalar">Instalar</a><a href="#perguntas">Perguntas</a><a href="https://github.com/trarkos/Papadito">Código</a></nav>
+    <div class="fala">
+      <h1>Aprenda inglês com as mensagens do seu dia</h1>
+      <p>O Papadito explica em português, dita a resposta em inglês e corrige o que você escreve. É grátis e funciona sem internet.</p>
+      <div class="baixar"><a href="https://github.com/trarkos/Papadito/releases/download/v0.6.0/papadito.apk">Baixar para Android<small>8 MB, Android 10 ou mais novo</small></a><a href="https://github.com/trarkos/Papadito/releases/download/pc-v0.5.0/Papadito-Instalador.exe">Baixar para Windows<small>309 MB, Windows 10 ou 11</small></a></div>
+      <p class="aviso">Em fase de teste. No primeiro uso, o app baixa o professor (2,6 GB), uma única vez.</p>
+    </div>
+    <div class="arara" aria-hidden="true"><svg viewBox="0 0 200 190" aria-hidden="true">
+      <g>
+        <path d="M84 42C70 26 74 10 88 4c0 12 6 16 12 18 0-8 4-13 12-15-2 14 2 22 6 33z" fill="#1f33a3"/>
+        <path d="M22 205C12 118 40 36 104 34c46-1 62 40 54 82-6 32 4 60 10 89z" fill="#3a56e4"/>
+        <path d="M104 34c46-1 62 40 54 82-6 32 4 60 10 89h-34c10-60 14-130-30-171z" fill="#5670f2"/>
+        <path d="M22 205c-3-50 20-92 58-88 30 14 34 54 22 88z" fill="#1f33a3"/>
+        <path d="M42 200c0-26 10-46 28-54M66 202c0-20 6-34 18-42" fill="none" stroke="#5670f2" stroke-width="6" stroke-linecap="round"/>
+        <g><path d="M146 110c14 0 24 8 20 24-14 4-24-6-24-18z" fill="#17122a"/></g>
+        <path d="M145 104c-10 10-9 26 3 33" fill="none" stroke="#ffd23f" stroke-width="8" stroke-linecap="round"/>
+        <path d="M143 64c42-6 60 32 38 66-4-14-16-20-35-20-7-14-8-32-3-46z" fill="#2a2140"/>
+        <path d="M152 71c18-1 29 10 30 27" fill="none" stroke="#5b4f7c" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="116" cy="82" r="19" fill="#ffd23f"/><circle cx="118" cy="82" r="12.5" fill="#17122a"/><circle cx="122.500" cy="77" r="4.500" fill="#fff"/>
+      </g>
+    </svg></div>
+  </div>
+</header>
+<main id="conteudo">
+<section id="como">
+  <div class="meio">
+    <h2>Você responde e aprende ao mesmo tempo</h2>
+    <p>O professor não entrega a resposta pronta. Ele ajuda você a chegar nela.</p>
+    <ol class="passos">
+      <li><h3>1. Entenda</h3><p>A mensagem vem em pedaços, com o português ao lado.</p><img src="img/entender.webp" width="814" height="1184" loading="lazy" alt="Tela do app: Mensagem em inglês dividida em pedaços com a tradução."></li>
+      <li><h3>2. Responda</h3><p>Diga em português o que você quer responder.</p><img src="img/responder.webp" width="814" height="1184" loading="lazy" alt="Tela do app: Campo para escrever em português o que responder."></li>
+      <li><h3>3. Escreva</h3><p>Ele dita em inglês, você escreve e ele corrige.</p><img src="img/escrever.webp" width="814" height="1184" loading="lazy" alt="Tela do app: Ditado com uma palavra errada sublinhada."></li>
+      <li><h3>4. Pronto</h3><p>A frase é sua. É só copiar e enviar.</p><img src="img/pronto.webp" width="814" height="1184" loading="lazy" alt="Tela do app: Frase completa em inglês com o botão de copiar."></li>
+    </ol>
+  </div>
+</section>
+<section class="pc">
+  <div class="meio">
+    <h2>No computador, marque e pergunte</h2>
+    <p>Funciona com o texto de qualquer janela que você marcar.</p>
+    <div class="cena" role="group" aria-label="Simulação do app de Windows">
+      <img id="quadro" src="img/pc-01.webp" width="1200" height="736" loading="lazy" alt="Uma conversa em inglês e, embaixo, a barra do Papadito com o botão Marcar área.">
+      <div class="controle"><p id="legenda">Chegou uma mensagem em inglês? Clique em &quot;Marcar área&quot;.</p><button id="volta" type="button">Voltar</button><button id="segue" type="button">Próximo passo</button></div>
+    </div>
+    <p class="nota">Simulação com as telas do app e uma conversa inventada. O tempo de cada aula depende do computador.</p>
+  </div>
+</section>
+<section>
+  <div class="meio">
+    <h2>O que mais ele faz</h2>
+    <ul class="lista">
+      <li><h3>Corrige palavra por palavra</h3><p>O erro aparece sublinhado antes da frase certa. Assim, você tem a chance de acertar.</p></li>
+      <li><h3>Ajuda do seu jeito</h3><p>Escolha o tom normal, com amigo ou formal. A resposta segue o que você quis dizer.</p></li>
+      <li><h3>Frases prontas</h3><p>Atraso, reunião, conta, agradecimento: procure em português e treine em inglês.</p></li>
+      <li><h3>Acompanha você no chat</h3><p>No Android, digite direto na conversa: um balão mostra qual palavra corrigir. Quem envia é você.</p></li>
+      <li><h3>Também confere o seu inglês</h3><p>Escreva uma frase e veja o que mudar, com a explicação em português.</p></li>
+      <li><h3>Pensado para mais gente</h3><p>Tem letra grande, leitura em português e nomes para leitores de tela. No Windows, dá para usar só o teclado.</p></li>
+    </ul>
+  </div>
+</section>
+<section class="privado">
+  <div class="meio">
+    <h2>Seus textos são só seus</h2>
+    <ul class="lista">
+      <li><h3>Nada sai do aparelho</h3><p>A inteligência artificial roda no seu celular ou computador. As mensagens não são enviadas nem guardadas.</p></li>
+      <li><h3>Só lê quando você pede</h3><p>O Papadito não envia mensagens, não digita e não toca em nada nos outros apps.</p></li>
+      <li><h3>Sem conta e sem anúncio</h3><p>Você instala e usa. Ninguém pede e-mail, cartão ou cadastro.</p></li>
+      <li><h3>Código aberto</h3><p>Qualquer pessoa pode conferir como ele funciona no <a href="https://github.com/trarkos/Papadito">GitHub</a>.</p></li>
+    </ul>
+  </div>
+</section>
+<section id="instalar">
+  <div class="meio">
+    <h2>Instalar</h2>
+    <div class="rola"><table>
+      <tr><td></td><th scope="col">Android</th><th scope="col">Windows</th></tr>
+      <tr><th scope="row">Baixe</th><td><a href="https://github.com/trarkos/Papadito/releases/download/v0.6.0/papadito.apk">papadito.apk</a></td><td><a href="https://github.com/trarkos/Papadito/releases/download/pc-v0.5.0/Papadito-Instalador.exe">Papadito-Instalador.exe</a></td></tr>
+      <tr><th scope="row">Precisa de</th><td>Android 10 ou mais novo, de 64 bits</td><td>Windows 10 ou 11, de 64 bits</td></tr>
+      <tr><th scope="row">Memória</th><td>De preferência, 8 GB</td><td>De preferência, 16 GB</td></tr>
+      <tr><th scope="row">Espaço livre</th><td>Cerca de 3 GB</td><td>Cerca de 4 GB</td></tr>
+      <tr><th scope="row">Ao abrir o arquivo</th><td>Permita a instalação pelo navegador</td><td>O Windows mostra um aviso, porque o instalador ainda não tem assinatura digital</td></tr>
+    </table></div>
+    <p>Baixe só por aqui ou pela <a href="https://github.com/trarkos/Papadito/releases">página de versões</a>. Em um computador da empresa, peça autorização antes.</p>
+  </div>
+</section>
+<section id="perguntas">
+  <div class="meio">
+    <h2>Perguntas frequentes</h2>
+    <details><summary>O Papadito é grátis mesmo?</summary><p>Sim. Não tem mensalidade, anúncio nem conta. O professor roda no seu aparelho, então não existe servidor para pagar. O código é aberto.</p></details>
+    <details><summary>Funciona sem internet?</summary><p>Sim. A internet é usada para baixar o professor, uma única vez (2,6 GB). Depois disso, as aulas funcionam sem conexão.</p></details>
+    <details><summary>Meu celular ou computador aguenta?</summary><p>No Android, é preciso ter a versão 10 ou mais nova, de 64 bits, e de preferência 8 GB de memória. No Windows, a versão 10 ou 11 de 64 bits e, de preferência, 16 GB. Com menos memória, as aulas podem demorar mais ou o professor pode não abrir.</p></details>
+    <details><summary>As minhas mensagens são enviadas para algum lugar?</summary><p>Não. Os textos são usados só no seu aparelho e não ficam guardados.</p></details>
+    <details><summary>Dá para confiar no que ele ensina?</summary><p>Na maioria das vezes, mas não sempre. O professor é uma inteligência artificial pequena, e ela erra. Confira antes de usar em algo importante.</p></details>
+    <details><summary>Tem para iPhone, Mac ou Linux?</summary><p>Ainda não.</p></details>
+  </div>
+</section>
+</main>
+<footer><div class="meio">
+  <p>Papadito é um projeto gratuito e de código aberto. <a href="https://github.com/trarkos/Papadito/blob/main/PRIVACIDADE.md">Privacidade</a>, <a href="https://github.com/trarkos/Papadito/blob/main/SECURITY.md">segurança</a> e <a href="https://github.com/trarkos/Papadito/issues/new/choose">contar um problema</a>.</p>
+  <p>Android e Windows são marcas de seus donos. O Papadito não tem ligação com essas empresas.</p>
+</div></footer>
+<script>
+const passos = ["Chegou uma mensagem em inglês? Clique em \"Marcar área\".", "Arraste em volta da mensagem.", "Confirme a área marcada.", "O Papadito explica em português.", "Você escolhe o que quer responder.", "Ele dita em inglês.", "Você escreve o que ouviu.", "Errou? Ele mostra onde, sem entregar a resposta.", "Pronto! Copie a frase.", "Cole na conversa e envie."];
+let agora = 0;
+const id = (nome) => document.getElementById(nome);
+const mostra = () => {
+  id('quadro').src = `img/pc-${String(agora + 1).padStart(2, '0')}.webp`;
+  id('quadro').alt = `Passo ${agora + 1} de ${passos.length}: ${passos[agora]}`;
+  id('legenda').textContent = passos[agora];
+  id('volta').disabled = agora === 0;
+  id('volta').style.opacity = agora ? 1 : 0.5;
+  id('segue').textContent = agora + 1 < passos.length ? 'Próximo passo' : 'Ver de novo';
+};
+id('legenda').setAttribute('role', 'status');
+id('volta').addEventListener('click', () => { agora = Math.max(0, agora - 1); mostra(); });
+id('segue').addEventListener('click', () => { agora = (agora + 1) % passos.length; mostra(); });
+id('volta').disabled = true;
+id('volta').style.opacity = 0.5;
+</script>
+</body>
+</html>
