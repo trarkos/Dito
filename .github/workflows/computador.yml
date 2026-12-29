@@ -30,12 +30,12 @@ jobs:
           $PSNativeCommandUseErrorActionPreference = $true
           $ErrorActionPreference = 'Stop'
           cmake -S android/app/src/main/cpp -B b -G Ninja -DCMAKE_BUILD_TYPE=Release -DDITO_DESKTOP=ON
-          cmake --build b --target dito-motor
-          # Os cálculos por tipo de processador são carregados ao abrir, então não são dependências do motor.
-          cmake --build b --target ggml-cpu
+          # Monta tudo: os cálculos por tipo de processador são carregados ao abrir, não são dependências do motor.
+          cmake --build b
           New-Item -ItemType Directory -Force desktop/motor | Out-Null
           Get-ChildItem b -Recurse -Include dito-motor.exe, *.dll | Copy-Item -Destination desktop/motor
           foreach ($name in 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll') { Copy-Item "C:/Windows/System32/$name" desktop/motor }
+          if (-not (Test-Path desktop/motor/ggml-cpu-*.dll)) { throw 'Faltam os cálculos por tipo de processador.' }
       - run: Get-ChildItem desktop/motor
       - uses: actions/upload-artifact@v7
         with: { name: motor, path: desktop/motor }
