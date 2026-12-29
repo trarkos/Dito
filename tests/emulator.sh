@@ -148,10 +148,16 @@ allow_reader
 adb shell cmd statusbar add-tile "$app/$code.ReadTile"
 adb shell am start -W -a android.settings.SETTINGS
 sleep 8 # o uiautomator suspende a leitura, e o Android precisa de um tempo para religá-la
-adb shell cmd statusbar click-tile "$app/$code.ReadTile"
-sleep 6
+# O celular virtual às vezes perde o toque simulado neste botão.
+for go in 1 2 3; do
+  adb shell cmd statusbar click-tile "$app/$code.ReadTile"
+  sleep 6
+  if wait_for 'Qual você quer entender' 10; then break; fi
+  if [ "$go" = 3 ]; then echo 'O botão rápido não abriu a leitura.'; exit 1; fi
+  sleep 8
+done
+echo "Botão rápido: abriu na tentativa $go"
 shot 4-tela-lida
-wait_for 'Qual você quer entender' 20
 # O primeiro texto da lista vira aula.
 line=$(screen | tr '>' '\n' | grep 'class="android.widget.Button"' | grep -oE 'text="[^"]+' | sed 's/text="//' | grep -vE 'Abrir tudo|Fechar|Mostrar tudo|Escrever ou colar|Ajustes' | head -1)
 echo "Texto lido da tela: $line"
