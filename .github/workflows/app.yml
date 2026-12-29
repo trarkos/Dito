@@ -89,6 +89,12 @@ jobs:
     needs: apk
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { versao: completo, app: dito-completo-x86_64.apk }
+          - { versao: simples, app: dito-x86_64.apk }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
@@ -111,10 +117,10 @@ jobs:
           ram-size: 8192M
           disk-size: 8G
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
-          script: bash tests/emulator.sh dito-completo-x86_64.apk professor.gguf telas dito-x86_64.apk tests/cartaz.png
+          script: bash tests/emulator.sh ${{ matrix.versao }} ${{ matrix.app }} professor.gguf telas tests/cartaz.png
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
-        with: { name: telas, path: telas }
+        with: { name: 'telas-${{ matrix.versao }}', path: telas }
 
   publicar:
     if: startsWith(github.ref, 'refs/tags/v')

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Abre o app em um celular virtual, com o modelo de verdade, e faz aulas com texto
 # escolhido em outro app e com a leitura da tela. Confere também a notificação.
-# Uso: tests/emulator.sh completo.apk modelo.gguf pasta-de-saida simples.apk foto.png
+# Uso: tests/emulator.sh completo|simples app.apk modelo.gguf pasta-de-saida [foto.png]
 set -euo pipefail
-apk=$1 model=$2 out=$3 simple=$4 photo=$5
+part=$1 apk=$2 model=$3 out=$4 photo=${5:-}
 app=io.github.trarkos.dito.teste
 code=io.github.trarkos.dito
 mkdir -p "$out"
@@ -63,6 +63,7 @@ wait_for 'Falta baixar o professor' 20
 shot 1-abrir
 
 adb shell setprop log.tag.Papadito DEBUG
+if [ "$part" = completo ]; then # a outra parte começa em "Versão simples"
 echo '== Escrever no chat: digita em outro app e o balão confere'
 adb shell am force-stop "$app"
 allow_reader
@@ -168,8 +169,13 @@ wait_for 'Usar o que copiei' 30
 shot 7-letra-grande
 adb shell settings put system font_scale 1.0
 
+echo 'Versão completa: fez aulas com texto de outro app e com a leitura da tela, conferiu o que foi digitado em outro app e abriu com a letra grande.'
+exit 0
+fi
+
 echo '== Versão simples: sem Acessibilidade, com as aulas'
-adb install -r "$simple"
+adb push "$model" "/sdcard/Android/data/$app/files/professor.gguf" > /dev/null
+adb shell pm grant "$app" android.permission.POST_NOTIFICATIONS
 if adb shell dumpsys package "$app" | grep -qE 'BIND_ACCESSIBILITY|REQUEST_INSTALL'; then echo 'A versão simples pede permissão demais.'; exit 1; fi
 adb shell am force-stop "$app"
 adb shell am start -W -n "$app/$code.MainActivity"
@@ -196,13 +202,14 @@ tap 'text="Ligar com a arara"'
 sleep 5
 adb shell dumpsys activity services "$app" | grep -q 'isForeground=true' || { echo 'O Papadito não ligou.'; exit 1; }
 adb shell dumpsys notification --noredact | grep 'Papadito ligado' > /dev/null || { echo 'Faltou a notificação de ligado.'; exit 1; }
-adb shell am start -W -a android.settings.SETTINGS
-sleep 3
+# O app Configurações esconde janelas flutuantes; o de contatos, não.
+adb shell am start -W -a android.intent.action.INSERT -t vnd.android.cursor.dir/contact
+sleep 5
 shot 10-arara
-adb shell input tap 1103 1610
+adb shell input tap 1103 1150
 sleep 2
 shot 11-menu
-adb shell input tap 800 1525
+adb shell input tap 800 1060
 marked() { screen | tr '>' '\n' | grep 'class="android.widget.Button"' | grep -oE 'content-desc="[^"]+' | sed 's/content-desc="//'; }
 wait_for 'Qual você quer entender' 40
 shot 12-marcado
@@ -243,4 +250,4 @@ shot 16-foto
 echo "Lido na foto: $(marked | tr '\n' '|')"
 marked | grep -qi 'bring your own bag' || { echo 'Não leu o texto da foto.'; exit 1; }
 adb logcat -d | grep -oE 'imagem [0-9]+x[0-9]+: .*' | tail -4
-echo 'App: fez aulas com texto de outro app e com a leitura da tela, leu uma foto, conferiu o que foi digitado em outro app e abriu com a letra grande.'
+echo 'Versão simples: fez aulas, leu a tela pela arara e pela notificação, desligou e leu uma foto.'

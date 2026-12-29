@@ -258,7 +258,7 @@ private class Bird(private val home: Screen) {
         val place = home.getSharedPreferences("por-cima", Context.MODE_PRIVATE)
         val left = place.getBoolean("esquerda", false)
         spot.x = if (left) (8 * dp).toInt() else edge().widthPixels - (70 * dp).toInt()
-        spot.y = (edge().heightPixels * place.getFloat("altura", 0.55f)).toInt()
+        spot.y = (edge().heightPixels * place.getFloat("altura", 0.38f)).toInt()
         view.setOnTouchListener(Drag())
         runCatching { windows.addView(view, spot) }
     }
