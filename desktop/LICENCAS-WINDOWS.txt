@@ -3,6 +3,7 @@ Além do que está em web/licencas.txt, o app de Windows inclui:
 - Electron (MIT) e Chromium: ver LICENSE.electron.txt e LICENSES.chromium.html, na pasta do app.
 - Voz Kokoro-82M, hexgrad, Apache 2.0: https://huggingface.co/hexgrad/Kokoro-82M
 - kokoro-js e Transformers.js, Apache 2.0; ONNX Runtime, Microsoft, MIT.
+- Koffi, Niels Martignène, MIT.
 - light-ocr e o modelo PP-OCRv6, Apache 2.0.
 - phonemizer.js (Apache 2.0), que traz dentro dele o eSpeak NG, GPL versão 3 ou posterior.
   Código do eSpeak NG: https://github.com/espeak-ng/espeak-ng

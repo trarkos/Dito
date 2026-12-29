@@ -1,0 +1,56 @@
+// Conta os eventos que o ONNX Runtime registra no Windows, com e sem o desligamento. Só roda no GitHub: precisa de administrador.
+// Uso: node tests/eventos.mjs
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const [kind, off] = process.argv.slice(2);
+if (kind) {
+  // O mesmo caminho do app: desliga, abre o modelo e usa uma vez.
+  if (off === 'sim') { const { RUNTIMES, quiet } = await import('../src/quiet.mjs'); quiet(RUNTIMES[kind]())(); }
+  if (kind === 'voz') {
+    const { env } = await import('@huggingface/transformers');
+    Object.assign(env, { localModelPath: 'voz', allowLocalModels: true, allowRemoteModels: false, useFSCache: false });
+    const { KokoroTTS } = await import('kokoro-js');
+    const tts = await KokoroTTS.from_pretrained('kokoro', { dtype: 'q8', device: 'cpu' });
+    const { audio } = await tts.generate('Hello there.', { voice: 'af_heart' });
+    assert.ok(audio.length > 1000);
+  } else {
+    const { createEngine } = await import('@arcships/light-ocr');
+    const engine = await createEngine({ execution: { provider: 'cpu' } });
+    const { lines } = await engine.recognizeEncoded(readFileSync('../tests/cartaz.png'));
+    assert.ok(lines.length > 0);
+  }
+  process.exit(0);
+}
+
+const PROVIDER = '{3a26b1ff-7484-7484-7484-15261f42614d}'; // Microsoft.ML.ONNXRuntime
+const run = (program, ...args) => {
+  const { status, stdout, stderr } = spawnSync(program, args, { encoding: 'utf8' });
+  assert.equal(status, 0, `${program} ${args.join(' ')}\n${stdout}\n${stderr}`);
+  return stdout;
+};
+const count = (what, quietly) => {
+  const folder = mkdtempSync(join(tmpdir(), 'eventos-'));
+  const trace = join(folder, 'a.etl');
+  run('logman', 'start', 'papadito', '-p', PROVIDER, '0xffffffffffffffff', '5', '-ets', '-o', trace);
+  try {
+    run(process.execPath, fileURLToPath(import.meta.url), what, quietly ? 'sim' : 'nao');
+  } finally {
+    run('logman', 'stop', 'papadito', '-ets');
+  }
+  run('tracerpt', trace, '-o', join(folder, 'a.xml'), '-of', 'XML', '-y');
+  const raw = readFileSync(join(folder, 'a.xml'));
+  const text = raw[0] === 0xff ? raw.toString('utf16le') : raw.toString('utf8');
+  return text.toLowerCase().split(PROVIDER).length - 1;
+};
+for (const what of ['voz', 'ocr']) {
+  const before = count(what, false);
+  const after = count(what, true);
+  console.log(`${what}: ${before} eventos sem desligar, ${after} depois de desligar`);
+  assert.ok(before > 0, 'a medição não viu nada, então não prova nada');
+  assert.equal(after, 0, 'o registro continua ligado');
+}
