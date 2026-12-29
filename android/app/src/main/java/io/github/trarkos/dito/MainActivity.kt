@@ -44,6 +44,7 @@ import java.util.concurrent.atomic.AtomicInteger
 class MainActivity : Activity() {
     private lateinit var page: WebView
     private lateinit var model: Model
+    private lateinit var update: Update
     private lateinit var above: View
     private lateinit var below: View
     private var sheet = false
@@ -63,6 +64,7 @@ class MainActivity : Activity() {
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         model = Model(this)
+        update = Update(applicationContext)
         shown = WeakReference(this)
         page = WebView(this)
         page.settings.javaScriptEnabled = true
@@ -180,6 +182,7 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         if (shown?.get() === this) shown = null
+        update.close()
         engine?.cancel()
         teacher.execute { release() }
         teacher.shutdown()
@@ -249,6 +252,10 @@ class MainActivity : Activity() {
         /** Memória do celular, em GB. */
         @JavascriptInterface fun memory(): Double = ActivityManager.MemoryInfo()
             .also { getSystemService(ActivityManager::class.java).getMemoryInfo(it) }.totalMem / (1024.0 * 1024 * 1024)
+
+        @JavascriptInterface fun updateStatus(): String = update.status()
+        @JavascriptInterface fun checkUpdate() = update.check()
+        @JavascriptInterface fun installUpdate() = update.install()
 
         @JavascriptInterface fun downloadModel() = model.start()
         @JavascriptInterface fun stopDownload() = model.stop()

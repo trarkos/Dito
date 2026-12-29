@@ -58,6 +58,8 @@ Baixe só por aqui. No primeiro uso, o app baixa o professor, **uma única vez (
 2. Abra o arquivo e permita a instalação por esse navegador.
 3. No Papadito, toque em **Baixar pelo Wi-Fi**.
 
+A partir da versão 0.6.0, dá para atualizar pelo próprio app: **Ajustes → Procurar atualização**. Vindo da 0.4.0 ou da 0.5.0, instale a nova por cima.
+
 Usava o Dito, o nome antigo? Instale o Papadito, baixe o professor e depois apague o Dito.
 </details>
 

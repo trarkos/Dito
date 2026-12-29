@@ -78,6 +78,7 @@
       <div class="row"><button id="set-reader"></button><button id="free-reader">Liberar</button></div></div>
     <div class="option" id="tile-option"><h3>Botão nas configurações rápidas</h3><p class="note">Fica ao lado do Wi-Fi e da lanterna.</p><button id="add-tile">Colocar botão</button></div>
     <div class="option"><h3><label for="voice">Voz em inglês</label></h3><div class="line"><select id="voice"></select><button id="try-voice">Ouvir</button></div><p class="note" id="voice-note" role="status"></p><p class="note" id="pt-note"></p></div>
+    <div class="option"><h3>Atualização</h3><p class="note" id="update-text" role="status"></p><progress id="update-bar" max="100" aria-label="Download da atualização" hidden></progress><button id="update"></button><p class="note">O Papadito consulta o GitHub só quando você toca aqui. O professor e os ajustes continuam no celular.</p></div>
     <div class="option"><h3>Sobre o Papadito</h3><p class="note">Gratuito e de código aberto: github.com/trarkos/Papadito. Seus textos não são guardados nem enviados. O professor é um modelo de IA e pode errar.</p><button id="tour">Ver a apresentação</button><details id="licenses"><summary>Licenças</summary><pre class="note"></pre></details></div>
     <button class="main" id="close-settings">Pronto</button>
   </dialog>`);
@@ -126,9 +127,33 @@
     $('voice').hidden = !voices.length;
     $('voice-note').textContent = voices.length > 1 ? 'Experimente: algumas soam mais naturais.' : 'Para ter mais vozes, instale as vozes em inglês nas configurações de texto em voz do Android.';
   };
+  let news = '';
+  const drawUpdate = () => {
+    const raw = native.updateStatus();
+    if (raw === news) return;
+    news = raw;
+    const { state, version, percent, problem, installed } = JSON.parse(raw);
+    const text = {
+      idle: `Você tem a versão ${installed}.`,
+      checking: 'Procurando…',
+      latest: `Você já tem a versão mais nova (${installed}).`,
+      found: `Saiu a versão ${version}. Você tem a ${installed}.`,
+      downloading: `Baixando a versão ${version}…`,
+      installing: 'Confirme a instalação na tela do Android.',
+      problem,
+    }[state];
+    if ($('update-text').textContent !== text) $('update-text').textContent = text;
+    $('update-bar').hidden = state !== 'downloading';
+    $('update-bar').value = percent ?? 0;
+    $('update').hidden = ['checking', 'downloading'].includes(state);
+    $('update').textContent = state === 'found' ? 'Atualizar' : 'Procurar atualização';
+    $('update').className = state === 'found' ? 'main' : '';
+    $('update').onclick = () => { if (state === 'found') native.installUpdate(); else native.checkUpdate(); drawUpdate(); };
+  };
   drawSettings();
+  drawUpdate();
   // As vozes demoram um pouco para aparecer, e a pessoa pode mudar algo nas telas do Android.
-  setInterval(() => { if (!document.hidden) drawSettings(); }, 1000);
+  setInterval(() => { if (!document.hidden) { drawSettings(); drawUpdate(); } }, 1000);
   gear.addEventListener('click', () => settings.showModal());
   $('licenses').addEventListener('toggle', async () => {
     const box = $('licenses').querySelector('pre');
@@ -161,7 +186,7 @@
     intro: [
       { says: ['Oi, eu sou o Papadito!', 'Seu professor de inglês, de graça.'], list: ['Explico textos em inglês, pedaço por pedaço.', 'Ajudo você a responder: eu dito, você escreve e eu corrijo.', 'Corrijo seu inglês e tenho frases prontas para o dia a dia.'] },
       { says: ['Como me chamar', 'Escolha o jeito mais fácil para você.'], list: ['Copie um texto e toque no Papadito, nas notificações.', 'Ou selecione o texto em outro app e escolha "Papadito".', 'Ou deixe que eu leia a tela, só quando você tocar. Ligue em Ajustes.'] },
-      { says: ['Seus textos são só seus', 'E eu também posso errar.'], list: ['Nada do que você lê ou escreve sai do celular nem fica guardado.', 'Só uso a internet para baixar o professor, uma vez: 2,6 GB.', 'Sou uma IA. Confira antes de usar em algo importante.'] },
+      { says: ['Seus textos são só seus', 'E eu também posso errar.'], list: ['Nada do que você lê ou escreve sai do celular nem fica guardado.', 'Só uso a internet para baixar o professor (2,6 GB) e quando você procura uma atualização.', 'Sou uma IA. Confira antes de usar em algo importante.'] },
     ],
     busy: 'Tudo acontece no seu celular, sem internet.',
     failed: 'O professor não conseguiu montar a aula. Tente de novo ou use um texto menor.',

@@ -60,6 +60,9 @@ const phone = () => {
   window.DitoAndroid = {
     modelStatus: () => JSON.stringify({ state }),
     memory: () => 3.6,
+    updateStatus: () => JSON.stringify(window.news ?? { state: 'idle', installed: '0.6.0' }),
+    checkUpdate: () => { window.news = { state: 'found', version: '0.7.0', installed: '0.6.0' }; },
+    installUpdate: () => { window.news = { state: 'installing', version: '0.7.0', installed: '0.6.0' }; },
     downloadModel: () => { state = 'ready'; },
     stopDownload() {},
     prepare: (bases) => { window.prepared = JSON.parse(bases).length; },
@@ -372,6 +375,12 @@ try {
   await look('11-app-ajustes');
   await named('ajustes');
   assert.equal(await run('document.getElementById("voice").options.length'), 3);
+  assert.equal(await text('#update-text'), 'Você tem a versão 0.6.0.');
+  await click('#update');
+  assert.equal(await text('#update-text'), 'Saiu a versão 0.7.0. Você tem a 0.6.0.');
+  assert.equal(await text('#update'), 'Atualizar');
+  await click('#update');
+  assert.match(await text('#update-text'), /Confirme a instalação/);
   await run('document.getElementById("licenses").open = true');
   await until('/SIL Open Font License/.test(document.querySelector("#licenses pre").textContent)');
   await run('(() => { const v = document.getElementById("voice"); v.value = "c"; v.dispatchEvent(new Event("change")); })()');

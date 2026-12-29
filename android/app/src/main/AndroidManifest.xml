@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Só para baixar o modelo, uma vez. -->
+    <!-- Só para baixar o professor, uma vez, e procurar atualização quando a pessoa toca no botão. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Só para o atalho fixo, se a pessoa ligar. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Só para instalar a versão nova do próprio Papadito, com a confirmação da pessoa. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <queries>
         <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
     </queries>
@@ -59,5 +61,6 @@
             <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
         </service>
         <receiver android:name=".ShortcutOff" android:exported="false" />
+        <receiver android:name=".UpdateAnswer" android:exported="false" />
     </application>
 </manifest>
