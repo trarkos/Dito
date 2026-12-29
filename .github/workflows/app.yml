@@ -79,6 +79,14 @@ jobs:
           seen=$("$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/aapt2" dump xmltree --file AndroidManifest.xml "$out/simples/release/app-simples-release.apk")
           echo "$seen" | grep -oE 'android.permission.[A-Z_]+' | sort -u
           if echo "$seen" | grep -qE 'ACCESSIBILITY|REQUEST_INSTALL|_SMS|NOTIFICATION_LISTENER'; then echo 'A versão simples pede uma permissão que não deveria.'; exit 1; fi
+          # Só estas permissões. Uma biblioteca pode trazer outras sem avisar.
+          extra=$(echo "$seen" | grep -oE 'android.permission.[A-Z_]+' | sort -u | grep -vxE 'android.permission.(INTERNET|POST_NOTIFICATIONS|SYSTEM_ALERT_WINDOW|FOREGROUND_SERVICE|FOREGROUND_SERVICE_MEDIA_PROJECTION|BIND_QUICK_SETTINGS_TILE)' || true)
+          if [ -n "$extra" ]; then echo "Permissão que ninguém pediu: $extra"; exit 1; fi
+          # Nada de telemetria: a promessa é que os textos e o uso não saem do aparelho.
+          for apk in "$out"/*/release/*.apk; do
+            rm -rf aberto && mkdir aberto && unzip -q "$apk" 'classes*.dex' 'lib/*' AndroidManifest.xml -d aberto
+            if grep -rlaE 'onnxruntime/telemetry|TelemetryInitializer|Microsoft12Applications6Events' aberto; then echo "Telemetria em $apk"; exit 1; fi
+          done
           mv "$out/simples/release/app-simples-release.apk" dito-${{ matrix.abi }}.apk
           mv "$out/completo/release/app-completo-release.apk" dito-completo-${{ matrix.abi }}.apk
           ls -l *.apk

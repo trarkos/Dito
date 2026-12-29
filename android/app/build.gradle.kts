@@ -18,8 +18,8 @@ android {
         applicationId = if (officialKey != null) "io.github.trarkos.papadito" else "io.github.trarkos.dito.teste"
         minSdk = 29
         targetSdk = 36
-        versionCode = 8
-        versionName = "0.7.0"
+        versionCode = 9
+        versionName = "0.7.1"
         ndk { abiFilters += (findProperty("abi") as String? ?: "arm64-v8a") }
         externalNativeBuild { cmake { arguments += listOf("-DCMAKE_BUILD_TYPE=Release", "-DANDROID_STL=c++_shared") } }
     }
@@ -58,7 +58,8 @@ android {
     kotlin { jvmToolchain(17) }
 }
 
-dependencies { implementation("com.microsoft.onnxruntime:onnxruntime-android:1.29.0") }
+// Não passar da 1.28 sem conferir: a 1.29 envia dados de uso para a Microsoft. A montagem no GitHub reprova se isso voltar.
+dependencies { implementation("com.microsoft.onnxruntime:onnxruntime-android:1.28.0") }
 
 // O modelo que lê imagens (PP-OCRv6, Apache 2.0) é o mesmo do app de Windows. Vem do npm e é conferido antes de entrar no app.
 val leitor by tasks.registering {
