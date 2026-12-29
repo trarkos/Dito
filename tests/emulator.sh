@@ -209,32 +209,36 @@ floating() {
     mine && match($0, / frame=\[[0-9-]+,[0-9-]+\]\[[0-9-]+,[0-9-]+\]/) { spot = substr($0, RSTART + 7, RLENGTH - 7); gsub(/[\[\],]+/, " ", spot) }
     mine && /isVisible=/ { split(spot, n, " "); print (/isVisible=true/ ? "visivel" : "escondida"), int((n[1] + n[3]) / 2), int((n[2] + n[4]) / 2); mine = 0 }'
 }
-# Alguns apps do Android, como Configurações, escondem janelas flutuantes por segurança.
-found=
-try() { # nome, comando que abre o app
-  local name=$1; shift
-  adb shell "$@" > /dev/null 2>&1 || true
-  sleep 4
-  echo "Arara em $name: $(floating | tr '\n' ';')"
-  if [ -z "$found" ] && floating | grep -q '^visivel'; then found=$name; return 0; fi
-  return 1
-}
-try 'Papadito' true || true
-found=
-shot 10a-arara-papadito
-try 'telefone' am start -W -a android.intent.action.DIAL || try 'agenda' am start -W -a android.intent.action.INSERT -d content://com.android.calendar/events ||
-  try 'alarmes' am start -W -a android.intent.action.SHOW_ALARMS || try 'contatos' am start -W -a android.intent.action.INSERT -t vnd.android.cursor.dir/contact ||
-  try 'arquivos' am start -W -a android.intent.action.VIEW_DOWNLOADS || try 'início' input keyevent KEYCODE_HOME || true
-shot 10-arara
-adb shell dumpsys window windows > "$out/janelas.txt" || true
-if [ -z "$found" ]; then echo 'A arara não apareceu em nenhum app.'; exit 1; fi
-read -r _ x y <<< "$(floating | head -1)"
-adb shell input tap "$x" "$y"
-sleep 2
-shot 11-menu
-read -r _ x y <<< "$(floating | head -1)"
-adb shell input tap "$x" $((y - 60)) # "Ler esta tela" fica na metade de cima do menu
 marked() { screen | tr '>' '\n' | grep 'class="android.widget.Button"' | grep -oE 'content-desc="[^"]+' | sed 's/content-desc="//'; }
+echo "Arara no Papadito: $(floating | tr '\n' ';')"
+floating | grep -q '^visivel' || { echo 'A arara não apareceu.'; exit 1; }
+shot 10a-arara-papadito
+# Alguns apps do Android, como Configurações e Contatos, escondem janelas flutuantes por segurança; outros não têm frases.
+done=
+try() { # nome, comando que abre o app
+  local name=$1 x y; shift
+  if [ -n "$done" ]; then return 0; fi
+  adb shell "$@" > /dev/null 2>&1 || true
+  sleep 5
+  echo "Arara em $name: $(floating | tr '\n' ';')"
+  shot "10-arara-$name"
+  if ! floating | grep -q '^visivel'; then return 0; fi
+  read -r _ x y <<< "$(floating | head -1)"
+  adb shell input tap "$x" "$y"
+  sleep 2
+  shot 11-menu
+  read -r _ x y <<< "$(floating | head -1)"
+  adb shell input tap "$x" $((y - 60)) # "Ler esta tela" fica na metade de cima do menu
+  wait_for 'Qual você quer entender|Toque no texto marcado|Não achei texto' 40
+  if screen | grep -q 'Não achei texto'; then tap 'text="Fechar"'; sleep 1; else done=$name; fi
+}
+try telefone am start -W -a android.intent.action.DIAL
+try agenda am start -W -a android.intent.action.INSERT -d content://com.android.calendar/events
+try arquivos am start -W -a android.intent.action.VIEW_DOWNLOADS
+try alarmes am start -W -a android.intent.action.SHOW_ALARMS
+try mensagens am start -W -a android.intent.action.SENDTO -d sms:5550100
+try inicio input keyevent KEYCODE_HOME
+if [ -z "$done" ]; then echo 'A arara não leu inglês em nenhum app.'; exit 1; fi
 wait_for 'Qual você quer entender|Toque no texto marcado' 40
 shot 12-marcado
 echo "Lido na tela: $(marked | tr '\n' '|')"
