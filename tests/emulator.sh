@@ -33,6 +33,23 @@ tap() {
   if [ -z "$box" ] || [ $((y2 - y1)) -lt 20 ]; then echo "Não consegui tocar em: $1 (${box:-fora da tela})"; return 1; fi
   adb shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2))
 }
+# Liga a leitura da tela. Encerrar o app a desliga um pouco depois, por isso confere se ela ficou ligada.
+allow_reader() {
+  local good=0
+  for _ in $(seq 20); do
+    if adb shell settings get secure enabled_accessibility_services | grep -qF "$code.Reader"; then
+      good=$((good + 1))
+      if [ "$good" -ge 3 ]; then return 0; fi
+    else
+      good=0
+      adb shell settings put secure enabled_accessibility_services "$app/$code.Reader"
+      adb shell settings put secure accessibility_enabled 1
+    fi
+    sleep 1
+  done
+  echo 'Não consegui ligar a leitura da tela.'
+  return 1
+}
 speed() { screen | grep -oE 'Começou em [^"]+' | head -1 || true; }
 
 adb shell wm size 1220x2712
@@ -48,8 +65,7 @@ shot 1-abrir
 adb shell setprop log.tag.Papadito DEBUG
 echo '== Escrever no chat: digita em outro app e o balão confere'
 adb shell am force-stop "$app"
-adb shell settings put secure enabled_accessibility_services "$app/$code.Reader"
-adb shell settings put secure accessibility_enabled 1
+allow_reader
 adb shell am start -W -a android.settings.APP_SEARCH_SETTINGS
 adb shell am start -W -n "$app/$code.MainActivity"
 wait_for 'text="Frases"' 30
@@ -57,6 +73,7 @@ tap 'text="Frases"'
 wait_for 'Desculpa a demora para responder' 10
 tap 'text="Desculpa a demora para responder."'
 wait_for 'Escrever no chat' 10
+allow_reader
 tap 'text="Escrever no chat"'
 wait_for 'Entendi, começar' 10
 box=$(screen | tr '>' '\n' | grep -F 'Entendi, começar' | grep -oE 'bounds="[^"]+"' | tail -1 | grep -oE '[0-9]+' | tr '\n' ' ')
@@ -109,8 +126,7 @@ sleep 2
 adb shell dumpsys notification --noredact | grep 'Copie um texto em inglês e toque aqui' > /dev/null || { echo 'A notificação não apareceu.'; exit 1; }
 
 echo '== Ler a tela pelo botão rápido'
-adb shell settings put secure enabled_accessibility_services "$app/$code.Reader"
-adb shell settings put secure accessibility_enabled 1
+allow_reader
 adb shell cmd statusbar add-tile "$app/$code.ReadTile"
 adb shell am start -W -a android.settings.SETTINGS
 sleep 8 # o uiautomator suspende a leitura, e o Android precisa de um tempo para religá-la
