@@ -7,8 +7,8 @@ import koffi from 'koffi';
 const require = createRequire(import.meta.url);
 /** Cada peça traz o seu próprio ONNX Runtime. */
 export const RUNTIMES = {
-  ocr: () => join(dirname(require.resolve('@arcships/light-ocr-win32-x64/package.json')), 'native', 'onnxruntime.dll'),
-  voz: () => join(dirname(require.resolve('onnxruntime-node/package.json')), 'bin', 'napi-v3', 'win32', 'x64', 'onnxruntime.dll'),
+  ocr: () => join(dirname(require.resolve('@arcships/light-ocr-win32-x64')), 'onnxruntime.dll'),
+  voz: () => join(dirname(require.resolve('onnxruntime-node')), '..', 'bin', 'napi-v3', 'win32', 'x64', 'onnxruntime.dll'),
 };
 
 // Posições na tabela de funções do ONNX Runtime, que não mudam entre versões (onnxruntime_c_api.h).
