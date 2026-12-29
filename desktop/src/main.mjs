@@ -280,7 +280,7 @@ else {
     });
 
     const { workArea } = screen.getPrimaryDisplay();
-    bar = window('barra.html', { width: 640, height: 84, x: workArea.x + Math.round((workArea.width - 640) / 2), y: workArea.y + workArea.height - 92, frame: false, transparent: true, hasShadow: false, resizable: false, maximizable: false, fullscreenable: false, skipTaskbar: true });
+    bar = window('barra.html', { width: 740, height: 84, x: workArea.x + Math.round((workArea.width - 740) / 2), y: workArea.y + workArea.height - 92, frame: false, transparent: true, hasShadow: false, resizable: false, maximizable: false, fullscreenable: false, skipTaskbar: true });
     bar.setAlwaysOnTop(true, 'floating');
     bar.once('ready-to-show', () => bar.showInactive());
     panel = window('index.html', { width: 440, height: 720, minWidth: 380, minHeight: 480, maximizable: false, fullscreenable: false, titleBarStyle: 'hidden', titleBarOverlay: { color: '#00000000', symbolColor: '#ffffff', height: 44 }, backgroundColor: '#2438b8' });

@@ -1,0 +1,8 @@
+{
+  "name": "sharp",
+  "version": "0.35.6",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "Módulo vazio: a voz pede o sharp ao abrir, mas o Dito não processa imagens com ele",
+  "main": "index.js"
+}

@@ -41,6 +41,11 @@
   <div id="sheet-top"><h2 id="sheet-says"></h2><button id="expand">Abrir tudo</button><button id="close" class="round" aria-label="Fechar"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div>
   <p class="error" id="error" role="alert"></p>
 
+  <section id="intro" hidden>
+    <ul class="list"></ul>
+    <div class="foot row"><button class="main" id="next">Continuar</button><button class="quiet" id="skip">Pular</button></div>
+  </section>
+
   <section id="ask">
     <div class="tab" data-tab="read">
       <div class="tiles"><button id="use-copied" class="main big"><svg aria-hidden="true"><use href="#i-paste"/></svg><span>Usar o que copiei<small>De qualquer app</small></span></button>
@@ -105,7 +110,7 @@
 
   <section id="dictate" hidden>
     <div id="slots"></div>
-    <div class="row sound"><button id="hear"><svg aria-hidden="true"><use href="#i-sound"/></svg>Ouvir</button><button id="slow">Devagar</button><button id="stop">Parar</button></div>
+    <div class="row sound"><button id="hear"><svg aria-hidden="true"><use href="#i-sound"/></svg>Ouvir</button><button id="slow">Devagar</button><button id="stop">Parar</button><button id="mute">Sem som</button></div>
     <p id="result" class="marked" role="status"></p>
     <form id="check">
       <label for="typed" id="typed-label">Sua frase em inglês</label>
@@ -149,6 +154,8 @@ const QUICK = [['Sim', 'Sim, pode ser.'], ['Não posso', 'Infelizmente não poss
 // work: o que o professor está fazendo agora. lines: textos lidos da tela.
 // outside: veio de outro app, e "voltar" leva para ele. sheet: mostra em uma folha por cima desse app.
 const fresh = () => ({ step: 'ask', goal: '', source: '', lesson: null, work: '', lines: null, all: false, outside: false, sheet: false, word: null, fix: null, part: 0, misses: 0, hint: false, shown: false, tried: null });
+// Treino sem som: mostra a primeira letra e o tamanho de cada palavra.
+let silent = false;
 let state = fresh();
 let tab = 'read';
 let tone = 'normal';
@@ -202,7 +209,7 @@ const say = async (text, slow = false) => {
     }
     await browserSpeak(text, slow);
   } catch {
-    if (mine === reading) fail('Não consegui tocar a voz. Toque em "Ouvir" de novo ou use a "Dica".');
+    if (mine === reading) fail('Não consegui tocar a voz. Toque em "Ouvir" de novo ou treine em "Sem som".');
   } finally {
     if (mine === reading) $('scene').classList.remove('talking');
   }
@@ -213,6 +220,7 @@ const part = () => state.lesson.replyParts[state.part];
 // O que a arara diz em cada momento: título e complemento.
 const speech = () => {
   const { step, lesson, goal, misses, shown, work, lines, fix } = state;
+  if (step === 'intro') return app.intro[state.part].says;
   const waiting = ['Deixa eu pensar…', app?.busy ?? 'Leva alguns segundos. Na primeira vez, o claude.ai pede sua permissão.'];
   if (step === 'ask') {
     return {
@@ -243,7 +251,8 @@ const speech = () => {
   const where = `Pedaço ${state.part + 1} de ${lesson.replyParts.length}. ${lesson.replyPt}`;
   if (shown) return ['Agora escreva você', where];
   if (misses >= 3) return ['Difícil? Posso mostrar', where];
-  if (misses) return ['Quase! Ouça de novo', where];
+  if (misses) return [silent ? 'Quase! Tente de novo' : 'Quase! Ouça de novo', where];
+  if (silent) return ['Complete as palavras', where];
   return [state.part ? 'Isso! Escute o próximo' : 'Escute e escreva', where];
 };
 const drawSpeech = () => {
@@ -252,15 +261,23 @@ const drawSpeech = () => {
   $('more').textContent = more;
 };
 
+// "doing" vira "d____".
+const masked = (word) => {
+  const start = word.search(/[\p{L}\p{N}]/u);
+  return word.slice(0, start + 1) + word.slice(start + 1).replace(/[\p{L}\p{N}]/gu, '_');
+};
 const drawSlots = () => {
   const right = state.tried ? compare(part(), state.tried).expected : [];
   $('slots').replaceChildren(...wordsOf(part()).map((word, i) => {
     const hit = state.shown || right[i];
-    const slot = node('span', hit ? word : state.hint ? word.match(/[\p{L}\p{N}]/u)[0] : '', hit ? 'hit' : '');
+    const slot = node('span', hit ? word : silent ? masked(word) : state.hint ? word.match(/[\p{L}\p{N}]/u)[0] : '', hit ? 'hit' : '');
     if (!slot.textContent) slot.setAttribute('aria-label', 'palavra em branco');
+    else if (silent && !hit) slot.setAttribute('aria-label', `começa com ${word.match(/[\p{L}\p{N}]/u)[0]}, ${word.match(/[\p{L}\p{N}]/gu).length} letras`);
     return slot;
   }));
   $('reveal').hidden = state.misses < 3 || state.shown;
+  for (const id of ['hear', 'slow', 'stop', 'hint']) $(id).hidden = silent;
+  $('mute').textContent = silent ? 'Treinar com som' : 'Sem som';
 };
 
 // Marca, no que a pessoa escreveu, o que está errado, sobrando ou faltando.
@@ -274,7 +291,7 @@ const drawResult = () => {
   if (!state.tried) return $('result').replaceChildren();
   const items = marked(part(), state.tried);
   const extra = items.some((item) => item.className === 'extra');
-  $('result').replaceChildren(...items, node('span', extra ? 'O sublinhado está errado ou sobrando.' : 'Ouça e tente de novo.', 'note'));
+  $('result').replaceChildren(...items, node('span', extra ? 'O sublinhado está errado ou sobrando.' : silent ? 'Tente de novo.' : 'Ouça e tente de novo.', 'note'));
 };
 
 const listed = (texts, choose) => texts.map((text) => {
@@ -290,6 +307,12 @@ const drawLines = () => {
   $('all-lines').hidden = shown.length === state.lines.length;
 };
 
+const drawIntro = () => {
+  const last = state.part + 1 === app.intro.length;
+  $('intro').querySelector('ul').replaceChildren(...app.intro[state.part].list.map((text) => node('li', text)));
+  $('next').textContent = last ? 'Começar' : 'Continuar';
+  $('skip').hidden = last;
+};
 const drawAsk = () => {
   for (const box of all('[data-tab]')) box.hidden = box.dataset.tab !== tab;
   for (const button of all('[data-open]')) {
@@ -387,13 +410,14 @@ const drawFix = () => {
 let sheet = null;
 const draw = () => {
   const { step } = state;
-  for (const id of ['ask', 'pick', 'learn', 'respond', 'dictate', 'fix', 'done']) $(id).hidden = id !== step;
+  for (const id of ['intro', 'ask', 'pick', 'learn', 'respond', 'dictate', 'fix', 'done']) $(id).hidden = id !== step;
   // A folha só serve para ler; para escrever, o Dito abre inteiro.
   const now = state.sheet && ['pick', 'learn'].includes(step);
   document.body.classList.toggle('sheet', now);
   if (now !== sheet) app?.sheet?.(now);
   sheet = now;
   drawSpeech();
+  if (step === 'intro') drawIntro();
   if (step === 'ask') drawAsk();
   if (step === 'pick') drawLines();
   if (step === 'learn') drawLesson();
@@ -639,8 +663,18 @@ for (const button of all('.again')) button.addEventListener('click', () => go(fr
 const openPart = (index) => {
   $('typed').value = '';
   go({ step: 'dictate', part: index, misses: 0, hint: false, shown: false, tried: null });
-  say(part());
+  if (!silent) say(part());
 };
+$('mute').addEventListener('click', () => {
+  silent = !silent;
+  hush();
+  fail('');
+  drawSpeech();
+  drawSlots();
+  drawResult();
+  if (!silent) say(part());
+  $('typed').focus();
+});
 $('start').addEventListener('click', () => openPart(0));
 $('hear').addEventListener('click', () => say(part()));
 $('slow').addEventListener('click', () => say(part(), true));
@@ -675,6 +709,19 @@ $('copy').addEventListener('click', () => copy($('final').textContent));
 $('copy-fixed').addEventListener('click', () => copy(state.fix.text));
 $('copy-pt').addEventListener('click', () => copy(state.lesson.chunks.map((chunk) => chunk.pt).join(' ')));
 
+// A apresentação aparece uma vez. Só esse "já vi" fica guardado.
+const seen = (now) => {
+  try {
+    if (now) localStorage.setItem('apresentado', '1');
+    return Boolean(localStorage.getItem('apresentado'));
+  } catch {
+    return true;
+  }
+};
+const endIntro = () => { seen(true); go(fresh()); };
+$('skip').addEventListener('click', endIntro);
+$('next').addEventListener('click', () => (state.part + 1 < app.intro.length ? go({ part: state.part + 1 }) : endIntro()));
+
 // Mantém a aula se a página for atualizada enquanto está aberta.
 const FIELDS = ['text', 'draft', 'answer', 'typed'];
 const hot = window.claude?.hot;
@@ -685,6 +732,7 @@ const boot = (saved) => {
     tab = saved.tab;
     FIELDS.forEach((id, i) => { $(id).value = saved.fields[i]; });
   }
+  if (app && !seen()) state.step = 'intro';
   $('text').maxLength = LIMIT.read;
   $('draft').maxLength = LIMIT.write;
   // Estes atalhos dependem do celular.
@@ -714,12 +762,13 @@ if (app) {
     request?.abort();
     go({ ...fresh(), outside: true, sheet: true, step: 'pick', lines: readable(lines) });
   };
+  app.tour = () => { request?.abort(); go({ ...fresh(), step: 'intro' }); };
   app.fail = fail;
   app.reset = () => { request?.abort(); go(fresh()); };
   /** Botão "voltar" do celular. false: sai do Dito e volta para o app de antes. */
   app.back = () => {
     const { step, outside, lines, lesson } = state;
-    const leaves = step === 'ask' || step === 'pick' || (outside && !lines && step === 'learn' && !lesson.replyParts.length);
+    const leaves = step === 'ask' || step === 'intro' || step === 'pick' || (outside && !lines && step === 'learn' && !lesson.replyParts.length);
     back();
     return !leaves;
   };

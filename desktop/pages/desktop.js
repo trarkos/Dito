@@ -75,7 +75,7 @@
     <div class="option"><h3><label for="keys">Teclas de atalho</label></h3><select id="keys"></select><p class="note">T chama o Dito, A marca uma área e P pausa.</p><p class="error" id="busy-keys"></p></div>
     <div class="option"><h3>Pausar</h3><p class="note">Pausado, o Dito não lê a tela, não fala e devolve a memória do professor.</p><button id="pause"></button></div>
     <div class="option"><button id="quit">Sair do Dito</button></div>
-    <div class="option"><h3>Sobre o Dito</h3><p class="note">Gratuito e de código aberto: github.com/trarkos/Dito. Seus textos não são guardados nem enviados. O professor é um modelo de IA e pode errar.</p><details id="licenses"><summary>Licenças</summary><pre class="note"></pre></details></div>
+    <div class="option"><h3>Sobre o Dito</h3><p class="note">Gratuito e de código aberto: github.com/trarkos/Dito. Seus textos não são guardados nem enviados. O professor é um modelo de IA e pode errar.</p><button id="tour">Ver a apresentação</button><details id="licenses"><summary>Licenças</summary><pre class="note"></pre></details></div>
     <button class="main" id="close-settings">Pronto</button>
   </dialog>`);
   document.body.append(settings);
@@ -84,6 +84,7 @@
     const box = $('licenses').querySelector('pre');
     box.textContent ||= await fetch('licencas.txt').then((answer) => answer.text());
   });
+  $('tour').addEventListener('click', () => { settings.close(); window.dito.tour(); });
   $('close-settings').addEventListener('click', () => settings.close());
   $('voice').addEventListener('change', () => call('voice', $('voice').value));
   $('keys').addEventListener('change', () => call('keys', $('keys').value));
@@ -149,6 +150,12 @@
 
   window.dito = {
     limit: { read: 600, write: 200 },
+    // Apresentação da primeira abertura: o que a arara diz e a lista de cada passo.
+    intro: [
+      { says: ['Oi, eu sou o Dito!', 'Seu professor de inglês, de graça.'], list: ['Explico textos em inglês, pedaço por pedaço.', 'Ajudo você a responder: eu dito, você escreve e eu corrijo.', 'Corrijo seu inglês e tenho frases prontas para o dia a dia.'] },
+      { says: ['Como me chamar', 'Escolha o jeito mais fácil para você.'], list: ['Na barra de baixo, clique em "Marcar área" e arraste em volta do texto.', 'Ou copie um texto e clique em "Usar o que copiei".', 'Pausado, eu não leio a tela, não falo e libero a memória.'] },
+      { says: ['Seus textos são só seus', 'E eu também posso errar.'], list: ['Nada do que você lê ou escreve sai do computador nem fica guardado.', 'Só uso a internet para baixar o professor, uma vez: 2,6 GB.', 'Sou uma IA. Confira antes de usar em algo importante.'] },
+    ],
     busy: 'Tudo acontece no seu computador, sem internet.',
     failed: 'O professor não conseguiu montar a aula. Tente de novo ou use um texto menor.',
     reasons: {

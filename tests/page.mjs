@@ -14,7 +14,7 @@ const android = await readFile(new URL('../android/app/src/main/assets/android.j
 const types = { 'index.html': 'text/html', 'core.js': 'text/javascript', 'licencas.txt': 'text/plain', 'phrases.js': 'text/javascript', 'tips.js': 'text/javascript', 'style.css': 'text/css' };
 const server = createServer(async (req, res) => {
   // A mesma troca que o app faz ao abrir a página (MainActivity.kt).
-  if (req.url === '/app.html') {
+  if (req.url === '/app.html') { // a apresentação aparece quando nada chega de outro app
     const html = (await readFile(new URL('index.html', web), 'utf8')).replace('<script type="module">', () => `<script>${android}</script><script type="module">`);
     return res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(html);
   }
@@ -270,6 +270,22 @@ try {
   await until('document.getElementById("setup").hidden && window.prepared === 6');
   await run('window.dito.reset(); document.getElementById("text").value = ""');
   await fits('8-app-inicio');
+
+  // Apresentação: três passos, e só o último guarda que ela já foi vista.
+  await run('window.dito.tour()');
+  await on('intro');
+  await fits('8a-app-apresentacao');
+  await click('#next');
+  await fits('8b-app-apresentacao');
+  await click('#next');
+  assert.match(await text('#intro'), /Sou uma IA/);
+  assert.ok(await run('document.getElementById("skip").hidden'));
+  await fits('8c-app-apresentacao');
+  assert.equal(await run('localStorage.getItem("apresentado")'), null);
+  await click('#next');
+  await on('ask');
+  assert.equal(await run('localStorage.getItem("apresentado")'), '1');
+
   await click('#shortcut-card button');
   await until('document.getElementById("shortcut-card").hidden');
   await click('[data-open=write]');
@@ -285,6 +301,19 @@ try {
   await click('#phrases button');
   await on('dictate');
   assert.equal(await run('window.asked.length'), before);
+
+  // Sem som: não fala, dá a primeira letra e o tamanho, e não entrega a palavra.
+  await click('#mute');
+  await run('window.spoken = []');
+  assert.match(await text('#slots'), /_/);
+  assert.ok(!(await text('body')).includes('meeting'));
+  assert.ok(await run('document.getElementById("hear").hidden'));
+  await fits('10b-app-sem-som');
+  await write('wrong');
+  assert.ok(!(await text('body')).includes('meeting'));
+  assert.equal(await run('window.spoken.length'), 0);
+  await click('#mute');
+  await until('window.spoken.length === 1');
   assert.equal(await run('window.dito.back()'), true);
   await on('ask');
 

@@ -65,9 +65,14 @@ let failed = false;
 try {
   const panel = await connect('index.html');
   const bar = await connect('barra.html');
+  await panel.until(seen('intro'));
+  await wait(1000);
+  photo('0-apresentacao');
+  await panel.click('#skip');
   await panel.until(seen('setup'));
   await wait(1000);
   photo('1-abrir');
+  assert.ok(await bar.run('(() => { const { left, right } = document.getElementById("bar").getBoundingClientRect(); return left >= 0 && right <= innerWidth; })()'), 'a barra está cortada');
   assert.equal(await panel.run('document.fonts.ready.then(() => document.fonts.check("16px \'Baloo 2\'"))'), true, 'a fonte não carregou');
   assert.equal(await panel.run('fetch("https://example.com").then(() => "saiu", () => "bloqueado")'), 'bloqueado', 'a tela tem acesso à internet');
 

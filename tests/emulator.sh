@@ -39,7 +39,10 @@ adb shell wm size 1220x2712
 adb shell wm density 480
 adb install -r "$apk"
 adb shell am start -W -n "$app/$code.MainActivity"
-wait_for 'Falta baixar o professor' 60
+wait_for 'text="Pular"' 60
+shot 0-apresentacao
+tap 'text="Pular"'
+wait_for 'Falta baixar o professor' 20
 shot 1-abrir
 
 adb push "$model" "/sdcard/Android/data/$app/files/professor.gguf" > /dev/null

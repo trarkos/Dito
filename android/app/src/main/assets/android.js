@@ -78,7 +78,7 @@
       <div class="row"><button id="set-reader"></button><button id="free-reader">Liberar</button></div></div>
     <div class="option" id="tile-option"><h3>Botão nas configurações rápidas</h3><p class="note">Fica ao lado do Wi-Fi e da lanterna.</p><button id="add-tile">Colocar botão</button></div>
     <div class="option"><h3><label for="voice">Voz em inglês</label></h3><div class="line"><select id="voice"></select><button id="try-voice">Ouvir</button></div><p class="note" id="voice-note" role="status"></p></div>
-    <div class="option"><h3>Sobre o Dito</h3><p class="note">Gratuito e de código aberto: github.com/trarkos/Dito. Seus textos não são guardados nem enviados. O professor é um modelo de IA e pode errar.</p><details id="licenses"><summary>Licenças</summary><pre class="note"></pre></details></div>
+    <div class="option"><h3>Sobre o Dito</h3><p class="note">Gratuito e de código aberto: github.com/trarkos/Dito. Seus textos não são guardados nem enviados. O professor é um modelo de IA e pode errar.</p><button id="tour">Ver a apresentação</button><details id="licenses"><summary>Licenças</summary><pre class="note"></pre></details></div>
     <button class="main" id="close-settings">Pronto</button>
   </dialog>`);
   document.body.append(settings);
@@ -115,6 +115,7 @@
     const box = $('licenses').querySelector('pre');
     box.textContent ||= await fetch('licencas.txt').then((answer) => answer.text());
   });
+  $('tour').addEventListener('click', () => { settings.close(); window.dito.tour(); });
   $('close-settings').addEventListener('click', () => settings.close());
   card.querySelector('button').addEventListener('click', () => native.setShortcut(true));
   $('set-shortcut').addEventListener('click', () => native.setShortcut(!JSON.parse(known).shortcut));
@@ -129,6 +130,12 @@
     sheet: (on) => native.sheet(on),
     leave: () => { window.dito.reset(); native.leave(); },
     limit: { read: 600, write: 200 },
+    // Apresentação da primeira abertura: o que a arara diz e a lista de cada passo.
+    intro: [
+      { says: ['Oi, eu sou o Dito!', 'Seu professor de inglês, de graça.'], list: ['Explico textos em inglês, pedaço por pedaço.', 'Ajudo você a responder: eu dito, você escreve e eu corrijo.', 'Corrijo seu inglês e tenho frases prontas para o dia a dia.'] },
+      { says: ['Como me chamar', 'Escolha o jeito mais fácil para você.'], list: ['Copie um texto e toque no Dito, nas notificações.', 'Ou selecione o texto em outro app e escolha "Dito".', 'Ou deixe que eu leia a tela, só quando você tocar. Ligue em Ajustes.'] },
+      { says: ['Seus textos são só seus', 'E eu também posso errar.'], list: ['Nada do que você lê ou escreve sai do celular nem fica guardado.', 'Só uso a internet para baixar o professor, uma vez: 2,6 GB.', 'Sou uma IA. Confira antes de usar em algo importante.'] },
+    ],
     busy: 'Tudo acontece no seu celular, sem internet.',
     failed: 'O professor não conseguiu montar a aula. Tente de novo ou use um texto menor.',
     reasons: {

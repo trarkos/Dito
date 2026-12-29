@@ -16,11 +16,16 @@
   },
   "dependencies": {
     "@arcships/light-ocr": "0.5.9",
-    "kokoro-js": "1.2.1"
+    "kokoro-js": "1.2.1",
+    "sharp": "file:sem-imagens"
   },
   "devDependencies": {
     "electron": "45.8.2",
     "electron-builder": "26.18.0"
+  },
+  "overrides": {
+    "sharp": "$sharp",
+    "tar": "8.2.3"
   },
   "build": {
     "appId": "io.github.trarkos.dito",

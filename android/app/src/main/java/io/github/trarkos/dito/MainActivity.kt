@@ -63,6 +63,7 @@ class MainActivity : Activity() {
         model = Model(this)
         page = WebView(this)
         page.settings.javaScriptEnabled = true
+        page.settings.domStorageEnabled = true // só para lembrar que a apresentação já foi vista
         page.settings.allowFileAccess = false
         page.settings.allowContentAccess = false
         page.settings.mediaPlaybackRequiresUserGesture = false

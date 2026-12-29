@@ -1,6 +1,6 @@
 # Dito
 
-Um professor de inglês gratuito, que roda **dentro do seu celular**. Você mostra uma mensagem em inglês; ele explica em português, dita a resposta e corrige o que você escreve.
+Um professor de inglês gratuito, que roda **dentro do seu celular ou computador**. Você mostra uma mensagem em inglês; ele explica em português, dita a resposta e corrige o que você escreve.
 
 ## O que faz
 
@@ -13,16 +13,23 @@ Um professor de inglês gratuito, que roda **dentro do seu celular**. Você most
 - **Corrigir meu inglês:** mostra onde está o erro e por quê, antes de mostrar a frase certa.
 - **Frases prontas**, com busca, para treinar na hora.
 - **Últimas aulas**, só enquanto o app está aberto. Nada fica guardado.
-- Ditado por voz, com correção palavra por palavra. A resposta em inglês só aparece depois que você tenta.
+- Ditado por voz, com correção palavra por palavra. A resposta em inglês só aparece depois que você tenta. Dá para treinar também **sem som**, pela primeira letra e pelo tamanho de cada palavra.
 - Depois do primeiro download, tudo funciona sem internet. O texto não sai do aparelho.
 
 ### Sobre ler a tela
 
 É opcional e vem desligado. Usa a permissão de Acessibilidade do Android, que é ampla; por isso, vale saber o que o Dito faz com ela: lê uma vez o texto visível, só quando você toca no atalho, pula campos de senha, não toca em nada e não guarda o que leu. O código está em [Reader.kt](android/app/src/main/java/io/github/trarkos/dito/Reader.kt). Alguns apps de banco podem não abrir com um serviço de acessibilidade ligado; dá para desligar nos ajustes do Dito.
 
-O projeto está em **fase de teste**. O professor é um modelo pequeno: ele erra, e a velocidade depende do celular.
+### Quanto dá para confiar
 
-## Instalar
+O projeto está em **fase de teste**. O professor é um modelo pequeno: ele erra, e a velocidade depende do aparelho. Para errar menos:
+
+- as dicas e as explicações de gramática vêm de uma lista escrita no código, não da IA;
+- o app confere se números, dias, meses e o "não" continuam na tradução; se algo sumir, pede de novo e, se continuar, avisa;
+- em perguntas pessoais, o professor pergunta antes, em vez de inventar a sua resposta;
+- cada versão passa por uma prova de 146 casos, em [tests/exam.mjs](tests/exam.mjs), e só sai com 90% ou mais. O app foi ajustado com essas mesmas frases, então espere mais erros em textos novos.
+
+## Instalar no celular
 
 Precisa de Android 10 ou mais novo (64 bits), cerca de 3 GB livres e, de preferência, 8 GB de memória ou mais.
 
@@ -32,12 +39,23 @@ Precisa de Android 10 ou mais novo (64 bits), cerca de 3 GB livres e, de prefer�
 
 Instale só o que vier da página de versões daqui, e veja o porquê em [Segurança](SECURITY.md). O que o Dito faz com os seus textos está em [Privacidade](PRIVACIDADE.md).
 
+## Instalar no Windows
+
+Precisa de Windows 10 ou 11 de 64 bits, cerca de 4 GB livres e, de preferência, 16 GB de memória. Não precisa de senha de administrador.
+
+1. Na página de [versões](../../releases), abra a mais recente "Dito para Windows" e baixe `Dito-Instalador.exe`.
+2. Abra o arquivo. O instalador ainda não tem assinatura digital, então o Windows mostra um aviso. Continue só se você baixou daqui.
+3. No Dito, clique em **Baixar**. É uma vez só, 2,6 GB.
+
+Use a barra de baixo para marcar um pedaço da tela, copiar um texto ou pausar. Em um computador da empresa, peça autorização antes.
+
 ## Como é feito
 
 | Pasta | O que tem |
 |---|---|
 | `web/` | Telas e lógica da aula, sem dependências |
 | `android/` | O app: Kotlin e o motor em C++ |
+| `desktop/` | O app de Windows: Electron, com o mesmo motor em C++ |
 | `tests/` | Testes da correção, das telas, de aulas reais e do app em um celular virtual |
 
 ```
