@@ -1,5 +1,6 @@
 package io.github.trarkos.dito
 
+import android.Manifest
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -30,11 +31,15 @@ class Update(private val app: Context) {
         work.execute { file.delete() } // sobra de uma atualização anterior
     }
 
+    /** A versão simples não pede permissão para instalar: o navegador baixa, e a pessoa abre o arquivo. */
+    private val installs = app.packageManager.getPackageInfo(app.packageName, PackageManager.GET_PERMISSIONS)
+        .requestedPermissions.orEmpty().contains(Manifest.permission.REQUEST_INSTALL_PACKAGES)
+
     fun close() = work.shutdownNow()
 
     private fun installed(): PackageInfo = app.packageManager.getPackageInfo(app.packageName, PackageManager.GET_SIGNING_CERTIFICATES)
 
-    fun status(): String = JSONObject(now.toString()).put("installed", installed().versionName).toString()
+    fun status(): String = JSONObject(now.toString()).put("installed", installed().versionName).put("browser", !installs).toString()
 
     fun check() {
         if (busy()) return
@@ -56,6 +61,10 @@ class Update(private val app: Context) {
 
     fun install() {
         if (busy() || link.isEmpty()) return
+        if (!installs) {
+            app.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            return
+        }
         // O Android pede uma vez a permissão para o Papadito instalar a própria atualização.
         if (!app.packageManager.canRequestPackageInstalls()) {
             app.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.fromParts("package", app.packageName, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

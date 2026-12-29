@@ -109,6 +109,9 @@ class Reader : AccessibilityService() {
         @Volatile var asked = false
         @Volatile var wanted = false
 
+        /** Se esta versão do app tem a leitura da tela. */
+        fun included(context: Context): Boolean = runCatching { context.packageManager.getServiceInfo(ComponentName(context, Reader::class.java), 0) }.isSuccess
+
         /** Se a pessoa ligou a leitura nas configurações do Android. */
         fun allowed(context: Context): Boolean {
             val on = Settings.Secure.getString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()

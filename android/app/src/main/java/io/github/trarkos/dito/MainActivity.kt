@@ -318,6 +318,7 @@ class MainActivity : Activity() {
         @JavascriptInterface fun settings(): String = JSONObject()
             .put("shortcut", Shortcut.on(this@MainActivity))
             .put("reader", Reader.allowed(this@MainActivity))
+            .put("canRead", Reader.included(this@MainActivity))
             .put("tile", Build.VERSION.SDK_INT >= 33)
             .put("portuguese", voicesFor("pt", "BR").isNotEmpty())
             .put("voice", saved.getString("voz", ""))

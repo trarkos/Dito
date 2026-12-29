@@ -15,8 +15,8 @@ android {
         applicationId = if (officialKey != null) "io.github.trarkos.papadito" else "io.github.trarkos.dito.teste"
         minSdk = 29
         targetSdk = 36
-        versionCode = 6
-        versionName = "0.6.0"
+        versionCode = 7
+        versionName = "0.6.1"
         ndk { abiFilters += (findProperty("abi") as String? ?: "arm64-v8a") }
         externalNativeBuild { cmake { arguments += listOf("-DCMAKE_BUILD_TYPE=Release", "-DANDROID_STL=c++_shared") } }
     }
@@ -35,6 +35,12 @@ android {
             keyAlias = "papadito"
             keyPassword = System.getenv("PAPADITO_SENHA")
         }
+    }
+    // simples: é a que as pessoas baixam. completo: também lê a tela e acompanha a digitação, com a Acessibilidade.
+    flavorDimensions += "alcance"
+    productFlavors {
+        create("simples") { dimension = "alcance" }
+        create("completo") { dimension = "alcance" }
     }
     buildTypes { release { signingConfig = signingConfigs.getByName(if (officialKey != null) "oficial" else "teste") } }
     externalNativeBuild { cmake { path = file("src/main/cpp/CMakeLists.txt"); version = "3.31.5" } }

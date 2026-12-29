@@ -2,6 +2,8 @@
 (() => {
   const native = window.DitoAndroid;
   const $ = (id) => document.getElementById(id);
+  // A versão simples não tem a leitura da tela nem o balão do chat.
+  const canRead = JSON.parse(native.settings()).canRead !== false;
   const waiting = new Map();
   let last = 0;
   const call = (start) => new Promise((resolve, reject) => {
@@ -73,7 +75,7 @@
   const settings = make(`<dialog aria-labelledby="settings-title">
     <h2 id="settings-title">Ajustes</h2>
     <div class="option"><h3>Atalho nas notificações</h3><p class="note">Copie um texto, puxe a cortina e toque no Papadito. A aula já começa.</p><button id="set-shortcut"></button></div>
-    <div class="option"><h3>Ler a tela e escrever no chat</h3><p class="note">O Papadito lê o texto da tela só quando você toca no atalho. Em "Escrever no chat", confere o que você digita enquanto o balão estiver aparecendo. Usa a permissão de Acessibilidade do Android. Alguns apps de banco podem não abrir com ela ligada; nesse caso, desligue aqui.</p>
+    <div class="option" id="reader-option"><h3>Ler a tela e escrever no chat</h3><p class="note">O Papadito lê o texto da tela só quando você toca no atalho. Em "Escrever no chat", confere o que você digita enquanto o balão estiver aparecendo. Usa a permissão de Acessibilidade do Android. Alguns apps de banco podem não abrir com ela ligada; nesse caso, desligue aqui.</p>
       <ol class="note" id="reader-steps"><li>Toque em "Ligar" e procure "Papadito: ler a tela".</li><li>Se o Android disser que é uma configuração restrita, volte, toque em "Liberar", abra os três pontinhos e permita as configurações restritas.</li></ol>
       <div class="row"><button id="set-reader"></button><button id="free-reader">Liberar</button></div></div>
     <div class="option" id="tile-option"><h3>Botão nas configurações rápidas</h3><p class="note">Fica ao lado do Wi-Fi e da lanterna.</p><button id="add-tile">Colocar botão</button></div>
@@ -83,6 +85,7 @@
     <button class="main" id="close-settings">Pronto</button>
   </dialog>`);
   document.body.append(settings);
+  $('reader-option').hidden = !canRead;
 
   // Antes do primeiro uso, diz com clareza o que o balão lê.
   const consent = make(`<dialog aria-labelledby="consent-title">
@@ -132,12 +135,12 @@
     const raw = native.updateStatus();
     if (raw === news) return;
     news = raw;
-    const { state, version, percent, problem, installed } = JSON.parse(raw);
+    const { state, version, percent, problem, installed, browser } = JSON.parse(raw);
     const text = {
       idle: `Você tem a versão ${installed}.`,
       checking: 'Procurando…',
       latest: `Você já tem a versão mais nova (${installed}).`,
-      found: `Saiu a versão ${version}. Você tem a ${installed}.`,
+      found: `Saiu a versão ${version}. Você tem a ${installed}.${browser ? ' O navegador baixa o arquivo; depois, é só abrir.' : ''}`,
       downloading: `Baixando a versão ${version}…`,
       installing: 'Confirme a instalação na tela do Android.',
       problem,
@@ -172,11 +175,12 @@
 
   window.dito = {
     sheet: (on) => native.sheet(on),
-    follow: () => {
+    reads: canRead,
+    follow: canRead && (() => {
       if (!JSON.parse(native.settings()).reader) return settings.showModal();
       if (localStorage.getItem('chat')) native.follow();
       else consent.showModal();
-    },
+    }),
     leave: () => { window.dito.reset(); native.leave(); },
     device: 'celular',
     memory: native.memory(),
@@ -185,7 +189,7 @@
     // Apresentação da primeira abertura: o que a arara diz e a lista de cada passo.
     intro: [
       { says: ['Oi, eu sou o Papadito!', 'Seu professor de inglês, de graça.'], list: ['Explico textos em inglês, pedaço por pedaço.', 'Ajudo você a responder: eu dito, você escreve e eu corrijo.', 'Corrijo seu inglês e tenho frases prontas para o dia a dia.'] },
-      { says: ['Como me chamar', 'Escolha o jeito mais fácil para você.'], list: ['Copie um texto e toque no Papadito, nas notificações.', 'Ou selecione o texto em outro app e escolha "Papadito".', 'Ou deixe que eu leia a tela, só quando você tocar. Ligue em Ajustes.'] },
+      { says: ['Como me chamar', 'Escolha o jeito mais fácil para você.'], list: ['Copie um texto e toque no Papadito, nas notificações.', 'Ou selecione o texto em outro app e escolha "Papadito".', canRead ? 'Ou deixe que eu leia a tela, só quando você tocar. Ligue em Ajustes.' : 'Ou compartilhe o texto de outro app com o Papadito.'] },
       { says: ['Seus textos são só seus', 'E eu também posso errar.'], list: ['Nada do que você lê ou escreve sai do celular nem fica guardado.', 'Só uso a internet para baixar o professor (2,6 GB) e quando você procura uma atualização.', 'Sou uma IA. Confira antes de usar em algo importante.'] },
     ],
     busy: 'Tudo acontece no seu celular, sem internet.',

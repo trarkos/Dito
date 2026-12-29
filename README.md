@@ -58,7 +58,7 @@ Baixe só por aqui. No primeiro uso, o app baixa o professor, **uma única vez (
 2. Abra o arquivo e permita a instalação por esse navegador.
 3. No Papadito, toque em **Baixar pelo Wi-Fi**.
 
-A partir da versão 0.6.0, dá para atualizar pelo próprio app: **Ajustes → Procurar atualização**. Vindo da 0.4.0 ou da 0.5.0, instale a nova por cima.
+Para atualizar depois: **Ajustes → Procurar atualização**. Vindo da 0.4.0 ou da 0.5.0, instale a nova por cima.
 
 Usava o Dito, o nome antigo? Instale o Papadito, baixe o professor e depois apague o Dito.
 </details>
@@ -78,7 +78,6 @@ Não precisa de senha de administrador. Em um computador da empresa, peça autor
 - 📖 **Explica em pedaços**, com o português ao lado. Toque em uma palavra para ouvir e saber o que ela quer dizer ali.
 - 💬 **Ajuda a responder.** Escolha "Sim", "Não posso", "Talvez" ou diga do seu jeito, em tom normal, com amigo ou formal.
 - 🎧 **Dita em voz alta e corrige palavra por palavra.** Não pode usar som? Treine pela primeira letra e pelo tamanho de cada palavra.
-- 📝 **Acompanha você no chat (Android).** Toque em **Escrever no chat** e digite direto na conversa: um balão mostra a palavra a corrigir. Quem envia é você.
 - ✏️ **Corrige o seu inglês**, mostrando onde está o erro antes de mostrar a frase certa.
 - ⚡ **Traz frases prontas** para situações comuns, com busca.
 - ♿ **Pensado para mais gente:** lê a tela em português no botão **PT**, acompanha a letra grande do aparelho, tem nomes para leitores de tela e, no Windows, funciona só com o teclado. Ainda falta testar com quem usa leitor de tela no dia a dia: [conte o que falhar](../../issues/new/choose).
@@ -89,22 +88,22 @@ Não precisa de senha de administrador. Em um computador da empresa, peça autor
 |---|---|
 | Copie um texto e toque no atalho das notificações | Clique em **Marcar área** e arraste em volta do texto |
 | Selecione um texto em outro app e escolha **Papadito** | Copie um texto e clique em **Usar o que copiei** |
-| Se você permitir, um toque lê o texto que está na tela | Use os atalhos do teclado, que dá para trocar nos ajustes |
+| Compartilhe um texto de outro app com o **Papadito** | Use os atalhos do teclado, que dá para trocar nos ajustes |
 
 ## Seus textos são só seus
 
 - As mensagens não saem do aparelho e não ficam guardadas.
-- O Papadito só lê a tela quando você pede e só confere o que você digita enquanto o balão estiver aparecendo. Não digita, não envia e não toca em nada nos outros apps.
+- No Windows, o Papadito só lê a área que você marca. No Android, só o texto que você copia, seleciona ou compartilha. Não digita, não envia e não toca em nada nos outros apps.
 - Não usa o microfone.
 
 Os detalhes estão em [Privacidade](PRIVACIDADE.md) e [Segurança](SECURITY.md).
 
 <details>
-<summary><b>Como funciona a leitura da tela no Android</b></summary>
+<summary><b>E a leitura da tela no Android?</b></summary>
 
-É opcional e vem desligada. Usa a permissão de Acessibilidade, que é ampla; por isso, vale saber o que o Papadito faz com ela: lê uma vez o texto visível, só quando você toca no atalho; em **Escrever no chat**, confere o campo em que você digita, em um único app e só com o balão na tela; pula campos de senha, não toca em nada e não guarda o que leu. O código está em [Reader.kt](android/app/src/main/java/io/github/trarkos/dito/Reader.kt).
+O código tem uma versão **completa**, que lê a tela com um toque e mostra um balão para corrigir o que você digita no chat. Ela usa a permissão de Acessibilidade, que é ampla. Fora da Play Store, o Google Play Protect pode bloquear apps que pedem essa permissão, para evitar golpes. Por isso, o download daqui é a versão **simples**, sem ela. Não desligue o Play Protect para instalar o Papadito.
 
-Alguns apps de banco podem não abrir com um serviço de acessibilidade ligado. Dá para desligar nos ajustes do Papadito.
+O código está em [Reader.kt](android/app/src/main/java/io/github/trarkos/dito/Reader.kt) e [Follow.kt](android/app/src/main/java/io/github/trarkos/dito/Follow.kt).
 </details>
 
 ## Perguntas frequentes
@@ -151,7 +150,7 @@ Ainda não.
 ```sh
 npm test                                 # correção do ditado (Node 22 ou mais novo)
 npm run test:page                        # telas, no Edge do Windows
-gradle -p android :app:assembleRelease   # APK (JDK 17, Android SDK 36, NDK 29, Gradle 9.5)
+gradle -p android :app:assembleSimplesRelease   # APK (JDK 17, Android SDK 36, NDK 29, Gradle 9.5)
 ```
 
 O modelo só monta a aula. A correção do ditado é código comum, e o texto recebido é tratado como dado, nunca como ordem.

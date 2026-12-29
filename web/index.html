@@ -797,7 +797,8 @@ const boot = (saved) => {
   $('text').maxLength = LIMIT.read;
   $('draft').maxLength = LIMIT.write;
   // Estes atalhos dependem do celular.
-  $('use-copied').hidden = $('read-screen').hidden = !app;
+  $('use-copied').hidden = !app;
+  $('read-screen').hidden = !app || app.reads === false;
   drawTones();
   drawPhrases();
   if (app) $('setup-memory').textContent = memoryWarning(app.memory, app.device);

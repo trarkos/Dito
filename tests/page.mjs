@@ -17,7 +17,7 @@ let letters = 1;
 const enlarge = (css) => css.replace(/(font(?:-size)?:[^;}]*?)(\d+(?:\.\d+)?)px/g, (_all, start, size) => `${start}${size * letters}px`);
 const server = createServer(async (req, res) => {
   // A mesma troca que o app faz ao abrir a página (MainActivity.kt).
-  if (req.url === '/app.html') { // a apresentação aparece quando nada chega de outro app
+  if (req.url.startsWith('/app.html')) { // a apresentação aparece quando nada chega de outro app
     const html = (await readFile(new URL('index.html', web), 'utf8')).replace('<script type="module">', () => `<script>${android}</script><script type="module">`);
     return res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(html);
   }
@@ -76,7 +76,7 @@ const phone = () => {
     partial: () => half,
     cancel() {},
     speak: (id, text, rate, language) => { window.spoken.push([text, rate, language]); setTimeout(() => window.dito.reply(id, true, ''), 10); },
-    settings: () => JSON.stringify(settings),
+    settings: () => JSON.stringify({ ...settings, canRead: !location.search.includes('simples') }),
     setShortcut: (on) => { settings.shortcut = on; },
     setVoice: (id) => { settings.voice = id; },
     hush() {},
@@ -543,6 +543,21 @@ try {
   await click('#gear');
   await roomy('31-grande-ajustes');
   letters = 1;
+
+  // Versão simples do Android: nada da leitura da tela nem do balão aparece.
+  await size(407, 592);
+  await send('Page.navigate', { url: `${url}app.html?simples` });
+  await until('window.dito?.reset && document.querySelectorAll("#phrases button").length > 20');
+  await run('window.dito.reset()');
+  await look('33-simples-inicio');
+  assert.equal(await run('document.getElementById("read-screen").offsetHeight'), 0);
+  await click('#gear');
+  assert.equal(await run('document.getElementById("reader-option").offsetHeight'), 0);
+  await click('#close-settings');
+  await click('[data-open=phrases]');
+  await click('#phrases button');
+  await on('dictate');
+  assert.equal(await run('document.querySelector("#dictate .in-chat").offsetHeight'), 0);
 
   // Windows: marcar a área só com o teclado.
   await size(1280, 720);

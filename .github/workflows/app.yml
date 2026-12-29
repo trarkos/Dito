@@ -65,14 +65,23 @@ jobs:
             trap 'rm -f "$PAPADITO_ARQUIVO"' EXIT
             printf '%s' "$CHAVE" | base64 -d > "$PAPADITO_ARQUIVO"
           fi
-          gradle --no-daemon -p android :app:lintVitalRelease :app:assembleRelease -Pabi=${{ matrix.abi }}
+          gradle --no-daemon -p android :app:lintVitalSimplesRelease :app:assembleSimplesRelease :app:assembleCompletoRelease -Pabi=${{ matrix.abi }}
       - name: Conferir a assinatura
         if: matrix.abi == 'arm64-v8a'
         run: |
-          signer=$("$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs android/app/build/outputs/apk/release/app-release.apk)
+          signer=$("$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs android/app/build/outputs/apk/simples/release/app-simples-release.apk)
           echo "$signer"
           if [ "$GITHUB_REF_TYPE" = tag ]; then echo "$signer" | grep -qi "$OFICIAL" || { echo 'Versão sem a chave oficial: não publicar.'; exit 1; }; fi
-      - run: mv android/app/build/outputs/apk/release/app-release.apk dito-${{ matrix.abi }}.apk && ls -l *.apk
+      # Com a Acessibilidade, o Play Protect bloqueia a instalação. Ela não pode voltar por engano.
+      - name: Conferir as permissões da versão que será baixada
+        run: |
+          out=android/app/build/outputs/apk
+          seen=$("$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/aapt2" dump xmltree --file AndroidManifest.xml "$out/simples/release/app-simples-release.apk")
+          echo "$seen" | grep -oE 'android.permission.[A-Z_]+' | sort -u
+          if echo "$seen" | grep -qE 'ACCESSIBILITY|REQUEST_INSTALL|_SMS|NOTIFICATION_LISTENER'; then echo 'A versão simples pede uma permissão que não deveria.'; exit 1; fi
+          mv "$out/simples/release/app-simples-release.apk" dito-${{ matrix.abi }}.apk
+          mv "$out/completo/release/app-completo-release.apk" dito-completo-${{ matrix.abi }}.apk
+          ls -l *.apk
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with: { name: 'apk-${{ matrix.abi }}', path: 'dito-*.apk' }
 
@@ -102,7 +111,7 @@ jobs:
           ram-size: 8192M
           disk-size: 8G
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
-          script: bash tests/emulator.sh dito-x86_64.apk professor.gguf telas
+          script: bash tests/emulator.sh dito-completo-x86_64.apk professor.gguf telas dito-x86_64.apk
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with: { name: telas, path: telas }
@@ -121,6 +130,6 @@ jobs:
           sha256sum papadito.apk > papadito.apk.sha256
           gh release create "$GITHUB_REF_NAME" papadito.apk papadito.apk.sha256 --repo "$GITHUB_REPOSITORY" --prerelease \
             --title "Papadito $GITHUB_REF_NAME (teste)" \
-            --notes "Versão de teste para Android 10 ou mais novo. Baixe **papadito.apk** no celular e abra. No primeiro uso, o app baixa o professor (2,6 GB) pelo Wi-Fi. A partir da 0.4.0, o app tem nome e assinatura novos: quem usava o Dito instala o Papadito, baixa o professor de novo e depois apaga o Dito."
+            --notes "Versão de teste para Android 10 ou mais novo. Baixe **papadito.apk** no celular e abra. No primeiro uso, o app baixa o professor (2,6 GB) pelo Wi-Fi. Esta versão não pede a permissão de Acessibilidade; por isso, não lê a tela nem confere o que você digita no chat. A partir da 0.4.0, o app tem nome e assinatura novos: quem usava o Dito instala o Papadito, baixa o professor de novo e depois apaga o Dito."
         env:
           GH_TOKEN: ${{ github.token }}

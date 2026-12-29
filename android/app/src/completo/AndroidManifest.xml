@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Só na versão completa. Fora da Play Store, o Google Play Protect bloqueia apps que pedem a Acessibilidade. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Só para instalar a versão nova do próprio Papadito, com a confirmação da pessoa. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <application>
+        <service
+            android:name=".Reader"
+            android:exported="false"
+            android:label="Papadito: ler a tela"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter><action android:name="android.accessibilityservice.AccessibilityService" /></intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/reader" />
+        </service>
+    </application>
+</manifest>

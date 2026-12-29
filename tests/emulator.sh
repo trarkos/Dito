@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Abre o app em um celular virtual, com o modelo de verdade, e faz aulas com texto
 # escolhido em outro app e com a leitura da tela. Confere também a notificação.
-# Uso: tests/emulator.sh app.apk modelo.gguf pasta-de-saida
+# Uso: tests/emulator.sh completo.apk modelo.gguf pasta-de-saida simples.apk
 set -euo pipefail
-apk=$1 model=$2 out=$3
+apk=$1 model=$2 out=$3 simple=$4
 app=io.github.trarkos.dito.teste
 code=io.github.trarkos.dito
 mkdir -p "$out"
@@ -139,4 +139,18 @@ adb shell am start -W -n "$app/$code.MainActivity"
 wait_for 'Usar o que copiei' 30
 shot 7-letra-grande
 adb shell settings put system font_scale 1.0
+
+echo '== Versão simples: sem leitura da tela, com as aulas'
+adb install -r "$simple"
+if adb shell dumpsys package "$app" | grep -qE 'BIND_ACCESSIBILITY|REQUEST_INSTALL'; then echo 'A versão simples pede permissão demais.'; exit 1; fi
+adb shell am force-stop "$app"
+adb shell am start -W -n "$app/$code.MainActivity"
+wait_for 'Usar o que copiei' 30
+shot 8-simples
+if screen | grep -q 'Ler a tela'; then echo 'A versão simples mostra "Ler a tela".'; exit 1; fi
+adb shell am force-stop "$app"
+adb shell "am start -W -a android.intent.action.PROCESS_TEXT -t text/plain -e android.intent.extra.PROCESS_TEXT 'See you at the station' -n $app/$code.MainActivity"
+wait_for 'Começou em' 240
+shot 9-simples-aula
+echo "Aula na versão simples: $(speed)"
 echo 'App: fez aulas com texto de outro app e com a leitura da tela, conferiu o que foi digitado em outro app e abriu com a letra grande.'

@@ -53,6 +53,7 @@ button svg{width:20px;height:20px;vertical-align:-4px;margin-right:7px;fill:none
 /* Início: atalhos grandes, menu embaixo */
 .tab{display:flex;flex-direction:column;gap:10px;flex:1}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tiles:has([hidden]){grid-template-columns:1fr}
 .tiles:not(:has(button:not([hidden]))){display:none}
 .big{display:grid;gap:4px;align-content:start;text-align:left;border-radius:20px;padding:11px 14px;line-height:1.2}
 .big svg{width:28px;height:28px;margin:0;flex:none}
