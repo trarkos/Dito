@@ -233,9 +233,9 @@ const CALLS = {
 };
 
 // ---- Arquivos das telas. Nenhuma página remota.
-const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.ttf': 'font/ttf' };
+const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.ttf': 'font/ttf', '.txt': 'text/plain' };
 const OWN = ['barra.html', 'marcar.html', 'desktop.js', 'desktop.css'];
-const SAFE = "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src data:";
+const SAFE = "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src data:; connect-src 'self'";
 const FACES = '@font-face{font-family:"Atkinson Hyperlegible Next";src:url(atkinson.ttf);font-weight:200 800}@font-face{font-family:"Baloo 2";src:url(baloo2.ttf);font-weight:400 800}';
 const serve = async (request) => {
   const name = new URL(request.url).pathname.slice(1);

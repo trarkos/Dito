@@ -1,0 +1,12 @@
+# Privacidade
+
+O Dito não tem conta, anúncio, estatística de uso nem servidor próprio.
+
+- **Seus textos e sua voz:** as mensagens, o que você escreve e o que o Dito lê da tela são usados só no seu aparelho e só em memória. Não são gravados nem enviados. As últimas aulas somem quando o app fecha. O Dito não usa o microfone.
+- **Internet:** usada uma vez, para baixar o professor (2,6 GB) do site Hugging Face. Como em qualquer download, esse site recebe o seu endereço de internet e aplica a [política dele](https://huggingface.co/privacy).
+- **Ler a tela no Android:** opcional e desligado de início. Usa a permissão de Acessibilidade para ler, uma vez, o texto visível quando você toca no atalho. Pula campos de senha, não toca em nada e não acompanha o que acontece no celular.
+- **Marcar área no Windows:** quando você confirma a marcação, o Dito tira uma imagem da tela em memória, lê só o pedaço marcado e descarta a imagem.
+- **Voz no Android:** a fala é feita pelo programa de voz instalado no celular, com vozes que funcionam sem internet quando elas existem. Se não houver nenhuma, vale a voz padrão do aparelho e a política de quem a fez.
+- **O que fica guardado:** a voz escolhida, os atalhos, o professor baixado e um preparo dele, sem nenhum texto seu. Desinstalar apaga tudo.
+
+As mensagens que você lê com o Dito podem ser de outras pessoas ou do seu trabalho. Respeite as regras da sua empresa.

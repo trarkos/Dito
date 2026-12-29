@@ -122,6 +122,8 @@ dialog h2{margin-bottom:12px}
 .option{display:grid;gap:7px;padding-block:12px;border-top:1px solid var(--line)}
 .option ol{margin:0;padding-left:20px}
 .option li{list-style:decimal}
+summary{cursor:pointer;min-height:44px;padding-block:10px;font-weight:600;color:var(--blue)}
+#licenses pre{white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
 
 /* Folha por cima do app em que a pessoa estava */
 #sheet-top{display:none;align-items:center;gap:8px;margin-bottom:10px}

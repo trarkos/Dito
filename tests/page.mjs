@@ -11,7 +11,7 @@ import { setTimeout as wait } from 'node:timers/promises';
 const shots = process.argv[2];
 const web = new URL('../web/', import.meta.url);
 const android = await readFile(new URL('../android/app/src/main/assets/android.js', import.meta.url), 'utf8');
-const types = { 'index.html': 'text/html', 'core.js': 'text/javascript', 'phrases.js': 'text/javascript', 'style.css': 'text/css' };
+const types = { 'index.html': 'text/html', 'core.js': 'text/javascript', 'licencas.txt': 'text/plain', 'phrases.js': 'text/javascript', 'style.css': 'text/css' };
 const server = createServer(async (req, res) => {
   // A mesma troca que o app faz ao abrir a página (MainActivity.kt).
   if (req.url === '/app.html') {
@@ -281,6 +281,8 @@ try {
   assert.ok(await run('document.querySelector("dialog").open'));
   await look('11-app-ajustes');
   assert.equal(await run('document.getElementById("voice").options.length'), 3);
+  await run('document.getElementById("licenses").open = true');
+  await until('/SIL Open Font License/.test(document.querySelector("#licenses pre").textContent)');
   await run('(() => { const v = document.getElementById("voice"); v.value = "c"; v.dispatchEvent(new Event("change")); })()');
   assert.equal(await run('JSON.parse(DitoAndroid.settings()).voice'), 'c');
 

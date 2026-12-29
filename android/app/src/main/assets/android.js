@@ -78,6 +78,7 @@
       <div class="row"><button id="set-reader"></button><button id="free-reader">Liberar</button></div></div>
     <div class="option" id="tile-option"><h3>Botão nas configurações rápidas</h3><p class="note">Fica ao lado do Wi-Fi e da lanterna.</p><button id="add-tile">Colocar botão</button></div>
     <div class="option"><h3><label for="voice">Voz em inglês</label></h3><div class="line"><select id="voice"></select><button id="try-voice">Ouvir</button></div><p class="note" id="voice-note" role="status"></p></div>
+    <div class="option"><h3>Sobre o Dito</h3><p class="note">Gratuito e de código aberto: github.com/trarkos/Dito. Seus textos não são guardados nem enviados. O professor é um modelo de IA e pode errar.</p><details id="licenses"><summary>Licenças</summary><pre class="note"></pre></details></div>
     <button class="main" id="close-settings">Pronto</button>
   </dialog>`);
   document.body.append(settings);
@@ -110,6 +111,10 @@
   // As vozes demoram um pouco para aparecer, e a pessoa pode mudar algo nas telas do Android.
   setInterval(() => { if (!document.hidden) drawSettings(); }, 1000);
   gear.addEventListener('click', () => settings.showModal());
+  $('licenses').addEventListener('toggle', async () => {
+    const box = $('licenses').querySelector('pre');
+    box.textContent ||= await fetch('licencas.txt').then((answer) => answer.text());
+  });
   $('close-settings').addEventListener('click', () => settings.close());
   card.querySelector('button').addEventListener('click', () => native.setShortcut(true));
   $('set-shortcut').addEventListener('click', () => native.setShortcut(!JSON.parse(known).shortcut));

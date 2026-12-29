@@ -30,7 +30,7 @@ Precisa de Android 10 ou mais novo (64 bits), cerca de 3 GB livres e, de prefer�
 2. Abra o arquivo e permita a instalação por esse navegador.
 3. No Dito, toque em **Baixar pelo Wi-Fi**. É uma vez só, 2,6 GB.
 
-As versões de teste são assinadas com uma chave pública, que está neste repositório. Instale só o que vier da página de versões daqui.
+Instale só o que vier da página de versões daqui, e veja o porquê em [Segurança](SECURITY.md). O que o Dito faz com os seus textos está em [Privacidade](PRIVACIDADE.md).
 
 ## Como é feito
 
@@ -55,3 +55,7 @@ O código é [Apache 2.0](LICENSE). O Dito usa:
 - [llama.cpp](https://github.com/ggml-org/llama.cpp), licença MIT
 - [Qwen3.5 4B](https://huggingface.co/Qwen/Qwen3.5-4B), Apache 2.0, na [versão compacta da Unsloth](https://huggingface.co/unsloth/Qwen3.5-4B-GGUF)
 - Fontes Atkinson Hyperlegible Next e Baloo 2, licença OFL
+
+Os textos completos estão em [web/licencas.txt](web/licencas.txt). O app de Windows inclui também o eSpeak NG (GPL 3); por isso, o instalador é distribuído sob a GPL 3. Veja [desktop/LICENCAS-WINDOWS.txt](desktop/LICENCAS-WINDOWS.txt).
+
+O Dito não tem ligação com a Alibaba, o Google, a Microsoft nem com outras empresas citadas aqui.

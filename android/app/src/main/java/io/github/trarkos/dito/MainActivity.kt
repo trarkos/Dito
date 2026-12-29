@@ -321,7 +321,7 @@ class MainActivity : Activity() {
 
     /** Entrega os arquivos de dentro do app. A página não tem acesso à internet. */
     private inner class Files : WebViewClient() {
-        private val types = mapOf("html" to "text/html", "css" to "text/css", "js" to "text/javascript", "ttf" to "font/ttf")
+        private val types = mapOf("html" to "text/html", "css" to "text/css", "js" to "text/javascript", "ttf" to "font/ttf", "txt" to "text/plain")
 
         override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse {
             val name = when (request.url.host) {
