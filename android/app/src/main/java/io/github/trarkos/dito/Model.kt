@@ -23,7 +23,7 @@ class Model(private val context: Context) {
         if (ready() || checking || saved.contains(ID)) return
         problem = ""
         if ((context.getExternalFilesDir(null)?.usableSpace ?: 0) < SIZE * 11 / 10) {
-            problem = "Faltou espaço. Libere cerca de 1,4 GB no celular e tente de novo."
+            problem = "Faltou espaço. Libere cerca de 3 GB no celular e tente de novo."
             return
         }
         part.delete()
@@ -82,8 +82,8 @@ class Model(private val context: Context) {
     private companion object {
         const val ID = "download"
         const val BROKEN = "O download não deu certo. Confira o Wi-Fi e tente de novo."
-        const val SIZE = 1214873856L
-        const val SHA256 = "cd70221bebaee0503e0f6717e174250cd7825aa88438b3aabec9ad55731d9bb1"
-        const val URL = "https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/f6d5376be1edb4d416d56da11e5397a961aca8ae/Qwen3.5-2B-Q4_0.gguf"
+        const val SIZE = 2583221408L
+        const val SHA256 = "298fcb5fe7a77ccc79745ae24751560c5ac56874caff4bb39b1f2055bd72b8bb"
+        const val URL = "https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/e87f176479d0855a907a41277aca2f8ee7a09523/Qwen3.5-4B-Q4_0.gguf"
     }
 }

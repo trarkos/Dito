@@ -17,11 +17,11 @@ O projeto está em **fase de teste**. O professor é um modelo pequeno: ele erra
 
 ## Instalar
 
-Precisa de Android 10 ou mais novo (64 bits), cerca de 1,5 GB livre e, de preferência, 6 GB de memória ou mais.
+Precisa de Android 10 ou mais novo (64 bits), cerca de 3 GB livres e, de preferência, 8 GB de memória ou mais.
 
 1. No celular, abra a página de [versões](../../releases) e baixe `dito.apk`.
 2. Abra o arquivo e permita a instalação por esse navegador.
-3. No Dito, toque em **Baixar pelo Wi-Fi**. É uma vez só, 1,2 GB.
+3. No Dito, toque em **Baixar pelo Wi-Fi**. É uma vez só, 2,6 GB.
 
 As versões de teste são assinadas com uma chave pública, que está neste repositório. Instale só o que vier da página de versões daqui.
 
@@ -46,5 +46,5 @@ A correção do ditado é código comum, não IA. O modelo só monta a aula, e o
 O código é [Apache 2.0](LICENSE). O Dito usa:
 
 - [llama.cpp](https://github.com/ggml-org/llama.cpp), licença MIT
-- [Qwen3.5 2B](https://huggingface.co/Qwen/Qwen3.5-2B), Apache 2.0, na [versão compacta da Unsloth](https://huggingface.co/unsloth/Qwen3.5-2B-GGUF)
+- [Qwen3.5 4B](https://huggingface.co/Qwen/Qwen3.5-4B), Apache 2.0, na [versão compacta da Unsloth](https://huggingface.co/unsloth/Qwen3.5-4B-GGUF)
 - Fontes Atkinson Hyperlegible Next e Baloo 2, licença OFL

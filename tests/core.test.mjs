@@ -105,8 +105,8 @@ test('o sentido da resposta vem do aluno quando ele já disse', () => {
 
 test('as regras do modelo local pedem uma tradução por pedaço', () => {
   const root = (order) => grammarFor(order).split('\n')[0];
-  assert.equal(root({ goal: 'understand', text: 'Hi! How are you?' }), 'root ::= "{" "\\"pt\\":" "[" pt "," pt "]" "," "\\"tipPt\\":" pt "}"');
-  assert.equal(root({ goal: 'write', text: 'Oi' }), 'root ::= "{" "\\"replyEn\\":" en "," "\\"tipPt\\":" pt "}"');
+  assert.equal(root({ goal: 'understand', text: 'Hi! How are you?' }), 'root ::= "{" "\\"pt\\":" "[" pt "," pt "]" "," "\\"tipPt\\":" tip "}"');
+  assert.equal(root({ goal: 'write', text: 'Oi' }), 'root ::= "{" "\\"replyEn\\":" en "," "\\"tipPt\\":" tip "}"');
   assert.ok(!root({ ...ask, want: 'Sim' }).includes('questionPt'));
 });
 

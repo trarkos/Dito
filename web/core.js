@@ -126,7 +126,7 @@ Exemplo:
 1. The bus is late,
 2. so I will walk home.
 </mensagem>
-{"pt":["O ônibus está atrasado,","então vou para casa a pé."],"tipPt":"\"Late\" quer dizer atrasado; \"later\" quer dizer mais tarde."}
+{"pt":["O ônibus está atrasado,","então vou para casa a pé."],"tipPt":"'Late' quer dizer atrasado; 'later' quer dizer mais tarde."}
 
 Agora é a sua vez:
 <mensagem>
@@ -143,13 +143,13 @@ Exemplo sem decisão:
 1. Good morning!
 2. Did you sleep well?
 </mensagem>
-{"pt":["Bom dia!","Você dormiu bem?"],"tipPt":"\"Sleep well\" quer dizer dormir bem.","questionPt":"","replyPt":"Bom dia! Dormi bem, obrigado. E você?","replyEn":"Good morning! I slept well, thanks. And you?"}
+{"pt":["Bom dia!","Você dormiu bem?"],"tipPt":"'Sleep well' quer dizer dormir bem.","questionPt":"","replyPt":"Bom dia! Dormi bem, obrigado. E você?","replyEn":"Good morning! I slept well, thanks. And you?"}
 
 Exemplo com decisão:
 <mensagem>
 1. Do you want to have lunch with us tomorrow?
 </mensagem>
-{"pt":["Você quer almoçar com a gente amanhã?"],"tipPt":"\"Have lunch\" quer dizer almoçar.","questionPt":"Você quer ir ao almoço amanhã?"}
+{"pt":["Você quer almoçar com a gente amanhã?"],"tipPt":"'Have lunch' quer dizer almoçar.","questionPt":"Você quer ir ao almoço amanhã?"}
 
 Agora é a sua vez:
 <mensagem>
@@ -166,7 +166,7 @@ Exemplo:
 <intencao>
 Quero, mas só posso depois da uma.
 </intencao>
-{"pt":["Você quer almoçar com a gente amanhã?"],"tipPt":"\"Have lunch\" quer dizer almoçar.","replyEn":"Yes, but I can only go after one."}
+{"pt":["Você quer almoçar com a gente amanhã?"],"tipPt":"'Have lunch' quer dizer almoçar.","replyEn":"Yes, but I can only go after one."}
 
 Agora é a sua vez:
 <mensagem>
@@ -183,7 +183,7 @@ Exemplo:
 <intencao>
 Bom dia! Hoje não vou poder ir, estou doente.
 </intencao>
-{"replyEn":"Good morning! I can't go today. I'm sick.","tipPt":"\"Sick\" quer dizer doente."}
+{"replyEn":"Good morning! I can't go today. I'm sick.","tipPt":"'Sick' quer dizer doente."}
 
 Agora é a sua vez:
 <intencao>
@@ -201,18 +201,19 @@ export const buildPrompt = (order) => PROMPTS[kindOf(order)](order);
 export const grammarFor = (order) => {
   const count = piecesOf(clean(order.text)).length;
   const key = (name) => `"\\"${name}\\":"`;
-  const list = `${key('pt')} "[" pt${' "," pt'.repeat(count - 1)} "]" "," ${key('tipPt')} pt`;
+  const list = `${key('pt')} "[" pt${' "," pt'.repeat(count - 1)} "]" "," ${key('tipPt')} tip`;
   const answer = `${key('questionPt')} "\\"\\"," ${key('replyPt')} pt "," ${key('replyEn')} en`;
   const body = {
     understand: list,
     teach: list,
     reply: `${list} "," (${answer} | ${key('questionPt')} pt)`,
     answer: `${list} "," ${key('replyEn')} en`,
-    write: `${key('replyEn')} en "," ${key('tipPt')} pt`,
+    write: `${key('replyEn')} en "," ${key('tipPt')} tip`,
   }[kindOf(order)];
   return [
     `root ::= "{" ${body} "}"`,
-    'pt ::= "\\"" ([ !#-[] | "]" | [\\x5E-~À-ÿ’“”…–—] | "\\\\\\""){1,220} "\\""',
+    'pt ::= "\\"" ([ !#-[] | "]" | [\\x5E-~À-ÿ’“”…–—]){1,220} "\\""',
+    'tip ::= "\\"" ([ !#-[] | "]" | [\\x5E-~À-ÿ’“”…–—]){18,220} "\\""',
     'en ::= "\\"" ([ !#-[] | "]" | [\\x5E-~]){2,260} "\\""',
   ].join('\n');
 };

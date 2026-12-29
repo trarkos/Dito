@@ -70,7 +70,7 @@
 
   // Download do modelo, uma única vez.
   const setup = Object.assign(document.createElement('div'), { id: 'setup', className: 'goal', hidden: true });
-  setup.innerHTML = '<h3>Falta baixar o professor</h3><p id="setup-text" role="status"></p><div class="row"><button class="main" id="download">Baixar pelo Wi-Fi (1,2 GB)</button><button id="stop-download">Cancelar</button></div>';
+  setup.innerHTML = '<h3>Falta baixar o professor</h3><p id="setup-text" role="status"></p><div class="row"><button class="main" id="download">Baixar pelo Wi-Fi (2,6 GB)</button><button id="stop-download">Cancelar</button></div>';
   $('ask').prepend(setup);
   const watch = () => {
     const { state, percent, problem } = JSON.parse(native.modelStatus());
