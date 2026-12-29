@@ -59,6 +59,8 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run voz
+      - name: Conferir que a voz e a leitura não registram eventos no Windows
+        run: node tests/eventos.mjs
       - run: npm run dist
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with: { name: instalador, path: desktop/dist/Papadito-Instalador.exe }
