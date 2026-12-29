@@ -459,14 +459,14 @@ const draw = () => {
   if (step === 'done') $('final').textContent = state.lesson.replyParts.join(' ');
 };
 
-const go = (changes) => {
+const go = (changes, writes = true) => {
   hush();
   fail('');
   $('copied').textContent = '';
   announce('');
   Object.assign(state, changes);
   draw();
-  if (state.step === 'dictate') $('typed').focus();
+  if (state.step === 'dictate' && writes) $('typed').focus();
   else $(sheet ? 'sheet-says' : 'says').focus({ preventScroll: true });
   $('main').scrollTop = 0;
 };
@@ -570,7 +570,8 @@ const train = () => {
 /** Ditado de uma frase já pronta. */
 const practice = (pt, en) => {
   state = { ...fresh(), goal: 'write', source: pt, lesson: { ...EMPTY, replyPt: pt, replyParts: practiceOf(en) } };
-  openPart(0);
+  // No celular, o teclado esconderia o botão "Escrever no chat".
+  openPart(0, !app?.follow);
 };
 
 const compose = async (source, again) => {
@@ -714,9 +715,9 @@ $('train-fixed').addEventListener('click', () => practice('Sua frase corrigida',
 for (const button of all('.back')) button.addEventListener('click', back);
 for (const button of all('.again')) button.addEventListener('click', () => go(fresh()));
 
-const openPart = (index) => {
+const openPart = (index, writes) => {
   $('typed').value = '';
-  go({ step: 'dictate', part: index, misses: 0, hint: false, shown: false, tried: null });
+  go({ step: 'dictate', part: index, misses: 0, hint: false, shown: false, tried: null }, writes);
   if (!silent) say(part());
 };
 $('mute').addEventListener('click', () => {
