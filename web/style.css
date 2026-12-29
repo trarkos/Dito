@@ -59,7 +59,7 @@ button svg{width:20px;height:20px;vertical-align:-4px;margin-right:7px;fill:none
 .tiles svg{width:26px;height:26px;margin:0}
 .note{color:var(--mute);font-size:13.500px;line-height:1.35}
 .error{color:var(--bad);font-weight:600;margin-bottom:10px}
-.error:empty,#result:empty,#copied:empty{display:none}
+.error:empty,#speed:empty,#result:empty,#copied:empty{display:none}
 
 /* Textos lidos da tela */
 #lines{margin:0;padding:0;display:grid;gap:8px}

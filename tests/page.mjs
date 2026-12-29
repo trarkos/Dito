@@ -277,6 +277,7 @@ try {
   await on('learn');
   assert.match(await text('#chunks'), /Can you come to my party/);
   await until('document.querySelector("#chunks dd").textContent === "Você"');
+  assert.equal(await text('#speed'), '', 'o tempo da aula anterior ficou na tela');
   await until('document.getElementById("question").offsetHeight > 0');
   assert.match(await text('#speed'), /Começou em .* s e terminou em .*8,5 tokens/);
   assert.match(await run('window.asked.at(-1).grammar'), /^root ::= /);

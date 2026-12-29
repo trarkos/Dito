@@ -52,6 +52,7 @@ shot 2-aula
 echo "Primeira aula: $(speed)"
 tap 'text="Responder"'
 wait_for 'Bora escrever' 120
+sleep 45 # o professor deixa os outros pedidos prontos
 shot 3-resposta
 echo "Resposta: $(speed)"
 

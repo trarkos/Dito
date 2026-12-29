@@ -13,6 +13,7 @@
 
   const sample = async ({ base, turn, grammar, retry, signal, onText }) => {
     const start = performance.now();
+    $('speed').textContent = '';
     let first = 0;
     let stop;
     let watch;
