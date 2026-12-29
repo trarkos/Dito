@@ -135,7 +135,7 @@ ${listed(text)}
   reply: ({ text }) => `${INTRO}
 
 Responda em JSON. ${TRANSLATE} Depois, prepare a resposta que o aluno vai enviar:
-- Se a mensagem pede uma decisão do aluno (convite, pedido, escolha), faça uma pergunta curta a ele em "questionPt", em português. Nunca decida por ele.
+- Se a mensagem pede uma decisão do aluno (convite, pedido, escolha), faça a ele uma pergunta curta em "questionPt", em português, falando de fora da conversa ("Você quer ir à festa?", nunca "minha festa"). Nunca decida por ele.
 - Se não pede decisão, deixe "questionPt" vazio, escreva em "replyPt" uma resposta curta em português e em "replyEn" a mesma resposta em inglês simples.
 
 Exemplo sem decisão:
@@ -212,9 +212,9 @@ export const grammarFor = (order) => {
   }[kindOf(order)];
   return [
     `root ::= "{" ${body} "}"`,
-    'pt ::= "\\"" ([ !#-[] | "]" | [\\x5E-~À-ÿ’“”…–—]){1,220} "\\""',
-    'tip ::= "\\"" ([ !#-[] | "]" | [\\x5E-~À-ÿ’“”…–—]){18,220} "\\""',
-    'en ::= "\\"" ([ !#-[] | "]" | [\\x5E-~]){2,260} "\\""',
+    'pt ::= "\\"" ([ !#-[] | "]" | [\\x5E-zÀ-ÿ’“”…–—]){1,220} "\\""',
+    'tip ::= "\\"" ([ !#-[] | "]" | [\\x5E-zÀ-ÿ’“”…–—]){18,220} "\\""',
+    'en ::= "\\"" ([ !#-[] | "]" | [\\x5E-z]){2,260} "\\""',
   ].join('\n');
 };
 
