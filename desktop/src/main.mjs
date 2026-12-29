@@ -2,6 +2,7 @@
 import { app, BrowserWindow, clipboard, desktopCapturer, globalShortcut, ipcMain, Menu, nativeImage, net, protocol, screen, session, Tray, utilityProcess } from 'electron';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
+import { totalmem } from 'node:os';
 import { basename, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { joinLines, toPixels, validArea } from './area.mjs';
@@ -23,14 +24,16 @@ const VOICES = [
   { id: 'bf_emma', name: 'Britânica 1' }, { id: 'bm_george', name: 'Britânica 2' },
 ];
 const KEYS = ['Ctrl+Alt', 'Ctrl+Shift'];
+const LETTERS = [1, 1.25, 1.5, 2];
 
-// ---- Ajustes: só voz e teclas. Nenhum texto é guardado.
+// ---- Ajustes: só voz, teclas e tamanho das letras. Nenhum texto é guardado.
 const settingsFile = join(DATA, 'ajustes.json');
-let saved = { voice: VOICES[0].id, keys: KEYS[0] };
+let saved = { voice: VOICES[0].id, keys: KEYS[0], letters: 1 };
 try {
   const found = JSON.parse(readFileSync(settingsFile, 'utf8'));
   if (VOICES.some(({ id }) => id === found.voice)) saved.voice = found.voice;
   if (KEYS.includes(found.keys)) saved.keys = found.keys;
+  if (LETTERS.includes(found.letters)) saved.letters = found.letters;
 } catch { /* primeira abertura */ }
 const save = (changes) => {
   Object.assign(saved, changes);
@@ -98,7 +101,7 @@ const speak = async ({ text, rate }) => {
 const window = (page, options) => {
   const view = new BrowserWindow({
     show: false, title: 'Papadito', icon: here('../pages/icon.png'), ...options,
-    webPreferences: { preload: here('preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false, autoplayPolicy: 'no-user-gesture-required' },
+    webPreferences: { preload: here('preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false, autoplayPolicy: 'no-user-gesture-required', additionalArguments: [`--memoria=${(totalmem() / 2 ** 30).toFixed(1)}`] },
   });
   view.setMenu(null);
   view.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
@@ -106,16 +109,22 @@ const window = (page, options) => {
   view.loadURL(`dito://app/${page}`);
   return view;
 };
-const status = () => ({ paused, keys: saved.keys, busyKeys, allKeys: KEYS, voice: saved.voice, voices: VOICES, model: model.status() });
+const status = () => ({ paused, keys: saved.keys, busyKeys, allKeys: KEYS, letters: saved.letters, allLetters: LETTERS, voice: saved.voice, voices: VOICES, model: model.status() });
 const tell = () => { for (const view of [bar, panel]) if (view && !view.isDestroyed()) view.webContents.send('status', status()); };
 
-const showPanel = () => {
+const placePanel = (width) => {
   const { workArea } = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
-  if (!panel.isVisible()) {
-    const [width] = panel.getSize();
-    const height = Math.min(720, workArea.height - 112); // sem cobrir a barra
-    panel.setBounds({ x: workArea.x + workArea.width - width - 20, y: workArea.y + Math.max(8, Math.round((workArea.height - 100 - height) / 2)), width, height });
-  }
+  const height = Math.min(Math.round(720 * saved.letters), workArea.height - 112); // sem cobrir a barra
+  panel.setBounds({ x: workArea.x + workArea.width - width - 20, y: workArea.y + Math.max(8, Math.round((workArea.height - 100 - height) / 2)), width, height });
+};
+/** Letra maior: a janela cresce junto, até onde a tela deixa. */
+const setLetters = () => {
+  const { workArea } = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
+  panel.webContents.setZoomFactor(saved.letters);
+  placePanel(Math.min(Math.round(440 * saved.letters), workArea.width - 40));
+};
+const showPanel = () => {
+  if (!panel.isVisible()) placePanel(panel.getSize()[0]);
   panel.show();
   panel.focus();
 };
@@ -229,6 +238,7 @@ const CALLS = {
   copy: (text) => { if (typeof text === 'string') return clipboard.writeText(text); },
   voice: (id) => { if (VOICES.some((voiceOf) => voiceOf.id === id)) save({ voice: id }); tell(); },
   keys: (keys) => { if (KEYS.includes(keys)) { save({ keys }); setKeys(); } tell(); },
+  letters: (size) => { if (LETTERS.includes(size)) { save({ letters: size }); setLetters(); } tell(); },
   quit: () => app.quit(),
 };
 
@@ -285,7 +295,7 @@ else {
     bar.once('ready-to-show', () => bar.showInactive());
     panel = window('index.html', { width: 440, height: 720, minWidth: 380, minHeight: 480, maximizable: false, fullscreenable: false, titleBarStyle: 'hidden', titleBarOverlay: { color: '#00000000', symbolColor: '#ffffff', height: 44 }, backgroundColor: '#2438b8' });
     panel.setAlwaysOnTop(true, 'floating');
-    panel.once('ready-to-show', showPanel);
+    panel.once('ready-to-show', () => { setLetters(); showPanel(); });
     for (const view of [bar, panel]) {
       view.on('close', (event) => {
         if (quitting) return;

@@ -124,6 +124,34 @@ try {
   assert.match(await panel.text('#chunks'), /relatório/i);
   photo('5-aula-da-tela');
 
+  log('Marcar só com o teclado');
+  await panel.run('window.dito.reset()');
+  await bar.click('#mark');
+  const again = await connect('marcar.html');
+  await wait(1500);
+  const press = async (key, code, modifiers = 0) => {
+    await again.send('Input.dispatchKeyEvent', { type: 'keyDown', key, code: key, modifiers, windowsVirtualKeyCode: code, ...(key === 'Enter' ? { text: '\r' } : {}) });
+    if (key !== 'Enter') await again.send('Input.dispatchKeyEvent', { type: 'keyUp', key, code: key, modifiers, windowsVirtualKeyCode: code });
+  };
+  // Leva a marcação até a mensagem, no alto à esquerda.
+  await press('ArrowUp', 38);
+  for (let i = 0; i < 40; i++) await press('ArrowLeft', 37);
+  for (let i = 0; i < 40 && await again.run('area.y') > at(100); i++) await press('ArrowUp', 38);
+  for (let i = 0; i < 40 && await again.run('area.x + area.width') < at(600); i++) await press('ArrowRight', 39, 8);
+  photo('6-marcar-teclado');
+  press('Enter', 13).catch(() => {});
+  await panel.until('document.getElementById("text").value.includes("report")', 40);
+
+  log('Letra maior');
+  await panel.run('window.dito.reset()');
+  await panel.run('window.ditoPC.call("letters", 1.5)');
+  await panel.until('devicePixelRatio >= 1.5');
+  await wait(1000);
+  photo('7-letra-maior');
+  assert.ok(await panel.run('document.documentElement.scrollWidth <= innerWidth'), 'a janela não acompanhou a letra maior');
+  log(`Vozes em português no Windows: ${await panel.run('speechSynthesis.getVoices().filter((v) => v.lang.startsWith("pt")).length')}; memória informada: ${await panel.run('window.dito.memory')} GB`);
+  await panel.run('window.ditoPC.call("letters", 1)');
+
   log('Pausar');
   assert.ok(running(), 'o motor deveria estar aberto');
   await bar.click('#pause');

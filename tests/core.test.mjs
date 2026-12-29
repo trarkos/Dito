@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { PHRASES } from '../web/phrases.js';
 import { KNOWN, TIPS, changesOf, daysIn, lost, lostInEnglish, mustAsk, readyReply, ruleFor, tipFor } from '../web/tips.js';
-import { BASES, buildPrompt, compare, explained, grammarFor, languageOf, looksEnglish, marksFor, parseAnswer, piecesOf, practiceOf, readable, readyMade, split, wordsOf } from '../web/core.js';
+import { BASES, buildPrompt, compare, explained, grammarFor, languageOf, looksEnglish, marksFor, parseAnswer, piecesOf, practiceOf, readable, readyMade, split, wordsOf, memoryWarning } from '../web/core.js';
 
 const show = (expected, typed) => compare(expected, typed).typed.map((w) => `${w.status}:${w.text}`).join(' ');
 
@@ -238,4 +238,13 @@ test('o pedido leva ajuda revisada: expressões e dias da semana', () => {
   assert.equal(daysIn('Trabalho aos domingos e na terça'), 'terça = Tuesday, domingo = Sunday');
   const rules = grammarFor({ kind: 'fix', text: 'oi' });
   assert.ok(!rules.includes('"("') && grammarFor({ kind: 'fix', text: 'oi (sim)' }).includes('"("'));
+});
+
+test('avisa quando a memória é pouca, e só então', () => {
+  assert.match(memoryWarning(3.6, 'celular'), /4 GB.*talvez não abra/);
+  assert.match(memoryWarning(5.5, 'celular'), /6 GB.*demorar mais/);
+  assert.equal(memoryWarning(7.4, 'celular'), '');
+  assert.match(memoryWarning(7.8, 'computador'), /demorar mais/);
+  assert.equal(memoryWarning(15.7, 'computador'), '');
+  assert.equal(memoryWarning(undefined, 'celular'), '');
 });

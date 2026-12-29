@@ -12,12 +12,17 @@ const shots = process.argv[2];
 const web = new URL('../web/', import.meta.url);
 const android = await readFile(new URL('../android/app/src/main/assets/android.js', import.meta.url), 'utf8');
 const types = { 'index.html': 'text/html', 'core.js': 'text/javascript', 'licencas.txt': 'text/plain', 'phrases.js': 'text/javascript', 'tips.js': 'text/javascript', 'style.css': 'text/css' };
+// Imita o ajuste de letra do Android, que aumenta todas as fontes e deixa o resto igual.
+let letters = 1;
+const enlarge = (css) => css.replace(/(font(?:-size)?:[^;}]*?)(\d+(?:\.\d+)?)px/g, (_all, start, size) => `${start}${size * letters}px`);
 const server = createServer(async (req, res) => {
   // A mesma troca que o app faz ao abrir a página (MainActivity.kt).
   if (req.url === '/app.html') { // a apresentação aparece quando nada chega de outro app
     const html = (await readFile(new URL('index.html', web), 'utf8')).replace('<script type="module">', () => `<script>${android}</script><script type="module">`);
     return res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(html);
   }
+  if (req.url === '/marcar.html') return res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(await readFile(new URL('../desktop/pages/marcar.html', web)));
+  if (req.url === '/style.css') return res.writeHead(200, { 'content-type': 'text/css; charset=utf-8' }).end(enlarge(await readFile(new URL('style.css', web), 'utf8')));
   const name = req.url === '/' ? 'index.html' : req.url.slice(1);
   if (!types[name]) return res.writeHead(404).end();
   res.writeHead(200, { 'content-type': `${types[name]}; charset=utf-8` }).end(await readFile(new URL(name, web)));
@@ -47,13 +52,14 @@ const fake = () => {
 const phone = () => {
   let state = 'missing';
   let arrived = JSON.stringify({ text: 'Can you come?' });
-  const settings = { shortcut: false, reader: false, tile: true, voice: '', voices: [{ id: 'a', place: 'US' }, { id: 'b', place: 'US' }, { id: 'c', place: 'GB' }] };
+  const settings = { portuguese: true, shortcut: false, reader: false, tile: true, voice: '', voices: [{ id: 'a', place: 'US' }, { id: 'b', place: 'US' }, { id: 'c', place: 'GB' }] };
   let half = '';
   window.spoken = [];
   window.asked = [];
   window.arrive = (what) => { arrived = JSON.stringify(what); window.dito.receive(); };
   window.DitoAndroid = {
     modelStatus: () => JSON.stringify({ state }),
+    memory: () => 3.6,
     downloadModel: () => { state = 'ready'; },
     stopDownload() {},
     prepare: (bases) => { window.prepared = JSON.parse(bases).length; },
@@ -66,7 +72,7 @@ const phone = () => {
     },
     partial: () => half,
     cancel() {},
-    speak: (id, text, rate) => { window.spoken.push([text, rate]); setTimeout(() => window.dito.reply(id, true, ''), 10); },
+    speak: (id, text, rate, language) => { window.spoken.push([text, rate, language]); setTimeout(() => window.dito.reply(id, true, ''), 10); },
     settings: () => JSON.stringify(settings),
     setShortcut: (on) => { settings.shortcut = on; },
     setVoice: (id) => { settings.voice = id; },
@@ -127,6 +133,24 @@ try {
     // Nas imagens de divulgação, o tempo do professor de mentira não aparece.
     if (process.env.ESCALA) await run('document.getElementById("speed")?.style.setProperty("opacity", 0)');
     if (shots) await writeFile(join(shots, `${name}.png`), Buffer.from((await send('Page.captureScreenshot')).data, 'base64'));
+  };
+
+  // Todo botão, campo e título visível precisa de um nome para o leitor de tela.
+  const named = async (where) => {
+    const { nodes } = await send('Accessibility.getFullAXTree');
+    const roles = ['button', 'textbox', 'combobox', 'heading', 'dialog', 'list', 'image', 'progressbar', 'navigation'];
+    const bare = nodes.filter((n) => !n.ignored && roles.includes(n.role?.value) && !n.name?.value && !(n.role.value === 'list'));
+    assert.deepEqual(bare.map((n) => n.role.value), [], `${where}: há itens sem nome para o leitor de tela`);
+  };
+  const key = async (name, modifiers = 0) => {
+    for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key: name, code: name, modifiers, windowsVirtualKeyCode: { Tab: 9, Enter: 13, Escape: 27, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40 }[name], ...(name === 'Enter' && type === 'keyDown' ? { text: '\r' } : {}) });
+  };
+  // Nada cortado nem saindo da tela com a letra dobrada; aqui pode rolar.
+  const roomy = async (name) => {
+    assert.ok(await run('document.documentElement.classList.contains("large")'), `${name}: não percebeu a letra grande`);
+    if (shots) await writeFile(join(shots, `${name}.png`), Buffer.from((await send('Page.captureScreenshot')).data, 'base64'));
+    const bad = await run(`[...document.querySelectorAll('button, h1, h2, h3, p, input, select, label')].filter((e) => e.offsetHeight && !e.closest('.unseen, .strip') && (() => { const r = e.getBoundingClientRect(); return r.left < -1 || r.right > innerWidth + 1 || (e.tagName !== 'INPUT' && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline'); })()).map((e) => e.id || e.textContent.slice(0, 40))`);
+    assert.deepEqual(bad, [], `${name}: cortado com letra grande`);
   };
 
   await send('Runtime.enable');
@@ -268,10 +292,24 @@ try {
   assert.match(await text('#setup'), /Baixar pelo Wi-Fi/);
   assert.match(await text('#privacy'), /não sai do seu celular/);
   await look('7-app-baixar');
+  assert.match(await text('#setup-memory'), /4 GB de memória.*talvez não abra/);
   await click('#download');
   await until('document.getElementById("setup").hidden && window.prepared === 6');
   await run('window.dito.reset(); document.getElementById("text").value = ""');
   await fits('8-app-inicio');
+  await named('início');
+
+  // Só com o teclado: todo botão visível recebe o foco.
+  await run('document.activeElement.blur(); window.reached = new Set(); document.addEventListener("focusin", (e) => window.reached.add(e.target))');
+  const stops = await run('[...document.querySelectorAll("header button, main button, main textarea")].filter((e) => e.offsetHeight).length');
+  for (let i = 0; i < stops + 3; i++) await key('Tab');
+  assert.deepEqual(await run('[...document.querySelectorAll("header button, main button, main textarea")].filter((e) => e.offsetHeight && !window.reached.has(e)).map((e) => e.id || e.textContent)'), []);
+
+  // O botão PT lê em português o que está na tela.
+  await run('window.spoken = []');
+  await click('.top .listen');
+  await until('window.spoken.length === 1');
+  assert.deepEqual(await run('window.spoken[0]'), ['Oi! O que vamos ler? Um toque e eu explico.', 1, 'pt']);
 
   // Apresentação: três passos, e só o último guarda que ela já foi vista.
   await run('window.dito.tour()');
@@ -311,6 +349,13 @@ try {
   assert.ok(!(await text('body')).includes('meeting'));
   assert.ok(await run('document.getElementById("hear").hidden'));
   await fits('10b-app-sem-som');
+  await named('ditado');
+  assert.match(await run('document.querySelector("#slots span").getAttribute("aria-label")'), /^palavra 1, em branco, começa com ., \d+ letras$/);
+  // O português lido durante o ditado não entrega o inglês.
+  await click('.top .listen');
+  await until('window.spoken.length === 1');
+  assert.ok(!(await run('window.spoken[0][0]')).includes('meeting'));
+  await run('window.spoken = []');
   await write('wrong');
   assert.ok(!(await text('body')).includes('meeting'));
   assert.equal(await run('window.spoken.length'), 0);
@@ -324,6 +369,7 @@ try {
   await click('#read-screen');
   assert.ok(await run('document.querySelector("dialog").open'));
   await look('11-app-ajustes');
+  await named('ajustes');
   assert.equal(await run('document.getElementById("voice").options.length'), 3);
   await run('document.getElementById("licenses").open = true');
   await until('/SIL Open Font License/.test(document.querySelector("#licenses pre").textContent)');
@@ -349,6 +395,13 @@ try {
   await until('document.getElementById("reply").offsetHeight > 0');
   assert.match(await text('#speed'), /Começou em .* s e terminou em .*8,5 tokens/);
   await fits('13-app-folha');
+  await named('aula');
+  assert.match(await run('document.getElementById("live").textContent'), /^Aula pronta\. Você pode vir à minha festa no sábado\?/);
+  assert.ok(await run('document.getElementById("sheet-says").contains(document.activeElement)'), 'na folha, o foco foi para um título escondido');
+  await run('window.spoken = []');
+  await click('#sheet-top .listen');
+  await until('window.spoken.length === 1');
+  assert.match(await run('window.spoken[0][0]'), /Você pode vir à minha festa no sábado\?/);
 
   // Palavra tocada: fala na hora e explica; a segunda vez não pergunta ao professor.
   await run('[...document.querySelectorAll(".tap")].find((w) => w.textContent === "party").click()');
@@ -427,6 +480,57 @@ try {
   assert.equal(await run('document.getElementById("draft").value'), 'Oi, você pode vir hoje?');
   await run('window.arrive({ text: "", copied: true })');
   assert.match(await text('#error'), /ainda não copiou/);
+
+  // Letra do aparelho no dobro: nada cortado, e a tela rola.
+  letters = 2;
+  await send('Page.navigate', { url: `${url}app.html` });
+  await until('window.dito?.tour && document.documentElement.classList.contains("large") && document.getElementById("text").value');
+  await run('window.dito.reset()');
+  await roomy('21-grande-baixar');
+  await click('#download');
+  await until('document.getElementById("setup").hidden');
+  await roomy('22-grande-inicio');
+  await click('[data-open=write]');
+  await roomy('23-grande-escrever');
+  await click('[data-open=phrases]');
+  await roomy('24-grande-frases');
+  await click('#phrases button');
+  await on('dictate');
+  await write('wrong');
+  await roomy('25-grande-ditado');
+  await run('window.dito.back()');
+  await run('window.lessons = ["Em português:\\n1. Você pode vir à minha festa\\n2. no sábado?"]; window.arrive({ lines: ["Can you come to my party on Saturday?"] })');
+  await on('pick');
+  await roomy('26-grande-lista');
+  await click('#lines button');
+  await until('document.getElementById("reply").offsetHeight > 0');
+  await roomy('27-grande-folha');
+  await click('#expand');
+  await roomy('28-grande-aula');
+  await click('#reply');
+  await on('respond');
+  await roomy('29-grande-responder');
+  await run('window.dito.tour()');
+  await roomy('30-grande-apresentacao');
+  await click('#gear');
+  await roomy('31-grande-ajustes');
+  letters = 1;
+
+  // Windows: marcar a área só com o teclado.
+  await size(1280, 720);
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: 'window.calls = []; window.ditoPC = { call: (name, value) => window.calls.push([name, value]) };' });
+  await send('Page.navigate', { url: `${url}marcar.html` });
+  await until('document.getElementById("use")');
+  await key('ArrowUp');
+  assert.deepEqual(await run('[area.x, area.y, area.width, area.height]'), [380, 280, 520, 160]);
+  await key('ArrowUp');
+  await key('ArrowLeft', 2);
+  await key('ArrowRight', 8);
+  if (shots) await look('32-marcar-teclado');
+  await key('Enter');
+  assert.deepEqual(await run('window.calls'), [['area', { x: 376, y: 256, width: 544, height: 160 }]]);
+  await key('Escape');
+  assert.equal(await run('window.calls.at(-1)[0]'), 'unmark');
 
   assert.deepEqual(errors, []);
   console.log('Página: todas as aulas de teste passaram.');

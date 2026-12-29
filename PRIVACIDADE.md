@@ -7,6 +7,6 @@ O Papadito não tem conta, anúncio, estatística de uso nem servidor próprio.
 - **Ler a tela no Android:** opcional e desligado de início. Usa a permissão de Acessibilidade para ler, uma vez, o texto visível quando você toca no atalho. Pula campos de senha, não toca em nada e não acompanha o que acontece no celular.
 - **Marcar área no Windows:** quando você confirma a marcação, o Papadito tira uma imagem da tela em memória, lê só o pedaço marcado e descarta a imagem.
 - **Voz no Android:** a fala é feita pelo programa de voz instalado no celular, com vozes que funcionam sem internet quando elas existem. Se não houver nenhuma, vale a voz padrão do aparelho e a política de quem a fez.
-- **O que fica guardado:** a voz escolhida, os atalhos, o aviso de que você já viu a apresentação, o professor baixado e um preparo dele, sem nenhum texto seu. Desinstalar apaga tudo.
+- **O que fica guardado:** a voz escolhida, os atalhos, o tamanho das letras, o aviso de que você já viu a apresentação, o professor baixado e um preparo dele, sem nenhum texto seu. Desinstalar apaga tudo.
 
 As mensagens que você lê com o Papadito podem ser de outras pessoas ou do seu trabalho. Respeite as regras da sua empresa.

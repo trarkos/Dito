@@ -11,6 +11,10 @@ main{position:relative;z-index:1;flex:1;display:flex;flex-direction:column;overf
 section{flex:1 0 auto;display:flex;flex-direction:column;gap:10px;padding-bottom:12px}
 .foot{position:sticky;bottom:0;margin-top:auto;padding-block:10px 12px;margin-bottom:-12px;background:linear-gradient(transparent,var(--bg) 12px)}
 
+/* Só para leitor de tela */
+.unseen{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#ruler{width:auto;height:auto;font-size:100px;line-height:1;pointer-events:none}
+
 /* A arara e o balão */
 .top{display:flex;align-items:center;gap:14px;min-height:44px}
 h1{margin:0;font:800 25px/1 var(--talk);color:#fff;flex:1}
@@ -67,7 +71,7 @@ nav [aria-current]{background:var(--tint);color:var(--blue)}
 .round{min-width:44px;min-height:44px;padding:0;border-radius:50%;flex:none}
 .round svg{margin:0}
 #phrases{display:grid;gap:8px;align-content:start;flex:1}
-.note{color:var(--mute);font-size:15px;line-height:1.35}
+.note{overflow-wrap:anywhere;color:var(--mute);font-size:15px;line-height:1.35}
 .error{color:var(--bad);font-weight:600;margin-bottom:10px}
 .error:empty,#speed:empty,#result:empty,#copied:empty{display:none}
 
@@ -113,6 +117,12 @@ dd.soon{height:12px;width:62%;margin-block:6px 4px;border-radius:9px;background:
 .marked .missing{color:var(--bad);font-weight:700}
 .final{background:var(--ok-bg);font:700 23px/1.3 var(--talk);padding:18px 20px;border-radius:20px;user-select:text}
 
+.listen{min-width:62px;min-height:44px;padding:0 12px;flex:none}
+.listen svg{margin-right:4px}
+.top .listen{background:#ffffff2b;color:#fff}
+header :focus-visible{outline-color:var(--sun)}
+progress{width:100%;height:10px;accent-color:var(--blue)}
+
 /* Ajustes do app */
 #gear{min-width:46px;padding:0;background:none;color:#fff}
 #gear svg{width:24px;height:24px;margin:0;vertical-align:middle}
@@ -150,4 +160,25 @@ summary{cursor:pointer;min-height:44px;padding-block:10px;font-weight:600;color:
   #typed-label{position:absolute;opacity:0;pointer-events:none}
   #slots span{min-height:40px}
 }
+/* Letra do aparelho bem grande: sem arara, uma coluna, e tudo rola junto */
+.large body:not(.sheet){display:block;height:auto;min-height:100dvh;overflow:auto;background:var(--bg)}
+.large .scene{grid-template-columns:1fr}
+.large .scene>svg,.large .scene::before,.large .bubble::before{display:none}
+.large .bubble p,.large #message{max-height:none}
+.large body:not(.sheet) main{overflow:visible}
+.large .foot{position:static}
+.large .tiles{grid-template-columns:1fr}
+.large nav.foot{grid-template-columns:1fr}
+.large nav button{display:flex;justify-content:center;align-items:center;gap:8px}
+.large .tones,.large #sheet-top,.large .card,.large .line{flex-wrap:wrap}
+.large .tones{border-radius:20px}
+.large .tones button{flex:1 1 40%}
+.large .strip button{max-width:80vw}
+.large button,.large h2{overflow-wrap:anywhere}
+.large h1{font-size:18px}
+.large button svg{width:1.2em;height:1.2em}
+.large .round,.large #gear{min-width:60px;min-height:60px}
+.large textarea{max-height:none;min-height:5em}
+.large #sheet-top h2{flex:1 1 100%}
+@media(forced-colors:active){button,#slots span,.tap:focus-visible{border:1px solid}[aria-pressed=true],[aria-current]{outline:2px solid Highlight}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}

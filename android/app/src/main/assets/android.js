@@ -45,7 +45,7 @@
     }
   };
   const tts = {
-    speak: (text, { rate }) => call((id) => native.speak(id, text, rate)),
+    speak: (text, { rate, language = 'en' }) => call((id) => native.speak(id, text, rate, language)),
     stop: () => native.hush(),
   };
   window.claude = { use: async (name) => ({ sample, tts })[name] ?? null };
@@ -77,7 +77,7 @@
       <ol class="note" id="reader-steps"><li>Toque em "Ligar" e procure "Papadito: ler a tela".</li><li>Se o Android disser que é uma configuração restrita, volte, toque em "Liberar", abra os três pontinhos e permita as configurações restritas.</li></ol>
       <div class="row"><button id="set-reader"></button><button id="free-reader">Liberar</button></div></div>
     <div class="option" id="tile-option"><h3>Botão nas configurações rápidas</h3><p class="note">Fica ao lado do Wi-Fi e da lanterna.</p><button id="add-tile">Colocar botão</button></div>
-    <div class="option"><h3><label for="voice">Voz em inglês</label></h3><div class="line"><select id="voice"></select><button id="try-voice">Ouvir</button></div><p class="note" id="voice-note" role="status"></p></div>
+    <div class="option"><h3><label for="voice">Voz em inglês</label></h3><div class="line"><select id="voice"></select><button id="try-voice">Ouvir</button></div><p class="note" id="voice-note" role="status"></p><p class="note" id="pt-note"></p></div>
     <div class="option"><h3>Sobre o Papadito</h3><p class="note">Gratuito e de código aberto: github.com/trarkos/Papadito. Seus textos não são guardados nem enviados. O professor é um modelo de IA e pode errar.</p><button id="tour">Ver a apresentação</button><details id="licenses"><summary>Licenças</summary><pre class="note"></pre></details></div>
     <button class="main" id="close-settings">Pronto</button>
   </dialog>`);
@@ -85,11 +85,15 @@
 
   const PLACES = { US: 'americana', GB: 'britânica', AU: 'australiana', IN: 'indiana' };
   let known = '';
+  let readsPortuguese = false;
   const drawSettings = () => {
     const raw = native.settings();
     if (raw === known) return;
     known = raw;
-    const { shortcut, reader, tile, voice, voices } = JSON.parse(raw);
+    const { shortcut, reader, tile, voice, voices, portuguese } = JSON.parse(raw);
+    readsPortuguese = portuguese;
+    window.dito?.voices?.();
+    $('pt-note').textContent = portuguese ? 'O botão "PT", no alto da tela, lê em português.' : 'Para ouvir também em português, instale a voz "Português (Brasil)" nas configurações de texto em voz do Android.';
     card.hidden = shortcut;
     for (const [button, on] of [[$('set-shortcut'), shortcut], [$('set-reader'), reader]]) {
       button.textContent = on ? 'Desligar' : 'Ligar';
@@ -129,6 +133,9 @@
   window.dito = {
     sheet: (on) => native.sheet(on),
     leave: () => { window.dito.reset(); native.leave(); },
+    device: 'celular',
+    memory: native.memory(),
+    portuguese: () => readsPortuguese,
     limit: { read: 600, write: 200 },
     // Apresentação da primeira abertura: o que a arara diz e a lista de cada passo.
     intro: [
@@ -162,8 +169,9 @@
   };
 
   // Download do modelo, uma única vez.
-  const setup = make('<div id="setup" hidden><h3>Falta baixar o professor</h3><p id="setup-text" role="status"></p><div class="row"><button class="main" id="download">Baixar pelo Wi-Fi (2,6 GB)</button><button id="stop-download">Cancelar</button></div></div>');
+  const setup = make('<div id="setup" hidden><h3>Falta baixar o professor</h3><p id="setup-text"></p><progress id="setup-bar" max="100" aria-label="Download do professor" hidden></progress><p id="setup-memory"></p><div class="row"><button class="main" id="download">Baixar pelo Wi-Fi (2,6 GB)</button><button id="stop-download">Cancelar</button></div></div>');
   document.querySelector('[data-tab=read]').prepend(setup);
+  let told = '';
   const watch = () => {
     const { state, percent, problem } = JSON.parse(native.modelStatus());
     setup.hidden = state === 'ready';
@@ -174,6 +182,12 @@
       checking: 'Conferindo o arquivo…',
     }[state] ?? '';
     if ($('setup-text').textContent !== text) $('setup-text').textContent = text;
+    $('setup-bar').hidden = !['waiting', 'downloading'].includes(state);
+    $('setup-bar').value = percent ?? 0;
+    // O leitor de tela avisa de 25 em 25%, não a cada segundo.
+    const news = `${state} ${Math.floor((percent ?? 0) / 25)}`;
+    if (told && news !== told) window.dito.announce?.(state === 'ready' ? 'Professor pronto.' : text);
+    told = news;
     $('download').hidden = state !== 'missing';
     $('stop-download').hidden = !['waiting', 'downloading'].includes(state);
     // Com o modelo no lugar, abre o professor antes de a pessoa precisar dele.

@@ -34,15 +34,28 @@
     }
   };
 
+  let now = null;
   let sound;
   let playing;
   let turn = 0;
   const hush = () => {
     turn++;
     try { playing?.stop(); } catch { /* já tinha acabado */ }
+    speechSynthesis.cancel();
   };
-  const speak = async (text, { rate }) => {
+  // O português usa a voz que já vem no Windows, sem internet.
+  const portuguese = () => speechSynthesis.getVoices().filter(({ lang, localService }) => localService && lang.startsWith('pt')).sort((a, b) => (b.lang === 'pt-BR') - (a.lang === 'pt-BR'))[0];
+  const speakPortuguese = (text) => new Promise((resolve, reject) => {
+    const voice = portuguese();
+    if (!voice || now?.paused) return reject(new Error('voz'));
+    const line = Object.assign(new SpeechSynthesisUtterance(text), { voice, lang: voice.lang });
+    line.onend = resolve;
+    line.onerror = ({ error }) => (['canceled', 'interrupted'].includes(error) ? resolve() : reject(new Error(error)));
+    speechSynthesis.speak(line);
+  });
+  const speak = async (text, { rate, language }) => {
     hush();
+    if (language === 'pt') return speakPortuguese(text);
     const mine = turn;
     const { audio, hertz } = await call('speak', { text, rate });
     document.body.dataset.spoken = String(audio.length / hertz);
@@ -71,8 +84,9 @@
   document.querySelector('.top').append(gear);
   const settings = make(`<dialog aria-labelledby="settings-title">
     <h2 id="settings-title">Ajustes</h2>
-    <div class="option"><h3><label for="voice">Voz em inglês</label></h3><div class="line"><select id="voice"></select><button id="try-voice">Ouvir</button></div><p class="note" id="voice-note" role="status"></p></div>
-    <div class="option"><h3><label for="keys">Teclas de atalho</label></h3><select id="keys"></select><p class="note">T chama o Papadito, A marca uma área e P pausa.</p><p class="error" id="busy-keys"></p></div>
+    <div class="option"><h3><label for="voice">Voz em inglês</label></h3><div class="line"><select id="voice"></select><button id="try-voice">Ouvir</button></div><p class="note" id="voice-note" role="status"></p><p class="note" id="pt-note"></p></div>
+    <div class="option"><h3><label for="letters">Tamanho das letras</label></h3><select id="letters"></select></div>
+    <div class="option"><h3><label for="keys">Teclas de atalho</label></h3><select id="keys"></select><p class="note">T chama o Papadito, A marca uma área e P pausa. Para marcar sem o mouse, use as setas; com Shift, elas mudam o tamanho.</p><p class="error" id="busy-keys"></p></div>
     <div class="option"><h3>Pausar</h3><p class="note">Pausado, o Papadito não lê a tela, não fala e devolve a memória do professor.</p><button id="pause"></button></div>
     <div class="option"><button id="quit">Sair do Papadito</button></div>
     <div class="option"><h3>Sobre o Papadito</h3><p class="note">Gratuito e de código aberto: github.com/trarkos/Papadito. Seus textos não são guardados nem enviados. O professor é um modelo de IA e pode errar.</p><button id="tour">Ver a apresentação</button><details id="licenses"><summary>Licenças</summary><pre class="note"></pre></details></div>
@@ -88,6 +102,12 @@
   $('close-settings').addEventListener('click', () => settings.close());
   $('voice').addEventListener('change', () => call('voice', $('voice').value));
   $('keys').addEventListener('change', () => call('keys', $('keys').value));
+  $('letters').addEventListener('change', () => call('letters', Number($('letters').value)));
+  const drawVoices = () => {
+    window.dito?.voices?.();
+    $('pt-note').textContent = portuguese() ? 'O botão "PT", no alto da tela, lê em português.' : 'Para ouvir também em português, adicione a voz "Português (Brasil)" nas configurações de fala do Windows.';
+  };
+  speechSynthesis.addEventListener('voiceschanged', drawVoices);
   $('quit').addEventListener('click', () => call('quit'));
   $('try-voice').addEventListener('click', () => {
     $('voice-note').textContent = 'Preparando a voz…';
@@ -95,14 +115,13 @@
       .then(() => { $('voice-note').textContent = ''; }, () => { $('voice-note').textContent = 'Não consegui tocar a voz. Tente de novo.'; });
   });
 
-  const setup = make('<div id="setup" hidden><h3>Falta baixar o professor</h3><p id="setup-text" role="status"></p><div class="row"><button class="main" id="download">Baixar (2,6 GB)</button><button id="stop-download">Cancelar</button></div></div>');
+  const setup = make('<div id="setup" hidden><h3>Falta baixar o professor</h3><p id="setup-text"></p><progress id="setup-bar" max="100" aria-label="Download do professor" hidden></progress><p id="setup-memory"></p><div class="row"><button class="main" id="download">Baixar (2,6 GB)</button><button id="stop-download">Cancelar</button></div></div>');
   const stopped = make('<div class="card" id="stopped" hidden><p>O Papadito está pausado.</p><button class="main">Voltar</button></div>');
   document.querySelector('[data-tab=read]').prepend(setup, stopped);
   stopped.querySelector('button').addEventListener('click', () => call('pause', false));
   $('download').addEventListener('click', () => call('download'));
   $('stop-download').addEventListener('click', () => call('stopDownload'));
 
-  let now = null;
   const draw = (status) => {
     const before = now;
     now = status;
@@ -113,6 +132,10 @@
       downloading: `Baixando: ${percent}%. Você pode continuar usando o computador.`,
       checking: 'Conferindo o arquivo…',
     }[state] ?? '';
+    $('setup-bar').hidden = state !== 'downloading';
+    $('setup-bar').value = percent;
+    // O leitor de tela avisa de 25 em 25%, não a cada segundo.
+    if (before && (before.model.state !== state || Math.floor(before.model.percent / 25) !== Math.floor(percent / 25))) window.dito.announce(state === 'ready' ? 'Professor pronto.' : $('setup-text').textContent);
     $('download').hidden = state !== 'missing';
     $('stop-download').hidden = state !== 'downloading';
     stopped.hidden = !status.paused;
@@ -124,6 +147,8 @@
     $('voice').value = status.voice;
     if (!$('keys').options.length) $('keys').replaceChildren(...status.allKeys.map((keys) => new Option(`${keys} + T, A ou P`, keys)));
     $('keys').value = status.keys;
+    if (!$('letters').options.length) $('letters').replaceChildren(...status.allLetters.map((size) => new Option(size === 1 ? 'Normal' : `${size * 100}%`, size)));
+    $('letters').value = status.letters;
     $('busy-keys').textContent = status.busyKeys.length ? `Em uso por outro programa: ${status.busyKeys.join(', ')}. Escolha outra opção.` : '';
     if (state === 'ready' && before?.model.state !== 'ready') call('prepare', window.dito.bases);
   };
@@ -149,6 +174,9 @@
   onArrive((what) => { if (window.dito.open) take(what); else waiting.push(what); });
 
   window.dito = {
+    device: 'computador',
+    memory: window.ditoPC.memory,
+    portuguese: () => Boolean(portuguese()),
     limit: { read: 600, write: 200 },
     // Apresentação da primeira abertura: o que a arara diz e a lista de cada passo.
     intro: [
@@ -166,6 +194,7 @@
       cancelled: 'A aula foi interrompida.',
     },
     receive: () => {
+      drawVoices();
       onStatus(draw);
       call('status').then(draw);
       for (const what of waiting.splice(0)) take(what);

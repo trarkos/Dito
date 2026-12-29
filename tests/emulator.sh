@@ -95,4 +95,13 @@ adb shell cmd statusbar expand-notifications
 sleep 3
 shot 6-notificacao
 wait_for 'Toque para ler esta tela' 20
-echo 'App: fez aulas com texto de outro app e com a leitura da tela.'
+
+echo '== Letra do aparelho no dobro'
+adb shell cmd statusbar collapse
+adb shell settings put system font_scale 2.0
+adb shell am force-stop "$app"
+adb shell am start -W -n "$app/$code.MainActivity"
+wait_for 'Usar o que copiei' 30
+shot 7-letra-grande
+adb shell settings put system font_scale 1.0
+echo 'App: fez aulas com texto de outro app e com a leitura da tela, e abriu com a letra grande.'

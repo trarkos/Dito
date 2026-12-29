@@ -3,6 +3,7 @@ package io.github.trarkos.dito
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.ActivityManager
 import android.app.StatusBarManager
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -231,14 +232,21 @@ class MainActivity : Activity() {
         }
     }
 
-    /** Vozes em inglês já instaladas, que falam sem internet; as de maior qualidade primeiro. */
-    private fun englishVoices(): List<Voice> = runCatching { voice?.voices }.getOrNull().orEmpty()
-        .filter { it.locale.language == "en" && !it.isNetworkConnectionRequired && TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED !in it.features.orEmpty() }
-        .sortedWith(compareByDescending<Voice> { it.quality }.thenBy { it.locale.country != "US" }.thenBy { it.name.endsWith("-language") }.thenBy { it.name })
+    /** Vozes já instaladas, que falam sem internet; as de maior qualidade primeiro. */
+    private fun voicesFor(language: String, country: String): List<Voice> = runCatching { voice?.voices }.getOrNull().orEmpty()
+        .filter { it.locale.language == language && !it.isNetworkConnectionRequired && TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED !in it.features.orEmpty() }
+        .sortedWith(compareByDescending<Voice> { it.quality }.thenBy { it.locale.country != country }.thenBy { it.name.endsWith("-language") }.thenBy { it.name })
+
+    private fun englishVoices() = voicesFor("en", "US")
 
     /** O que a página pode pedir ao aparelho. A página é só a que vem dentro do app. */
     private inner class Bridge {
         @JavascriptInterface fun modelStatus() = model.status()
+
+        /** Memória do celular, em GB. */
+        @JavascriptInterface fun memory(): Double = ActivityManager.MemoryInfo()
+            .also { getSystemService(ActivityManager::class.java).getMemoryInfo(it) }.totalMem / (1024.0 * 1024 * 1024)
+
         @JavascriptInterface fun downloadModel() = model.start()
         @JavascriptInterface fun stopDownload() = model.stop()
         @JavascriptInterface fun prepare(bases: String) = this@MainActivity.prepare(JSONArray(bases).let { list -> List(list.length()) { list.getString(it) } })
@@ -257,11 +265,14 @@ class MainActivity : Activity() {
             if (current == id) engine?.cancel()
         }
 
-        @JavascriptInterface fun speak(id: String, text: String, rate: Float) {
+        @JavascriptInterface fun speak(id: String, text: String, rate: Float, language: String) {
             val speaker = voice
             if (speaker == null || !voiceReady) return reply(id, false, "voice")
-            val chosen = englishVoices().let { all -> all.find { it.name == saved.getString("voz", "") } ?: all.firstOrNull() }
-            val ready = if (chosen != null) speaker.setVoice(chosen) == TextToSpeech.SUCCESS else speaker.setLanguage(Locale.US) >= TextToSpeech.LANG_AVAILABLE
+            val portuguese = language == "pt"
+            val chosen = if (portuguese) voicesFor("pt", "BR").firstOrNull()
+                else englishVoices().let { all -> all.find { it.name == saved.getString("voz", "") } ?: all.firstOrNull() }
+            val ready = if (chosen != null) speaker.setVoice(chosen) == TextToSpeech.SUCCESS
+                else !portuguese && speaker.setLanguage(Locale.US) >= TextToSpeech.LANG_AVAILABLE
             if (!ready) return reply(id, false, "voice")
             speaker.setSpeechRate(rate)
             if (speaker.speak(text, TextToSpeech.QUEUE_FLUSH, null, id) != TextToSpeech.SUCCESS) reply(id, false, "voice")
@@ -292,6 +303,7 @@ class MainActivity : Activity() {
             .put("shortcut", Shortcut.on(this@MainActivity))
             .put("reader", Reader.allowed(this@MainActivity))
             .put("tile", Build.VERSION.SDK_INT >= 33)
+            .put("portuguese", voicesFor("pt", "BR").isNotEmpty())
             .put("voice", saved.getString("voz", ""))
             .put("voices", JSONArray(englishVoices().map { JSONObject().put("id", it.name).put("place", it.locale.country) }))
             .toString()

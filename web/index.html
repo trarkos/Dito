@@ -18,7 +18,7 @@
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
 </svg>
 <header>
-  <div class="top"><h1>Papadito</h1></div>
+  <div class="top"><h1>Papadito</h1><button class="listen" aria-label="Ouvir em português" hidden><svg aria-hidden="true"><use href="#i-sound"/></svg>PT</button></div>
   <div class="scene" id="scene">
     <svg viewBox="0 0 200 190" aria-hidden="true">
       <g id="bird">
@@ -34,12 +34,13 @@
         <circle cx="116" cy="82" r="19" fill="#ffd23f"/><circle cx="118" cy="82" r="12.5" fill="#17122a"/><circle cx="122.500" cy="77" r="4.500" fill="#fff"/>
       </g>
     </svg>
-    <div class="bubble"><h2 id="says" tabindex="-1"></h2><p id="more"></p></div>
+    <div class="bubble"><h2 id="says" tabindex="-1" aria-describedby="more"></h2><p id="more"></p></div>
   </div>
 </header>
 <main id="main">
-  <div id="sheet-top"><h2 id="sheet-says"></h2><button id="expand">Abrir tudo</button><button id="close" class="round" aria-label="Fechar"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div>
+  <div id="sheet-top"><h2 id="sheet-says" tabindex="-1" aria-describedby="more"></h2><button class="listen" aria-label="Ouvir em português" hidden><svg aria-hidden="true"><use href="#i-sound"/></svg>PT</button><button id="expand">Abrir tudo</button><button id="close" class="round" aria-label="Fechar"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div>
   <p class="error" id="error" role="alert"></p>
+  <p class="unseen" id="live" role="status"></p>
 
   <section id="intro" hidden>
     <ul class="list"></ul>
@@ -68,7 +69,7 @@
       <div id="phrases"></div>
       <button id="example" class="quiet">Treinar com um exemplo de aula</button>
     </div>
-    <nav class="foot">
+    <nav class="foot" aria-label="Partes do app">
       <button data-open="read"><svg aria-hidden="true"><use href="#i-eye"/></svg>Ler</button>
       <button data-open="write"><svg aria-hidden="true"><use href="#i-pen"/></svg>Escrever</button>
       <button data-open="phrases"><svg aria-hidden="true"><use href="#i-chat"/></svg>Frases</button>
@@ -81,7 +82,7 @@
   </section>
 
   <section id="learn" hidden>
-    <dl id="chunks"></dl>
+    <dl id="chunks" role="list"></dl>
     <div id="word" role="status"><div><b lang="en"></b><p></p></div><button class="round" aria-label="Ouvir a palavra"><svg aria-hidden="true"><use href="#i-sound"/></svg></button></div>
     <div class="tip" id="tip"><h3>Dica</h3><p></p></div>
     <p class="note" id="doubt" role="status"></p>
@@ -110,12 +111,12 @@
   </section>
 
   <section id="dictate" hidden>
-    <div id="slots"></div>
+    <div id="slots" role="group" aria-label="Palavras deste pedaço"></div>
     <div class="row sound"><button id="hear"><svg aria-hidden="true"><use href="#i-sound"/></svg>Ouvir</button><button id="slow">Devagar</button><button id="stop">Parar</button><button id="mute">Sem som</button></div>
     <p id="result" class="marked" role="status"></p>
     <form id="check">
       <label for="typed" id="typed-label">Sua frase em inglês</label>
-      <input type="text" id="typed" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="en">
+      <input type="text" id="typed" aria-describedby="says more" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="en">
       <div class="row"><button class="main">Conferir</button><button type="button" id="hint">Dica</button><button type="button" id="reveal">Mostrar</button></div>
     </form>
     <button class="back quiet">Sair do ditado</button>
@@ -135,7 +136,7 @@
   <p id="copied" role="status"></p>
 </main>
 <script type="module">
-import { BASES, buildPrompt, compare, explained, grammarFor, languageOf, marksFor, parseAnswer, practiceOf, readable, readyAnswer, readyMade, wordsOf } from './core.js';
+import { BASES, buildPrompt, compare, explained, grammarFor, languageOf, marksFor, memoryWarning, parseAnswer, practiceOf, readable, readyAnswer, readyMade, wordsOf } from './core.js';
 import { PHRASES } from './phrases.js';
 
 const $ = (id) => document.getElementById(id);
@@ -176,6 +177,8 @@ const icon = (name) => {
   return svg;
 };
 const fail = (text) => { $('error').textContent = text; };
+// Só para leitor de tela: avisa o que mudou sem mudar o foco.
+const announce = (text) => { $('live').textContent = text; };
 
 // Voz: a do aparelho e, se faltar, a do navegador.
 const tts = window.claude?.use ? window.claude.use('tts').catch(() => null) : Promise.resolve(null);
@@ -188,14 +191,14 @@ const hush = () => {
   voice?.stop();
   window.speechSynthesis?.cancel();
 };
-const browserSpeak = (text, slow) => new Promise((resolve, reject) => {
+const browserSpeak = (text, slow, language) => new Promise((resolve, reject) => {
   if (!window.speechSynthesis) return reject(new Error('sem voz'));
-  const line = Object.assign(new SpeechSynthesisUtterance(text), { lang: 'en-US', rate: slow ? 0.6 : 0.95 });
+  const line = Object.assign(new SpeechSynthesisUtterance(text), { lang: language === 'pt' ? 'pt-BR' : 'en-US', rate: slow ? 0.6 : 0.95 });
   line.onend = resolve;
   line.onerror = (e) => (['canceled', 'interrupted'].includes(e.error) ? resolve() : reject(e));
   speechSynthesis.speak(line);
 });
-const say = async (text, slow = false) => {
+const say = async (text, slow = false, language = 'en') => {
   hush();
   const mine = reading;
   fail('');
@@ -203,14 +206,14 @@ const say = async (text, slow = false) => {
   try {
     if (voice) {
       try {
-        return await voice.speak(text, { language: 'en', rate: slow ? 0.7 : 1 });
+        return await voice.speak(text, { language, rate: slow ? 0.7 : 1 });
       } catch {
         if (mine !== reading) return;
       }
     }
-    await browserSpeak(text, slow);
+    await browserSpeak(text, slow, language);
   } catch {
-    if (mine === reading) fail('Não consegui tocar a voz. Toque em "Ouvir" de novo ou treine em "Sem som".');
+    if (mine === reading) fail(language === 'pt' ? 'Não consegui falar em português. Veja a voz nos Ajustes.' : 'Não consegui tocar a voz. Toque em "Ouvir" de novo ou treine em "Sem som".');
   } finally {
     if (mine === reading) $('scene').classList.remove('talking');
   }
@@ -256,6 +259,18 @@ const speech = () => {
   if (silent) return ['Complete as palavras', where];
   return [state.part ? 'Isso! Escute o próximo' : 'Escute e escreva', where];
 };
+/** O que está na tela em português. O inglês do ditado nunca entra aqui. */
+const inPortuguese = () => {
+  const { step, lesson, part: at, work } = state;
+  const texts = [...speech()];
+  if (step === 'intro') texts.push(...app.intro[at].list);
+  if (step === 'learn') {
+    texts.push(lesson.chunks.map(({ pt }) => pt).join(' '), lesson.tipPt && `Dica: ${lesson.tipPt}`, lesson.doubts.length && $('doubt').textContent, lesson.replyPt && `${$('goal-title').textContent} ${lesson.replyPt}`);
+  }
+  if (step === 'fix' && !work) texts.push(!$('why').hidden && $('why').querySelector('p').textContent);
+  return texts.filter(Boolean).map((text) => (/[.!?…:]$/.test(text) ? text : `${text}.`)).join(' ');
+};
+const drawListen = () => { for (const button of all('.listen')) button.hidden = !app?.portuguese?.(); };
 const drawSpeech = () => {
   const [title, more] = speech();
   $('says').textContent = $('sheet-says').textContent = title;
@@ -272,8 +287,12 @@ const drawSlots = () => {
   $('slots').replaceChildren(...wordsOf(part()).map((word, i) => {
     const hit = state.shown || right[i];
     const slot = node('span', hit ? word : silent ? masked(word) : state.hint ? word.match(/[\p{L}\p{N}]/u)[0] : '', hit ? 'hit' : '');
-    if (!slot.textContent) slot.setAttribute('aria-label', 'palavra em branco');
-    else if (silent && !hit) slot.setAttribute('aria-label', `começa com ${word.match(/[\p{L}\p{N}]/u)[0]}, ${word.match(/[\p{L}\p{N}]/gu).length} letras`);
+    if (!hit) {
+      const letters = word.match(/[\p{L}\p{N}]/gu);
+      const start = silent || state.hint ? `, começa com ${letters[0]}` : '';
+      slot.setAttribute('role', 'img');
+      slot.setAttribute('aria-label', `palavra ${i + 1}, em branco${start}${silent ? `, ${letters.length} letras` : ''}`);
+    }
     return slot;
   }));
   $('reveal').hidden = state.misses < 3 || state.shown;
@@ -284,9 +303,9 @@ const drawSlots = () => {
 // Marca, no que a pessoa escreveu, o que está errado, sobrando ou faltando.
 const marked = (expected, typed) => compare(expected, typed).typed.flatMap(({ status, text }) => {
   const word = node('span', status === 'missing' ? '[falta]' : text, status);
-  if (status === 'wrong') word.title = 'Palavra errada';
-  if (status === 'extra') word.title = 'Palavra sobrando';
-  return [word, ' '];
+  // O leitor de tela não vê o sublinhado.
+  const said = { wrong: '(errada)', extra: '(sobrando)' }[status];
+  return said ? [word, node('span', ` ${said}`, 'unseen'), ' '] : [word, ' '];
 });
 const drawResult = () => {
   if (!state.tried) return $('result').replaceChildren();
@@ -302,6 +321,8 @@ const listed = (texts, choose) => texts.map((text) => {
   item.append(button);
   return item;
 });
+// A lição é uma lista de pares para o leitor de tela.
+const quiet = (element, role = 'none') => { element.setAttribute('role', role); return element; };
 const drawLines = () => {
   const shown = state.lines.filter((line) => state.all || languageOf(line) === 'en');
   $('lines').replaceChildren(...listed(shown, (line) => explain('understand', line.slice(0, LIMIT.read))));
@@ -358,13 +379,13 @@ const drawLesson = () => {
   const { lesson, goal, work } = state;
   $('chunks').hidden = !lesson.chunks.length;
   $('chunks').replaceChildren(...lesson.chunks.map(({ en, pt }) => {
-    const pair = document.createElement('div');
+    const pair = quiet(document.createElement('div'), 'listitem');
     const texts = document.createElement('div');
-    const original = Object.assign(document.createElement('dt'), { lang: 'en' });
+    const original = quiet(Object.assign(document.createElement('dt'), { lang: 'en' }));
     original.append(...tappable(en));
-    texts.append(original, node('dd', pt, pt ? '' : 'soon'));
+    texts.append(original, quiet(node('dd', pt, pt ? '' : 'soon')));
     const hear = node('button', '', 'round');
-    hear.setAttribute('aria-label', 'Ouvir esta parte');
+    hear.setAttribute('aria-label', `Ouvir em inglês: ${en}`);
     hear.append(icon('sound'));
     hear.addEventListener('click', () => say(en));
     pair.append(texts, hear);
@@ -379,6 +400,7 @@ const drawLesson = () => {
   $('goal-title').textContent = goal === 'teach' ? 'Você vai treinar:' : goal === 'write' ? 'Você vai escrever:' : 'Você vai responder:';
   $('goal').querySelector('p').textContent = lesson.replyPt;
   const busy = work && work !== 'word';
+  $('chunks').setAttribute('aria-busy', String(Boolean(busy)));
   const ready = lesson.replyParts.length > 0;
   $('start').hidden = busy || !ready;
   $('reply').hidden = $('train').hidden = busy || ready;
@@ -419,6 +441,7 @@ const draw = () => {
   document.body.classList.toggle('sheet', now);
   if (now !== sheet) app?.sheet?.(now);
   sheet = now;
+  drawListen();
   drawSpeech();
   if (step === 'intro') drawIntro();
   if (step === 'ask') drawAsk();
@@ -437,10 +460,11 @@ const go = (changes) => {
   hush();
   fail('');
   $('copied').textContent = '';
+  announce('');
   Object.assign(state, changes);
   draw();
   if (state.step === 'dictate') $('typed').focus();
-  else $('says').focus({ preventScroll: true });
+  else $(sheet ? 'sheet-says' : 'says').focus({ preventScroll: true });
   $('main').scrollTop = 0;
 };
 
@@ -533,6 +557,7 @@ const explain = async (goal, source, again) => {
   state.work = '';
   if (goal === 'teach') return train();
   draw();
+  announce(`Aula pronta. ${state.lesson.chunks.map(({ pt }) => pt).join(' ')} ${state.lesson.tipPt && `Dica: ${state.lesson.tipPt}`}`);
 };
 /** Treina o próprio texto: não precisa de outro pedido ao professor. */
 const train = () => {
@@ -605,10 +630,16 @@ const DOUBTS = { número: 'algum número', dia: 'o dia ou o mês', não: 'um "n�
 const TONE_NAMES = [['normal', 'Normal'], ['informal', 'Com amigo'], ['formal', 'Formal']];
 const drawTones = () => {
   for (const box of all('.tones')) {
+    quiet(box, 'group').setAttribute('aria-label', 'Jeito de falar');
     box.replaceChildren(...TONE_NAMES.map(([id, name]) => {
       const button = Object.assign(node('button', name), { type: 'button' });
       button.setAttribute('aria-pressed', String(id === tone));
-      button.addEventListener('click', () => { tone = id; drawTones(); });
+      button.addEventListener('click', () => {
+        const at = [...all('.tones')].indexOf(box);
+        tone = id;
+        drawTones();
+        all('.tones')[at].querySelector('[aria-pressed=true]').focus();
+      });
       return button;
     }));
   }
@@ -663,7 +694,16 @@ $('question').addEventListener('submit', (event) => {
   if (!want) return $('answer').focus();
   respond(want);
 });
-$('expand').addEventListener('click', () => { state.sheet = false; draw(); });
+$('expand').addEventListener('click', () => { state.sheet = false; draw(); $('says').focus({ preventScroll: true }); });
+let telling = false;
+for (const button of all('.listen')) {
+  button.addEventListener('click', async () => {
+    if (telling) return hush();
+    telling = true;
+    await say(inPortuguese(), false, 'pt');
+    telling = false;
+  });
+}
 $('close').addEventListener('click', () => app?.leave());
 $('show-fixed').addEventListener('click', () => go({ shown: true }));
 $('hear-fixed').addEventListener('click', () => say(state.fix.text));
@@ -720,6 +760,12 @@ $('copy').addEventListener('click', () => copy($('final').textContent));
 $('copy-fixed').addEventListener('click', () => copy(state.fix.text));
 $('copy-pt').addEventListener('click', () => copy(state.lesson.chunks.map((chunk) => chunk.pt).join(' ')));
 
+// Com a letra do aparelho bem grande, a tela muda de arranjo e passa a rolar.
+const ruler = Object.assign(node('span', 'A', 'unseen'), { id: 'ruler' });
+ruler.setAttribute('aria-hidden', 'true');
+document.body.append(ruler);
+new ResizeObserver(() => document.documentElement.classList.toggle('large', ruler.offsetHeight >= 130)).observe(ruler);
+
 // A apresentação aparece uma vez. Só esse "já vi" fica guardado.
 const seen = (now) => {
   try {
@@ -750,6 +796,7 @@ const boot = (saved) => {
   $('use-copied').hidden = $('read-screen').hidden = !app;
   drawTones();
   drawPhrases();
+  if (app) $('setup-memory').textContent = memoryWarning(app.memory, app.device);
   draw();
 };
 if (hot?.ready) hot.ready(boot);
@@ -774,6 +821,8 @@ if (app) {
     go({ ...fresh(), outside: true, sheet: true, step: 'pick', lines: readable(lines) });
   };
   app.tour = () => { request?.abort(); go({ ...fresh(), step: 'intro' }); };
+  app.announce = announce;
+  app.voices = drawListen;
   app.fail = fail;
   app.reset = () => { request?.abort(); go(fresh()); };
   /** Botão "voltar" do celular. false: sai do Papadito e volta para o app de antes. */

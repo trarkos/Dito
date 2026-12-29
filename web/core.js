@@ -266,6 +266,14 @@ Palavra: hand
 Significado: mão; 'give me a hand' é me ajudar${TURN}`,
 };
 /** Partes fixas dos pedidos, na ordem em que vale a pena deixá-las prontas. */
+/** Aviso antes do download. memory: em GB; os aparelhos informam um pouco menos do que o anunciado. */
+export const memoryWarning = (memory, device) => {
+  const [little, some] = device === 'celular' ? [4.5, 6.5] : [6, 12];
+  if (!(memory > 0) || memory >= some) return '';
+  const has = `Este ${device} tem cerca de ${Math.ceil(memory)} GB de memória.`;
+  return memory < little ? `${has} O professor talvez não abra. As frases prontas funcionam sem ele.` : `${has} As aulas podem demorar mais. Feche outros programas antes de usar.`;
+};
+
 export const BASES = [BASE.explain, BASE.reply, BASE.word, BASE.answer, BASE.write, BASE.fix];
 
 const TONES = { normal: '', informal: 'informal, como com um amigo', formal: 'formal e muito educado' };

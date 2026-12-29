@@ -68,6 +68,7 @@ Não precisa de senha de administrador. Em um computador da empresa, peça autor
 - 🎧 **Dita em voz alta e corrige palavra por palavra.** Não pode usar som? Treine pela primeira letra e pelo tamanho de cada palavra.
 - ✏️ **Corrige o seu inglês**, mostrando onde está o erro antes de mostrar a frase certa.
 - ⚡ **Traz frases prontas** para situações comuns, com busca.
+- ♿ **Pensado para mais gente:** lê a tela em português no botão **PT**, acompanha a letra grande do aparelho, tem nomes para leitores de tela e, no Windows, funciona só com o teclado. Ainda falta testar com quem usa leitor de tela no dia a dia: [conte o que falhar](../../issues/new/choose).
 
 **Para chamar o Papadito:**
 
