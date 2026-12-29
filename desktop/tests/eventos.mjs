@@ -47,13 +47,18 @@ const count = (what, quietly) => {
   const text = raw[0] === 0xff ? raw.toString('utf16le') : raw.toString('utf8');
   // O nome de cada evento, para saber o que sobrou.
   return text.split('<Event ').slice(1).filter((event) => event.toLowerCase().includes(PROVIDER))
-    .map((event) => event.match(/<Task>([^<]*)</)?.[1] || event.match(/<EventName>([^<]*)</)?.[1] || event.slice(0, 1500));
+    .map((event) => {
+      const name = event.match(/<RenderingInfo[\s\S]*?<Task>([^<]*)</)?.[1] ?? '?';
+      const keywords = event.match(/<Keywords>([^<]*)</)?.[1] ?? '?';
+      const data = [...event.matchAll(/<Data Name="([^"]+)">([^<]*)</g)].slice(0, 12).map(([, field, value]) => `${field}=${value.trim()}`);
+      return `${name} [${keywords}] ${data.join('; ')}`;
+    });
 };
 const left = [];
 for (const what of ['voz', 'ocr']) {
   const before = count(what, false);
   const after = count(what, true);
-  console.log(`${what}, sem desligar: ${before.join(', ')}\n${what}, depois de desligar: ${after.join(', ') || 'nenhum'}`);
+  console.log(`${what}, sem desligar: ${before.join('\n  ')}\n${what}, depois de desligar: ${after.join('\n  ') || 'nenhum'}`);
   assert.ok(before.length > 0, 'a medição não viu nada, então não prova nada');
   left.push(...after);
 }
