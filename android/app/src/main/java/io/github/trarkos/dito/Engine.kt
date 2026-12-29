@@ -5,9 +5,9 @@ class Engine private constructor(private var handle: Long) {
     class Answer(val text: String, val outcome: Int, val tokensPerSecond: Double)
 
     /** base: parte fixa do pedido, sem texto da pessoa. saved: arquivo em que ela fica guardada, já lida. */
-    fun generate(base: String, saved: String, prompt: String, grammar: String, vary: Boolean): Answer {
+    fun generate(base: String, saved: String, prompt: String, grammar: String, marks: String, vary: Boolean): Answer {
         val stats = DoubleArray(5)
-        val bytes = generate(handle, base.toByteArray(), saved.toByteArray(), prompt.toByteArray(), grammar.toByteArray(), MAX_TOKENS, vary, stats)
+        val bytes = generate(handle, base.toByteArray(), saved.toByteArray(), prompt.toByteArray(), grammar.toByteArray(), marks.toByteArray(), MAX_TOKENS, vary, stats)
         val speed = if (stats[4] > 0) stats[3] * 1000 / stats[4] else 0.0
         return Answer(String(bytes), stats[0].toInt(), speed)
     }
@@ -19,7 +19,7 @@ class Engine private constructor(private var handle: Long) {
     @Synchronized fun reset() { if (handle != 0L) reset(handle) }
     @Synchronized fun close() { if (handle != 0L) free(handle); handle = 0 }
 
-    private external fun generate(handle: Long, base: ByteArray, saved: ByteArray, prompt: ByteArray, grammar: ByteArray, maxTokens: Int, vary: Boolean, stats: DoubleArray): ByteArray
+    private external fun generate(handle: Long, base: ByteArray, saved: ByteArray, prompt: ByteArray, grammar: ByteArray, marks: ByteArray, maxTokens: Int, vary: Boolean, stats: DoubleArray): ByteArray
     private external fun prepare(handle: Long, base: ByteArray, saved: ByteArray): Boolean
     private external fun partial(handle: Long): ByteArray
     private external fun cancel(handle: Long)

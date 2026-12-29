@@ -2,7 +2,7 @@
 //
 // Entrada (linha e, depois dela, os textos em UTF-8, um atrás do outro):
 //   B <base> <arquivo>                              lê e guarda uma parte fixa
-//   T <variar> <base> <arquivo> <pedido> <regras>   escreve uma aula
+//   T <variar> <base> <arquivo> <pedido> <regras> <trechos fixos>   escreve uma aula
 //   C                                               cancela o que está em andamento
 // Os números são os tamanhos em bytes. O programa de fora manda um pedido por vez.
 //
@@ -59,7 +59,7 @@ bool read_order(Order & order) {
         if (!std::cin.read(text.data(), static_cast<std::streamsize>(size))) return false;
         order.texts.push_back(std::move(text));
     }
-    return order.kind == 'C' || (order.kind == 'B' && sizes.size() == 2) || (order.kind == 'T' && sizes.size() == 4);
+    return order.kind == 'C' || (order.kind == 'B' && sizes.size() == 2) || (order.kind == 'T' && sizes.size() == 5);
 }
 }  // namespace
 
@@ -99,7 +99,7 @@ int main(int argc, char ** argv) {
             }
             std::string text;
             Stats s;
-            const Outcome outcome = engine->generate(order.texts[0], order.texts[1], order.texts[2], order.texts[3], 900, order.vary, text, s);
+            const Outcome outcome = engine->generate(order.texts[0], order.texts[1], order.texts[2], order.texts[3], order.texts[4], 900, order.vary, text, s);
             {
                 const std::lock_guard<std::mutex> guard(lock);
                 writing = false;

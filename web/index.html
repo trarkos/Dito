@@ -79,6 +79,7 @@
     <dl id="chunks"></dl>
     <div id="word" role="status"><div><b lang="en"></b><p></p></div><button class="round" aria-label="Ouvir a palavra"><svg aria-hidden="true"><use href="#i-sound"/></svg></button></div>
     <div class="tip" id="tip"><h3>Dica</h3><p></p></div>
+    <p class="note" id="doubt" role="status"></p>
     <div class="goal" id="goal"><h3 id="goal-title"></h3><p></p></div>
     <div class="foot row">
       <button class="main" id="start">Começar o ditado</button>
@@ -128,7 +129,7 @@
   <p id="copied" role="status"></p>
 </main>
 <script type="module">
-import { BASES, buildPrompt, compare, explained, grammarFor, languageOf, parseAnswer, practiceOf, readable, wordsOf } from './core.js';
+import { BASES, buildPrompt, compare, explained, grammarFor, languageOf, marksFor, parseAnswer, practiceOf, readable, readyMade, wordsOf } from './core.js';
 import { PHRASES } from './phrases.js';
 
 const $ = (id) => document.getElementById(id);
@@ -136,7 +137,7 @@ const all = (selector) => document.querySelectorAll(selector);
 // Dentro do app de celular, window.dito traz os limites e textos do aparelho.
 const app = window.dito;
 const LIMIT = app?.limit ?? { read: 2000, write: 300 };
-const EMPTY = { chunks: [], tipPt: '', questionPt: '', replyPt: '', replyParts: [] };
+const EMPTY = { chunks: [], tipPt: '', doubts: [], questionPt: '', replyPt: '', replyParts: [] };
 const EXAMPLE = {
   chunks: [{ en: 'Hello, my friend,', pt: 'Olá, meu amigo,' }, { en: 'how are you?', pt: 'como você está?' }],
   tipPt: 'É uma saudação comum. Uma resposta curta e a pergunta de volta já são educadas.',
@@ -155,6 +156,8 @@ let request = null;
 // Últimas aulas e palavras já explicadas: só na memória, somem quando o app fecha.
 let recent = [];
 const meanings = new Map();
+// Respostas do professor desta sessão: repetir um pedido responde na hora.
+const answered = new Map();
 
 const node = (tag, text, className = '') => Object.assign(document.createElement(tag), { textContent: text, className });
 const icon = (name) => {
@@ -296,7 +299,7 @@ const drawAsk = () => {
   $('recent').hidden = !recent.length;
   $('recent').querySelector('.strip').replaceChildren(...recent.map((lesson) => {
     const button = node('button', lesson.source);
-    button.addEventListener('click', () => go({ ...fresh(), step: 'learn', goal: 'understand', source: lesson.source, lesson: { ...EMPTY, chunks: lesson.chunks, tipPt: lesson.tipPt } }));
+    button.addEventListener('click', () => go({ ...fresh(), step: 'learn', goal: 'understand', source: lesson.source, lesson: { ...EMPTY, chunks: lesson.chunks, tipPt: lesson.tipPt, doubts: lesson.doubts } }));
     return button;
   }));
 };
@@ -346,6 +349,8 @@ const drawLesson = () => {
   drawWord();
   $('tip').hidden = !lesson.tipPt.trim();
   $('tip').querySelector('p').textContent = lesson.tipPt;
+  $('doubt').hidden = !lesson.doubts.length;
+  $('doubt').textContent = `Confira antes de usar: ${lesson.doubts.map((what) => DOUBTS[what]).join(' e ')} pode estar errado aqui.`;
   $('goal').hidden = !lesson.replyPt;
   $('goal-title').textContent = goal === 'teach' ? 'Você vai treinar:' : goal === 'write' ? 'Você vai escrever:' : 'Você vai responder:';
   $('goal').querySelector('p').textContent = lesson.replyPt;
@@ -367,9 +372,12 @@ const drawRespond = () => {
 const drawFix = () => {
   const { fix, source, work, shown } = state;
   $('mine').querySelector('p').replaceChildren(...(work ? [source] : marked(fix.text, source)));
-  $('why').hidden = Boolean(work);
-  $('why').querySelector('p').textContent = fix?.tipPt ?? '';
   const open = !work && (shown || fix.right);
+  // Sem uma regra segura, mostra só o que mudou, e só depois que a pessoa tentou.
+  const swaps = open ? fix.changes.map(({ from, to }) => (from && to ? `"${from}" vira "${to}".` : to ? `Entrou "${to}".` : `Saiu "${from}".`)).join(' ') : '';
+  const why = work || fix.right ? '' : [fix.tipPt || (open ? '' : 'Olhe de novo a parte sublinhada. O que você mudaria?'), swaps].filter(Boolean).join(' ');
+  $('why').hidden = !why;
+  $('why').querySelector('p').textContent = why;
   $('fixed').hidden = !open || fix.right;
   $('fixed').textContent = open ? fix.text : '';
   $('show-fixed').hidden = Boolean(work) || open;
@@ -417,6 +425,11 @@ const REASONS = {
 
 /** Faz um pedido ao professor. Devolve { answer }, { message } se não deu certo ou null se foi cancelado. */
 const ask = async (order, onText) => {
+  const key = JSON.stringify(order);
+  if (answered.has(key)) {
+    request?.abort();
+    return { answer: structuredClone(answered.get(key)) };
+  }
   const control = new AbortController();
   request?.abort();
   request = control;
@@ -425,14 +438,21 @@ const ask = async (order, onText) => {
     if (control.signal.aborted) return null;
     if (!sample) return { message: 'O Claude não está disponível aqui. Abra esta página no claude.ai, com a sua conta conectada.' };
     const { base, turn } = buildPrompt(order);
-    // Uma nova tentativa se vier fora do formato, nunca mais que isso.
+    // Uma nova tentativa se vier fora do formato ou se um número, dia ou "não" sumir. Nunca mais que isso.
+    let kept = null;
     for (let i = 0; i < 2; i++) {
       const { text } = app
-        ? await sample({ base, turn, grammar: grammarFor(order), retry: i > 0, signal: control.signal, onText })
+        ? await sample({ base, turn, grammar: grammarFor(order), marks: marksFor(order), retry: i > 0, signal: control.signal, onText })
         : await sample(base + turn, { signal: control.signal, cache: i === 0 });
       if (control.signal.aborted) return null;
       const answer = parseAnswer(text, order);
-      if (answer) return { answer };
+      if (answer && (!kept || !answer.doubts?.length)) kept = answer;
+      if (answer && !answer.doubts?.length) break;
+    }
+    if (kept) {
+      answered.set(key, structuredClone(kept));
+      if (answered.size > 40) answered.delete(answered.keys().next().value);
+      return { answer: kept };
     }
     return { message: 'A aula veio incompleta duas vezes. Tente um texto menor ou diga o que quer responder.' };
   } catch (error) {
@@ -458,8 +478,10 @@ const explain = async (goal, source) => {
   const before = { ...state };
   const { lines, all: every, outside, sheet: over } = state;
   $('answer').value = '';
-  go({ ...fresh(), lines, all: every, outside, sheet: over, step: 'learn', goal, source, work: 'explain', lesson: { ...EMPTY, chunks: explained('', source).chunks } });
-  const result = await ask({ kind: 'explain', text: source }, (raw) => {
+  go({ ...fresh(), lines, all: every, outside, sheet: over, step: 'learn', goal, source, work: 'explain', lesson: { ...EMPTY, ...explained('', source) } });
+  const ready = readyMade(source);
+  if (ready) request?.abort();
+  const result = ready ? { answer: ready } : await ask({ kind: 'explain', text: source }, (raw) => {
     const { chunks, tipPt } = explained(raw, source);
     Object.assign(state.lesson, { chunks, tipPt });
     drawSpeech();
@@ -505,8 +527,8 @@ const correct = async (source) => {
     go(fresh());
     return fail(result.message);
   }
-  const { fixed, tipPt } = result.answer;
-  go({ work: '', fix: { text: fixed, tipPt, right: compare(fixed, source).ok } });
+  const { fixed, tipPt, changes } = result.answer;
+  go({ work: '', fix: { text: fixed, tipPt, changes, right: compare(fixed, source).ok } });
 };
 
 /** Explica uma palavra tocada, no sentido que ela tem na mensagem. */
@@ -543,6 +565,7 @@ const back = () => {
   go(lines && step !== 'pick' ? { step: 'pick', work: '', word: null, sheet: outside } : fresh());
 };
 
+const DOUBTS = { número: 'algum número', dia: 'o dia ou o mês', não: 'um "não"' };
 const TONE_NAMES = [['normal', 'Normal'], ['informal', 'Com amigo'], ['formal', 'Formal']];
 const drawTones = () => {
   for (const box of all('.tones')) {
@@ -586,7 +609,7 @@ $('quick').append(...QUICK.map(([name, want]) => {
   return button;
 }));
 $('find').addEventListener('input', drawPhrases);
-$('example').addEventListener('click', () => go({ ...fresh(), step: 'learn', goal: 'reply', lesson: { ...EXAMPLE } }));
+$('example').addEventListener('click', () => go({ ...fresh(), step: 'learn', goal: 'reply', lesson: { ...EMPTY, ...EXAMPLE } }));
 $('all-lines').addEventListener('click', () => { state.all = true; draw(); });
 $('cancel').addEventListener('click', back);
 $('reply').addEventListener('click', () => { request?.abort(); go({ step: 'respond', work: '', word: null }); });

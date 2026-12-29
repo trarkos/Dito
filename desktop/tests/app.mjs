@@ -84,11 +84,11 @@ try {
   await panel.until('document.getElementById("setup").hidden', 900);
   log('Professor pronto');
 
-  spawnSync(...powershell('-Command', "Set-Clipboard 'Hello, how are you?'"));
+  spawnSync(...powershell('-Command', "Set-Clipboard 'Thanks for your help yesterday!'"));
   await panel.click('#use-copied');
   await panel.until(seen('reply'), 240);
   log(`Texto copiado: ${await panel.text('#speed')}`);
-  assert.match(await panel.text('#chunks'), /como (você )?(está|vai)/i);
+  assert.match(await panel.text('#chunks'), /obrigad.*ontem/i);
   await panel.click('#reply');
   await panel.click('#suggest');
   await panel.until(seen('start'), 120);

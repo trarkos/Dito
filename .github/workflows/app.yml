@@ -1,7 +1,7 @@
 name: App
 on:
   push:
-    branches: [main]
+    branches: [main, prova]
     tags: ['v*']
   pull_request:
 permissions:
@@ -18,6 +18,9 @@ jobs:
   aulas:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix: { parte: [1, 2, 3] }
     steps:
       - uses: actions/checkout@v7
       - run: npm test
@@ -32,12 +35,12 @@ jobs:
       - name: Montar o motor
         run: |
           cmake -S android/app/src/main/cpp -B build-cli -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF
-          cmake --build build-cli --target dito-cli -j"$(nproc)"
+          cmake --build build-cli --target dito-motor -j"$(nproc)"
       - name: Fazer aulas de verdade
-        run: node tests/lessons.mjs "$(find build-cli -name dito-cli -type f | head -1)" professor.gguf | tee aulas.txt; exit "${PIPESTATUS[0]}"
+        run: node tests/lessons.mjs . "$(find build-cli -name dito-motor -type f | head -1)" ${{ matrix.parte }}/3 | tee aulas.txt; exit "${PIPESTATUS[0]}"
       - uses: actions/upload-artifact@v7
         if: always()
-        with: { name: aulas, path: aulas.txt }
+        with: { name: 'aulas-${{ matrix.parte }}', path: aulas.txt }
 
   apk:
     runs-on: ubuntu-24.04

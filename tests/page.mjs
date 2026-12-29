@@ -11,7 +11,7 @@ import { setTimeout as wait } from 'node:timers/promises';
 const shots = process.argv[2];
 const web = new URL('../web/', import.meta.url);
 const android = await readFile(new URL('../android/app/src/main/assets/android.js', import.meta.url), 'utf8');
-const types = { 'index.html': 'text/html', 'core.js': 'text/javascript', 'licencas.txt': 'text/plain', 'phrases.js': 'text/javascript', 'style.css': 'text/css' };
+const types = { 'index.html': 'text/html', 'core.js': 'text/javascript', 'licencas.txt': 'text/plain', 'phrases.js': 'text/javascript', 'tips.js': 'text/javascript', 'style.css': 'text/css' };
 const server = createServer(async (req, res) => {
   // A mesma troca que o app faz ao abrir a página (MainActivity.kt).
   if (req.url === '/app.html') {
@@ -57,8 +57,8 @@ const phone = () => {
     downloadModel: () => { state = 'ready'; },
     stopDownload() {},
     prepare: (bases) => { window.prepared = JSON.parse(bases).length; },
-    teach: (id, base, turn, grammar) => {
-      window.asked.push({ turn, grammar });
+    teach: (id, base, turn, grammar, marks) => {
+      window.asked.push({ turn, grammar, marks });
       if (state !== 'ready') return setTimeout(() => window.dito.reply(id, false, 'no_model'), 10);
       const text = window.lessons.shift();
       half = text.slice(0, 21);
@@ -208,12 +208,25 @@ try {
   assert.equal(await text('#recent .strip'), 'Can you come?');
 
   // Aula ruim: tenta de novo uma única vez e mostra uma saída.
+  await fill('text', 'Can you come today?');
   await answer('ruim', 'ruim', explain);
   await run('window.prompts = []');
   await click('[data-goal=teach]');
   await until('/incompleta duas vezes/.test(document.getElementById("error").textContent)');
   assert.equal(await run('window.prompts.length'), 2);
   await on('ask');
+
+  // Pedido repetido e saudação conhecida: respondem na hora, sem novo pedido.
+  await run('window.prompts = []');
+  for (const known of ['Can you come?', 'Hello, how are you?']) {
+    await fill('text', known);
+    await click('[data-goal=understand]');
+    await until('document.getElementById("reply").offsetHeight > 0');
+    await click('#learn .back');
+    await on('ask');
+  }
+  assert.equal(await run('window.prompts.length'), 0);
+  await fill('text', 'Can you come today?');
 
   // Limite do plano atingido.
   await answer({ code: 'rate_limited' });
@@ -310,6 +323,7 @@ try {
   await run('[...document.querySelectorAll(".tap")].find((w) => w.textContent === "party").click()');
   await until('document.querySelector("#word p").textContent === "festa, comemoração"');
   assert.match(await run('window.asked.at(-1).turn'), /Palavra: party$/);
+  assert.equal(await run('window.asked.at(-1).marks'), 'Significado:');
   const words = await run('window.asked.length');
   await run('[...document.querySelectorAll(".tap")].find((w) => w.textContent === "party").click()');
   assert.equal(await run('window.asked.length'), words);
@@ -356,9 +370,11 @@ try {
   await until('document.getElementById("show-fixed").offsetHeight > 0');
   assert.equal(await run('document.querySelector("#mine .wrong").textContent'), 'dont');
   assert.ok(!(await text('#main')).includes("She doesn't"), 'a correção apareceu antes da hora');
+  assert.match(await text('#why'), /'do' vira 'does'/);
   await fits('20-app-corrigir');
   await click('#show-fixed');
   assert.equal(await text('#fixed'), "She doesn't like coffee.");
+  assert.match(await text('#why'), /"dont" vira "doesn't"/);
   await click('#copy-fixed');
   await until('window.copied === "She doesn\'t like coffee."');
   await click('#fix .back');

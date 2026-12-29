@@ -211,12 +211,12 @@ const CALLS = {
     for (const name of readdirSync(join(DATA, 'prontos'))) if (!keep.includes(name)) rmSync(join(DATA, 'prontos', name), { force: true });
     if (!paused) motor.prepare(bases);
   },
-  teach: async ({ id, base, turn, grammar, retry }) => {
-    if (![base, turn, grammar].every((text) => typeof text === 'string')) return { code: 'failed' };
+  teach: async ({ id, base, turn, grammar, marks, retry }) => {
+    if (![base, turn, grammar, marks].every((text) => typeof text === 'string')) return { code: 'failed' };
     if (paused) return { code: 'paused' };
     if (!model.ready()) return { code: 'no_model' };
     try {
-      return await motor.teach({ id, base, turn, grammar, retry }, (text) => panel.webContents.send('text', { id, text }));
+      return await motor.teach({ id, base, turn, grammar, marks, retry }, (text) => panel.webContents.send('text', { id, text }));
     } catch (error) {
       return { code: error?.code ?? 'failed' };
     }

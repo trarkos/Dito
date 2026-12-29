@@ -11,7 +11,7 @@
 
   const writing = new Map();
   onText(({ id, text }) => writing.get(id)?.(text));
-  const sample = async ({ base, turn, grammar, retry, signal, onText: show }) => {
+  const sample = async ({ base, turn, grammar, marks, retry, signal, onText: show }) => {
     const id = crypto.randomUUID();
     const start = performance.now();
     let first = 0;
@@ -23,7 +23,7 @@
     const stop = () => call('cancel', id);
     signal.addEventListener('abort', stop);
     try {
-      const lesson = await call('teach', { id, base, turn, grammar, retry });
+      const lesson = await call('teach', { id, base, turn, grammar, marks, retry });
       if (lesson.code) throw lesson;
       const total = performance.now() - start;
       $('speed').textContent = `Começou em ${number((first || total) / 1000)} s e terminou em ${number(total / 1000)} s (${number(lesson.speed)} tokens/s).`;

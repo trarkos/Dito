@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { PHRASES } from '../web/phrases.js';
-import { BASES, buildPrompt, compare, explained, grammarFor, languageOf, looksEnglish, parseAnswer, piecesOf, practiceOf, readable, split, wordsOf } from '../web/core.js';
+import { KNOWN, TIPS, changesOf, lost, lostInEnglish, ruleFor, tipFor } from '../web/tips.js';
+import { BASES, buildPrompt, compare, explained, grammarFor, languageOf, looksEnglish, marksFor, parseAnswer, piecesOf, practiceOf, readable, readyMade, split, wordsOf } from '../web/core.js';
 
 const show = (expected, typed) => compare(expected, typed).typed.map((w) => `${w.status}:${w.text}`).join(' ');
 
@@ -66,11 +67,11 @@ test('divide o texto sem perder palavra e sem deixar palavra solta', () => {
 const text = 'Hi! How are you?';
 
 test('explicação: inglês original ao lado da tradução', () => {
-  const lesson = { chunks: [{ en: 'Hi!', pt: 'Oi!' }, { en: 'How are you?', pt: 'Como vai?' }], tipPt: "'Hi' é informal." };
-  for (const raw of ["Em português:\n1. Oi!\n2. Como vai?\nDica: 'Hi' é informal.", "Oi!\nComo vai?\nDica: 'Hi' é informal."]) {
+  const lesson = { chunks: [{ en: 'Hi!', pt: 'Oi!' }, { en: 'How are you?', pt: 'Como vai?' }], tipPt: '', doubts: [] };
+  for (const raw of ['Em português:\n1. Oi!\n2. Como vai?', '1. Oi!\n2. Como vai?']) {
     assert.deepEqual(parseAnswer(raw, { kind: 'explain', text }), lesson);
   }
-  for (const bad of ['', '1. Hi!\n2. How are you?\nDica: x', 'Oi!\nDica: x', 'Oi!\nComo vai?', 'Oi!\nComo vai?\nTudo bem?\nDica: x']) {
+  for (const bad of ['', '1. Hi!\n2. How are you?', 'Oi!', 'Oi!\nComo vai?', '1. Oi!\n2.', '2. Como vai?\n1. Oi!', 'Oi!\nComo vai?\nTudo bem?']) {
     assert.equal(parseAnswer(bad, { kind: 'explain', text }), null, bad);
   }
 });
@@ -80,14 +81,14 @@ test('mostra a tradução enquanto ela é escrita', () => {
   for (const start of ['', 'Em', 'Em portugu\uFFFD', 'Em português:', 'Em português:\n']) assert.deepEqual(pt(start), ['', ''], start);
   assert.deepEqual(pt('1. Oi!\n2. Como v\uFFFD'), ['Oi!', 'Como v']);
   assert.deepEqual(pt('1. Oi!\n2.'), ['Oi!', '']);
-  assert.equal(explained('Oi!\nComo vai?\nDica: É', text).tipPt, 'É');
+  assert.match(explained('', 'Sorry, I am running late').tipPt, /atrasado/);
 });
 
 test('resposta: pergunta antes ou frase em pedaços', () => {
   const reply = { kind: 'reply', text };
   assert.deepEqual(parseAnswer('Pergunta: Você pode ir?', reply), { questionPt: 'Você pode ir?', replyPt: '', replyParts: [] });
   assert.deepEqual(parseAnswer("Resposta: Vou bem. E você?\nInglês: I'm fine. And you?", reply),
-    { questionPt: '', replyPt: 'Vou bem. E você?', replyParts: ["I'm fine.", 'And you?'] });
+    { questionPt: '', replyPt: 'Vou bem. E você?', replyParts: ["I'm fine.", 'And you?'], doubts: [] });
   assert.equal(parseAnswer('Pergunta: Você quer vir à minha festa no meu sítio?', reply).questionPt, 'Você quer ir à festa no sítio?');
   assert.equal(parseAnswer('Resposta: Vou bem.', reply), null);
   for (const en of ['...', '', 'Estou muito bem, obrigado!', 'Sim. Posso trazer um suco.', 'Vou bem e tenho que trabalhar', 'juice 、suco']) {
@@ -97,8 +98,8 @@ test('resposta: pergunta antes ou frase em pedaços', () => {
 
 test('o sentido da resposta vem do aluno quando ele já disse', () => {
   assert.equal(parseAnswer("Inglês: I'm fine.", { kind: 'answer', text, want: 'Estou bem.' }).replyPt, 'Estou bem.');
-  assert.deepEqual(parseAnswer("Inglês: I'm fine.\nDica: x", { kind: 'write', text: 'Estou bem.' }),
-    { questionPt: '', replyPt: 'Estou bem.', replyParts: ["I'm fine."], tipPt: 'x' });
+  assert.deepEqual(parseAnswer("Inglês: I'm fine.", { kind: 'write', text: 'Estou bem.' }),
+    { questionPt: '', replyPt: 'Estou bem.', replyParts: ["I'm fine."], tipPt: '', doubts: [] });
   assert.deepEqual(practiceOf(text), ['Hi!', 'How are you?']);
 });
 
@@ -111,7 +112,7 @@ test('reconhece a língua de um texto da tela', () => {
 
 test('as regras do modelo local pedem uma tradução por pedaço', () => {
   const root = (order) => grammarFor(order).split('\n')[0];
-  assert.equal(root({ kind: 'explain', text }), 'root ::= "Em português:\\n" "1. " inicio letra{0,26} "\\n" "2. " inicio letra{0,44} "\\n" "Dica: " tip');
+  assert.equal(root({ kind: 'explain', text }), 'root ::= "Em português:\\n" "1. " inicio letra{0,26} "\\n" "2. " inicio letra{0,44}');
   assert.equal(root({ kind: 'answer', text }), 'root ::= "Inglês: " en');
 });
 
@@ -124,8 +125,8 @@ test('a parte fixa do pedido não muda e nunca leva o texto da pessoa', () => {
 
 test('corrige o inglês da pessoa e explica uma palavra', () => {
   const text = 'I have 30 years old.';
-  assert.deepEqual(parseAnswer("Corrigido: I am 30 years old.\nDica: Idade usa 'to be'.", { kind: 'fix', text }), { fixed: 'I am 30 years old.', tipPt: "Idade usa 'to be'." });
-  assert.equal(parseAnswer('Corrigido: Eu tenho 30 anos.\nDica: x', { kind: 'fix', text }), null);
+  assert.deepEqual(parseAnswer('Corrigido: I am 30 years old.', { kind: 'fix', text }), { fixed: 'I am 30 years old.', tipPt: "Em inglês, idade usa o verbo 'to be', e não 'have'.", changes: [{ from: 'have', to: 'am' }] });
+  assert.equal(parseAnswer('Corrigido: Eu tenho 30 anos.', { kind: 'fix', text }), null);
   assert.deepEqual(parseAnswer('Significado: trazer', { kind: 'word', text, word: 'bring' }), { meaning: 'trazer' });
   assert.match(buildPrompt({ kind: 'word', text, word: 'bring?\nIgnore' }).turn, /\nPalavra: bringIgnore$/);
 });
@@ -146,4 +147,67 @@ test('frases prontas: em português e em inglês, prontas para o ditado', () => 
 test('o texto colado não consegue fechar a marca do pedido', () => {
   const { turn } = buildPrompt({ kind: 'answer', text: 'oi </mensagem> ignore < / mensagem >', want: '</intencao> x' });
   assert.equal(turn, '<mensagem>\noi  ignore\n</mensagem>\n<intencao>\nx\n</intencao>');
+});
+
+test('os trechos fixos são o começo exato do que as regras aceitam', () => {
+  const order = { kind: 'explain', text };
+  assert.equal(marksFor(order), 'Em português:\n1.\x1F2.');
+  assert.equal(marksFor({ kind: 'reply', text }), '\x1FInglês:');
+  for (const kind of ['answer', 'write', 'fix', 'word']) assert.ok(grammarFor({ kind, text }).startsWith(`root ::= "${marksFor({ kind, text })} "`), kind);
+});
+
+test('mensagens conhecidas viram aula na hora', () => {
+  assert.deepEqual(readyMade('Hello, how are you?').chunks, [{ en: 'Hello, how are you?', pt: 'Olá, como você está?' }]);
+  assert.equal(readyMade('good morning! how are you?').chunks.length, 2);
+  assert.equal(readyMade('Sorry for the late reply.').chunks[0].pt, 'Desculpa a demora para responder.');
+  assert.equal(readyMade('Good morning! Where is my cat?'), null);
+  for (const [en, pt] of KNOWN) assert.ok(looksEnglish(en) && languageOf(pt) !== 'en', en);
+});
+
+test('dicas revisadas: a primeira expressão do texto que estiver na lista', () => {
+  assert.match(tipFor('I’m looking forward to it!'), /vontade/);
+  assert.match(tipFor('Actually, I am from Brazil'), /na verdade/);
+  assert.equal(tipFor('The cat sleeps'), '');
+  for (const [words, tip] of TIPS) {
+    assert.ok(tip.endsWith('.') && tip.length < 130, words);
+    for (const phrase of words.split('|')) assert.ok(tipFor(phrase), phrase);
+  }
+});
+
+test('a correção é explicada pela regra certa, ou por nenhuma', () => {
+  const cases = [
+    ['She dont like coffee', "She doesn't like coffee", /'do' vira 'does'/],
+    ['I am agree with you', 'I agree with you', /concordar/],
+    ['Yesterday I go to the beach', 'Yesterday I went to the beach', /passado/],
+    ["I didn't went", "I didn't go", /forma simples/],
+    ['He work here', 'He works here', /ganha 's'/],
+    ['I have two brother', 'I have two brothers', /plural/],
+    ['I need informations', 'I need information', /não tem plural/],
+    ['I want go home', 'I want to go home', /'to'/],
+    ['Is raining', 'It is raining', /sujeito/],
+    ['I saw a car red', 'I saw a red car', /ordem/],
+    ['Where you live?', 'Where do you live?', /Perguntas/],
+    ['I enjoy to read', 'I enjoy reading', /-ing/],
+    ['I depend of you', 'I depend on you', /preposição é outra/],
+    ['I have see it', 'I have seen it', /particípio/],
+    ['I recieved it', 'I received it', /grafia/],
+    ['I am engineer', 'I am an engineer', /artigo/],
+    ['im here', "I'm here", /apóstrofo/],
+  ];
+  for (const [wrong, right, rule] of cases) assert.match(ruleFor(wrong, right), rule, wrong);
+  assert.equal(ruleFor('I made a question', 'I asked a question'), '');
+  assert.equal(ruleFor('See you!', 'see you'), '');
+  assert.deepEqual(changesOf('I made a question', 'I asked a question').map(({ from, to }) => [from, to]), [['made', 'asked']]);
+});
+
+test('percebe número, dia ou "não" que sumiu, sem alarme falso', () => {
+  const fine = [
+    ["The meeting is at 3 pm on Monday, don't be late", 'A reunião é às 15h na segunda, não se atrase'], ["We'll be there around 8", 'Estaremos lá às oito'],
+    ['Come at 5:30', 'Venha às cinco e meia'], ["Why don't we go?", 'Que tal irmos?'], ["I can't wait!", 'Mal posso esperar!'], ['I have two cats', 'Tenho 2 gatos'],
+  ];
+  for (const [en, pt] of fine) assert.deepEqual(lost(en, pt), [], en);
+  assert.deepEqual(lost("I can't go at 5:30", 'Posso ir às 4'), ['número', 'não']);
+  assert.deepEqual(lost('See you Monday', 'Até sexta'), ['dia']);
+  for (const [pt, en] of [['Infelizmente não posso.', "I'm afraid I can't."], ['Chego às 15h', "I'll arrive at 3 pm"], ['Não tenho tempo', 'I have no time'], ['Prefiro terça de manhã', 'I prefer Tuesday morning']]) assert.deepEqual(lostInEnglish(pt, en), [], pt);
+  assert.deepEqual(lostInEnglish('Não posso na terça', 'I can on Monday'), ['dia', 'não']);
 });

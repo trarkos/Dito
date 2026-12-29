@@ -36,10 +36,10 @@ Java_io_github_trarkos_dito_Engine_load(JNIEnv * env, jobject, jbyteArray path, 
 // Preenche stats com [resultado, tokens do pedido, ms do pedido, tokens escritos, ms da escrita].
 JNIEXPORT jbyteArray JNICALL
 Java_io_github_trarkos_dito_Engine_generate(JNIEnv * env, jobject, jlong handle, jbyteArray base, jbyteArray saved,
-                                            jbyteArray prompt, jbyteArray grammar, jint max_tokens, jboolean vary, jdoubleArray stats) {
+                                            jbyteArray prompt, jbyteArray grammar, jbyteArray marks, jint max_tokens, jboolean vary, jdoubleArray stats) {
     std::string out;
     Stats s;
-    const Outcome outcome = engine(handle)->generate(text(env, base), text(env, saved), text(env, prompt), text(env, grammar), max_tokens, vary, out, s);
+    const Outcome outcome = engine(handle)->generate(text(env, base), text(env, saved), text(env, prompt), text(env, grammar), text(env, marks), max_tokens, vary, out, s);
     const jdouble values[] = {double(int(outcome)), double(s.prompt_tokens), s.prompt_ms, double(s.tokens), s.ms};
     env->SetDoubleArrayRegion(stats, 0, 5, values);
     return bytes(env, out);

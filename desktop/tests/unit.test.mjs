@@ -36,7 +36,7 @@ const fakeMotor = () => {
   motor.open = () => { motor.child ??= { stdin: { write: (data) => sent.push(data.toString()[0]) }, kill() {} }; };
   return { motor, sent };
 };
-const lesson = (id) => ({ id, base: 'b', turn: 't', grammar: 'g', retry: false });
+const lesson = (id) => ({ id, base: 'b', turn: 't', grammar: 'g', marks: 'm', retry: false });
 
 test('a aula passa na frente do preparo, que depois continua', async () => {
   const { motor, sent } = fakeMotor();

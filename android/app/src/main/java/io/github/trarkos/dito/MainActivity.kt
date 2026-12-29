@@ -212,7 +212,7 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun teach(id: String, base: String, prompt: String, grammar: String, vary: Boolean) {
+    private fun teach(id: String, base: String, prompt: String, grammar: String, marks: String, vary: Boolean) {
         if (!model.ready()) return reply(id, false, "no_model")
         val now = openEngine() ?: return reply(id, false, "no_memory")
         synchronized(cancelled) {
@@ -220,7 +220,7 @@ class MainActivity : Activity() {
             if (cancelled.remove(id)) return
             current = id
         }
-        val lesson = now.generate(base, savedFor(base).path, prompt, grammar, vary)
+        val lesson = now.generate(base, savedFor(base).path, prompt, grammar, marks, vary)
         synchronized(cancelled) { current = ""; cancelled.remove(id) }
         when (lesson.outcome) {
             Engine.OK -> reply(id, true, JSONObject().put("text", lesson.text).put("speed", lesson.tokensPerSecond).toString())
@@ -241,10 +241,10 @@ class MainActivity : Activity() {
         @JavascriptInterface fun downloadModel() = model.start()
         @JavascriptInterface fun stopDownload() = model.stop()
         @JavascriptInterface fun prepare(bases: String) = this@MainActivity.prepare(JSONArray(bases).let { list -> List(list.length()) { list.getString(it) } })
-        @JavascriptInterface fun teach(id: String, base: String, prompt: String, grammar: String, vary: Boolean) {
+        @JavascriptInterface fun teach(id: String, base: String, prompt: String, grammar: String, marks: String, vary: Boolean) {
             lessons.incrementAndGet()
             teacher.execute {
-                try { this@MainActivity.teach(id, base, prompt, grammar, vary) } finally { lessons.decrementAndGet() }
+                try { this@MainActivity.teach(id, base, prompt, grammar, marks, vary) } finally { lessons.decrementAndGet() }
             }
         }
 

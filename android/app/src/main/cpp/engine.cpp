@@ -115,7 +115,7 @@ std::string Engine::partial() {
 }
 
 Outcome Engine::generate(const std::string & base, const std::string & saved, const std::string & prompt,
-                         const std::string & grammar, int max_tokens, bool vary,
+                         const std::string & grammar, const std::string & marks, int max_tokens, bool vary,
                          std::string & out, Stats & stats) {
     out.clear();
     stats = {};
@@ -132,12 +132,22 @@ Outcome Engine::generate(const std::string & base, const std::string & saved, co
     // O pedido entra como texto comum: marcas especiais escritas nele não têm efeito.
     std::vector<llama_token> tokens = tokenize(prompt, false);
     for (llama_token t : tokenize("<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n", true)) tokens.push_back(t);
+    std::vector<std::string> fixed;
+    for (size_t from = 0, end; from <= marks.size(); from = end + 1) {
+        end = std::min(marks.find('\x1F', from), marks.size());
+        fixed.push_back(marks.substr(from, end - from));
+    }
+    const std::vector<llama_token> opening = tokenize(fixed[0], false);
+    tokens.insert(tokens.end(), opening.begin(), opening.end());
     stats.prompt_tokens = before + static_cast<int>(tokens.size());
     if (stats.prompt_tokens + max_tokens > CONTEXT) return Outcome::too_long;
 
     Sampler rules(llama_sampler_init_grammar(vocab, grammar.c_str(), "root"));
     Sampler pick(llama_sampler_chain_init(llama_sampler_chain_default_params()));
     if (!rules) return Outcome::failed;
+    for (llama_token t : opening) llama_sampler_accept(rules.get(), t);
+    out = fixed[0];
+    size_t line = 1;
     if (vary) {
         llama_sampler_chain_add(pick.get(), llama_sampler_init_top_k(20));
         llama_sampler_chain_add(pick.get(), llama_sampler_init_temp(0.6f));
@@ -183,7 +193,18 @@ Outcome Engine::generate(const std::string & base, const std::string & saved, co
             const std::lock_guard<std::mutex> guard(lock);
             written = out;
         }
-        if (!process({token}, position++)) return stop ? Outcome::cancelled : Outcome::failed;
+        std::vector<llama_token> next = {token};
+        // Em uma linha nova, o começo já conhecido entra junto, sem custar mais tempo.
+        if (!out.empty() && out.back() == '\n' && line < fixed.size()) {
+            for (llama_token t : tokenize(fixed[line], false)) {
+                llama_sampler_accept(rules.get(), t);
+                next.push_back(t);
+            }
+            out += fixed[line++];
+        }
+        const int at = position;
+        position += static_cast<int>(next.size());
+        if (!process(next, at)) return stop ? Outcome::cancelled : Outcome::failed;
     }
     stats.ms = now_ms() - start;
     return Outcome::ok;

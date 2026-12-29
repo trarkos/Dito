@@ -78,8 +78,8 @@ export class Motor {
     const lesson = this.lessons.shift();
     if (lesson) {
       this.busy = lesson;
-      const { base, turn, grammar, retry } = lesson;
-      this.child.stdin.write(order('T', [retry ? 1 : 0], [base, savedName(base), turn, grammar]));
+      const { base, turn, grammar, marks, retry } = lesson;
+      this.child.stdin.write(order('T', [retry ? 1 : 0], [base, savedName(base), turn, grammar, marks]));
     } else if (this.bases.length) {
       this.busy = { kind: 'B', base: this.bases[0] };
       this.child.stdin.write(order('B', [], [this.bases[0], savedName(this.bases[0])]));
@@ -92,9 +92,9 @@ export class Motor {
     this.next();
   }
 
-  teach({ id, base, turn, grammar, retry }, onText) {
+  teach({ id, base, turn, grammar, marks, retry }, onText) {
     return new Promise((resolve, reject) => {
-      this.lessons.push({ kind: 'T', id, base, turn, grammar, retry, onText, resolve, reject });
+      this.lessons.push({ kind: 'T', id, base, turn, grammar, marks, retry, onText, resolve, reject });
       this.open();
       // Um preparo em andamento é interrompido e volta para a fila.
       if (this.busy?.kind === 'B') {

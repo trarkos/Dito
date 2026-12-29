@@ -11,7 +11,7 @@
   });
   const number = (value) => value.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
 
-  const sample = async ({ base, turn, grammar, retry, signal, onText }) => {
+  const sample = async ({ base, turn, grammar, marks, retry, signal, onText }) => {
     const start = performance.now();
     $('speed').textContent = '';
     let first = 0;
@@ -25,7 +25,7 @@
           waiting.delete(id);
         };
         signal.addEventListener('abort', stop);
-        native.teach(id, base, turn, grammar, retry);
+        native.teach(id, base, turn, grammar, marks, retry);
         // Mostra a aula enquanto o professor escreve.
         let shown = '';
         watch = setInterval(() => {

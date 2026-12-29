@@ -1,4 +1,6 @@
 // Lógica pura do Dito: correção do ditado, pedido ao professor e validação da aula.
+import { PHRASES } from './phrases.js';
+import { changesOf, knownPt, lost, lostInEnglish, ruleFor, tipFor } from './tips.js';
 
 const IRREGULAR = { "won't": ['will', 'not'], "can't": ['can', 'not'], cannot: ['can', 'not'], "shan't": ['shall', 'not'], "let's": ['let', 'us'] };
 const ENDINGS = [["n't", 'not'], ["'m", 'am'], ["'re", 'are'], ["'ve", 'have'], ["'ll", 'will'], ["'d", 'would|had']];
@@ -121,7 +123,7 @@ const listed = (text) => piecesOf(text).map((piece, i) => `${i + 1}. ${piece}`).
 const BASE = {
   explain: `${INTRO}
 
-Traduza cada linha da mensagem para o português do Brasil, na mesma ordem, com o mesmo número, sem comentar nada. Na última linha, depois de "Dica:", explique em português uma palavra ou expressão da mensagem que ajude um iniciante.
+Traduza cada linha da mensagem para o português do Brasil, na mesma ordem, com o mesmo número, sem comentar nada. Traduza o sentido, não palavra por palavra.
 
 Exemplo:
 <mensagem>
@@ -131,15 +133,13 @@ Exemplo:
 Em português:
 1. O ônibus está atrasado,
 2. então vou para casa a pé.
-Dica: 'Late' quer dizer atrasado; 'later' quer dizer mais tarde.
 
 Exemplo:
 <mensagem>
 1. Could you give me a hand with these boxes?
 </mensagem>
 Em português:
-1. Você pode me dar uma mão com estas caixas?
-Dica: 'Give me a hand' quer dizer me ajudar.${TURN}`,
+1. Você pode me dar uma mão com estas caixas?${TURN}`,
   reply: `${INTRO}
 
 O aluno recebeu a mensagem e quer responder. Escolha um caminho:
@@ -218,38 +218,34 @@ Ainda não, estou na metade.
 Inglês: Not yet, I'm halfway through.${TURN}`,
   write: `${INTRO}
 
-O aluno disse em português o que quer escrever. Depois de "Inglês:", escreva o mesmo em inglês simples e natural, sem acrescentar nem tirar nada. Se houver uma linha "Jeito:", escreva desse jeito. Na linha seguinte, depois de "Dica:", explique em português uma palavra em inglês que você usou.
+O aluno disse em português o que quer escrever. Depois de "Inglês:", escreva o mesmo em inglês simples e natural, sem acrescentar nem tirar nada. Se houver uma linha "Jeito:", escreva desse jeito.
 
 Exemplo:
 <intencao>
 Bom dia! Hoje não vou poder ir, estou doente.
 </intencao>
-Inglês: Good morning! I can't go today. I'm sick.
-Dica: 'Sick' quer dizer doente.${TURN}`,
+Inglês: Good morning! I can't go today. I'm sick.${TURN}`,
   fix: `${INTRO}
 
-O aluno tentou escrever em inglês. Depois de "Corrigido:", escreva a mensagem dele em inglês correto e natural, mudando só o que for preciso. Se já estiver certa, repita igual. Na linha seguinte, depois de "Dica:", explique em português o erro mais importante; se não houver erro, diga que está certo.
+O aluno tentou escrever em inglês. Depois de "Corrigido:", escreva a mensagem dele em inglês correto e natural, mudando só o que for preciso. Se já estiver certa, repita igual.
 
 Exemplo:
 <mensagem>
 I have 30 years old and I live in Brazil.
 </mensagem>
 Corrigido: I am 30 years old and I live in Brazil.
-Dica: Em inglês, idade usa 'to be': 'I am 30', e não 'I have 30'.
 
 Exemplo:
 <mensagem>
 Yesterday I go to the beach with my friends.
 </mensagem>
 Corrigido: Yesterday I went to the beach with my friends.
-Dica: 'Yesterday' pede o passado: 'go' vira 'went'.
 
 Exemplo:
 <mensagem>
 See you tomorrow!
 </mensagem>
-Corrigido: See you tomorrow!
-Dica: Está certo! É um jeito comum de se despedir.${TURN}`,
+Corrigido: See you tomorrow!${TURN}`,
   word: `${INTRO}
 
 Depois de "Significado:", diga em português, em poucas palavras, o que a palavra pedida quer dizer nessa mensagem.
@@ -285,13 +281,24 @@ const TURNS = {
 /** Pedido ao professor: { kind: explain | reply | answer | write | fix | word, text, want, tone, word }. */
 export const buildPrompt = (order) => ({ base: BASE[order.kind], turn: TURNS[order.kind](order) });
 
+// Trechos que nunca mudam, já colocados no começo da resposta e de cada linha: o professor não gasta tempo com eles.
+const MARKS = {
+  explain: ({ text }) => piecesOf(clean(text)).map((_, i) => `${i ? '' : 'Em português:\n'}${i + 1}.`),
+  reply: () => ['', 'Inglês:'],
+  answer: () => ['Inglês:'],
+  write: () => ['Inglês:'],
+  fix: () => ['Corrigido:'],
+  word: () => ['Significado:'],
+};
+export const marksFor = (order) => MARKS[order.kind](order).join('\x1F');
+
 const ROOTS = {
   // Cada tradução leva o número do pedaço e tem tamanho parecido, para nenhuma sair do lugar.
-  explain: (text) => `"Em português:\\n" ${piecesOf(clean(text)).map((piece, i) => `"${i + 1}. " inicio letra{0,${piece.length * 2 + 20}} "\\n" `).join('')}"Dica: " tip`,
+  explain: (text) => `"Em português:\\n" ${piecesOf(clean(text)).map((piece, i) => `"${i + 1}. " inicio letra{0,${piece.length * 2 + 20}}`).join(' "\\n" ')}`,
   reply: () => '"Pergunta: " pt | "Resposta: " pt "\\nInglês: " en',
   answer: () => '"Inglês: " en',
-  write: () => '"Inglês: " en "\\nDica: " tip',
-  fix: () => '"Corrigido: " en "\\nDica: " tip',
+  write: () => '"Inglês: " en',
+  fix: () => '"Corrigido: " en',
   word: () => '"Significado: " inicio letra{0,70}',
 };
 /** Regras (GBNF) que obrigam um modelo local a escrever a aula no formato certo. */
@@ -299,7 +306,6 @@ export const grammarFor = ({ kind, text }) => [
   `root ::= ${ROOTS[kind](text)}`,
   'pt ::= inicio letra{0,220}',
   'inicio ::= [!-[] | [\\x5E-zÀ-ÿ’“”…–—]',
-  'tip ::= letra{18,220}',
   'letra ::= [ -[] | "]" | [\\x5E-zÀ-ÿ’“”…–—]',
   'en ::= ([!-[] | [\\x5E-z]) ([ -[] | "]" | [\\x5E-z]){1,260}',
 ].join('\n');
@@ -331,6 +337,14 @@ export const readable = (lines) => [...new Set(lines.map((line) => line.replace(
 const linesOf = (raw) => raw.replace(/\uFFFD+$/, '').split('\n').map((line) => line.trim()).filter((line) => line && !line.startsWith('```') && line !== 'Em português:');
 const labelled = (lines, label) => lines.find((line) => line.startsWith(`${label}:`))?.slice(label.length + 1).trim() ?? '';
 
+const pairs = new Map(PHRASES.flatMap(([, list]) => list).map(([pt, en]) => [wordsOf(en).join(' ').toLowerCase(), pt]));
+/** Aula pronta, sem o professor, quando todas as frases do texto são conhecidas. */
+export const readyMade = (text) => {
+  const whole = pairs.get(wordsOf(text).join(' ').toLowerCase());
+  const chunks = whole ? [{ en: text.trim(), pt: whole }] : piecesOf(clean(text)).map((en) => ({ en, pt: knownPt(en) }));
+  return chunks.length && chunks.every((chunk) => chunk.pt) ? { chunks, tipPt: tipFor(text), doubts: [] } : null;
+};
+
 /** O que já dá para mostrar enquanto a explicação ainda está sendo escrita. */
 export const explained = (raw, text) => {
   // Enquanto o título ainda está pela metade, não há tradução para mostrar.
@@ -340,8 +354,9 @@ export const explained = (raw, text) => {
   const pieces = piecesOf(clean(text));
   return {
     chunks: pieces.map((en, i) => ({ en, pt: pt[i]?.replace(/^\d+[.)]?\s*/, '') ?? '' })),
-    tipPt: labelled(lines, 'Dica'),
-    complete: tip >= 0 && pt.length === pieces.length,
+    tipPt: tipFor(clean(text)),
+    // Cada linha precisa do seu número, para nenhuma tradução sair do lugar.
+    complete: pt.length === pieces.length && pt.every((line, i) => line.startsWith(`${i + 1}.`) && line.length > `${i + 1}. `.length),
   };
 };
 
@@ -353,13 +368,14 @@ const fromOutside = (question) => question
   .replace(/(^|\s)(às?|as?|aos?|os?|nos?|nas?|dos?|das?) (?:minhas?|meus?)(?=\s)/gi, '$1$2')
   .replace(/(^|\s)vir(?=\s)/g, '$1ir');
 
-/** Lê o que o professor escreveu. Devolve null se não servir. */
+/** Lê o que o professor escreveu. Devolve null se não servir. doubts: o que parece ter se perdido no caminho. */
 export const parseAnswer = (raw, { kind, text, want = '' }) => {
   if (kind === 'explain') {
     const { chunks, tipPt, complete } = explained(raw, text);
     // Às vezes o modelo copia o inglês em vez de traduzir.
     const copied = languageOf(chunks.map((chunk) => chunk.pt).join(' ')) === 'en';
-    return complete && !copied && chunks.length && tipPt ? { chunks, tipPt } : null;
+    if (!complete || copied || !chunks.length) return null;
+    return { chunks, tipPt, doubts: lost(chunks.map((chunk) => chunk.en).join(' '), chunks.map((chunk) => chunk.pt).join(' ')) };
   }
   const lines = linesOf(raw);
   if (kind === 'word') {
@@ -368,8 +384,7 @@ export const parseAnswer = (raw, { kind, text, want = '' }) => {
   }
   if (kind === 'fix') {
     const fixed = labelled(lines, 'Corrigido');
-    const tipPt = labelled(lines, 'Dica');
-    return looksEnglish(fixed) && tipPt ? { fixed, tipPt } : null;
+    return looksEnglish(fixed) ? { fixed, tipPt: ruleFor(text, fixed), changes: changesOf(text, fixed).map(({ from, to }) => ({ from, to })) } : null;
   }
   const questionPt = kind === 'reply' ? fromOutside(labelled(lines, 'Pergunta')) : '';
   if (questionPt) return { questionPt, replyPt: '', replyParts: [] };
@@ -377,8 +392,6 @@ export const parseAnswer = (raw, { kind, text, want = '' }) => {
   const replyPt = { reply: labelled(lines, 'Resposta'), answer: want.trim(), write: text.trim() }[kind];
   const replyParts = practiceOf(replyEn);
   if (!replyPt || !replyParts.length || !looksEnglish(replyEn)) return null;
-  const lesson = { questionPt: '', replyPt, replyParts };
-  if (kind !== 'write') return lesson;
-  const tipPt = labelled(lines, 'Dica');
-  return tipPt ? { ...lesson, tipPt } : null;
+  const lesson = { questionPt: '', replyPt, replyParts, doubts: lostInEnglish(replyPt, replyEn) };
+  return kind === 'write' ? { ...lesson, tipPt: tipFor(replyEn) } : lesson;
 };

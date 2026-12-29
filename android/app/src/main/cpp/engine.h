@@ -30,8 +30,9 @@ public:
     bool prepare(const std::string & base, const std::string & saved);
 
     // vary: usa um pouco de acaso, para uma segunda tentativa não repetir a primeira.
+    // marks: trechos fixos separados por \x1F. O primeiro começa a resposta; os outros começam cada nova linha.
     Outcome generate(const std::string & base, const std::string & saved, const std::string & prompt,
-                     const std::string & grammar, int max_tokens, bool vary,
+                     const std::string & grammar, const std::string & marks, int max_tokens, bool vary,
                      std::string & out, Stats & stats);
     void cancel() { stop = true; }
     void reset() { stop = false; }
