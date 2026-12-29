@@ -13,6 +13,7 @@ concurrency:
 env:
   MODEL_URL: https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/e87f176479d0855a907a41277aca2f8ee7a09523/Qwen3.5-4B-Q4_0.gguf
   MODEL_SHA: 298fcb5fe7a77ccc79745ae24751560c5ac56874caff4bb39b1f2055bd72b8bb
+  OFICIAL: 653ad8c3e07122c731b79936a3d0c293d1403bdf12fc23befcd53b03a7c375c9
 
 jobs:
   aulas:
@@ -53,7 +54,24 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
         with: { gradle-version: 9.5.1 }
-      - run: gradle --no-daemon -p android :app:lintVitalRelease :app:assembleRelease -Pabi=${{ matrix.abi }}
+      # Só o app de celulares de verdade recebe a chave oficial. O do celular virtual usa a de teste.
+      - name: Montar o app
+        env:
+          CHAVE: ${{ matrix.abi == 'arm64-v8a' && secrets.PAPADITO_CHAVE || '' }}
+          PAPADITO_SENHA: ${{ matrix.abi == 'arm64-v8a' && secrets.PAPADITO_SENHA || '' }}
+        run: |
+          if [ -n "$CHAVE" ]; then
+            export PAPADITO_ARQUIVO="$RUNNER_TEMP/papadito.p12"
+            trap 'rm -f "$PAPADITO_ARQUIVO"' EXIT
+            printf '%s' "$CHAVE" | base64 -d > "$PAPADITO_ARQUIVO"
+          fi
+          gradle --no-daemon -p android :app:lintVitalRelease :app:assembleRelease -Pabi=${{ matrix.abi }}
+      - name: Conferir a assinatura
+        if: matrix.abi == 'arm64-v8a'
+        run: |
+          signer=$("$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs android/app/build/outputs/apk/release/app-release.apk)
+          echo "$signer"
+          if [ "$GITHUB_REF_TYPE" = tag ]; then echo "$signer" | grep -qi "$OFICIAL" || { echo 'Versão sem a chave oficial: não publicar.'; exit 1; }; fi
       - run: mv android/app/build/outputs/apk/release/app-release.apk dito-${{ matrix.abi }}.apk && ls -l *.apk
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with: { name: 'apk-${{ matrix.abi }}', path: 'dito-*.apk' }
@@ -103,6 +121,6 @@ jobs:
           sha256sum papadito.apk > papadito.apk.sha256
           gh release create "$GITHUB_REF_NAME" papadito.apk papadito.apk.sha256 --repo "$GITHUB_REPOSITORY" --prerelease \
             --title "Papadito $GITHUB_REF_NAME (teste)" \
-            --notes "Versão de teste para Android 10 ou mais novo. Baixe **papadito.apk** no celular e abra. No primeiro uso, o app baixa o professor (2,6 GB) pelo Wi-Fi. Quem já tem uma versão anterior instala por cima e não baixa o professor de novo."
+            --notes "Versão de teste para Android 10 ou mais novo. Baixe **papadito.apk** no celular e abra. No primeiro uso, o app baixa o professor (2,6 GB) pelo Wi-Fi. A partir da 0.4.0, o app tem nome e assinatura novos: quem usava o Dito instala o Papadito, baixa o professor de novo e depois apaga o Dito."
         env:
           GH_TOKEN: ${{ github.token }}

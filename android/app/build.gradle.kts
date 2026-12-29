@@ -3,14 +3,16 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+// A chave oficial só existe nos segredos do GitHub. Sem ela, sai uma versão de teste, com outro nome interno.
+val officialKey: String? = System.getenv("PAPADITO_ARQUIVO")
+
 android {
     namespace = "io.github.trarkos.dito"
     compileSdk = 36
     ndkVersion = "29.0.14206865"
 
     defaultConfig {
-        // ".teste": esta fase usa uma chave de assinatura pública. A versão final terá outro nome e chave própria.
-        applicationId = "io.github.trarkos.dito.teste"
+        applicationId = if (officialKey != null) "io.github.trarkos.papadito" else "io.github.trarkos.dito.teste"
         minSdk = 29
         targetSdk = 36
         versionCode = 4
@@ -26,8 +28,15 @@ android {
             keyAlias = "teste"
             keyPassword = "dito-teste"
         }
+        if (officialKey != null) create("oficial") {
+            storeFile = file(officialKey)
+            storeType = "pkcs12"
+            storePassword = System.getenv("PAPADITO_SENHA")
+            keyAlias = "papadito"
+            keyPassword = System.getenv("PAPADITO_SENHA")
+        }
     }
-    buildTypes { release { signingConfig = signingConfigs.getByName("teste") } }
+    buildTypes { release { signingConfig = signingConfigs.getByName(if (officialKey != null) "oficial" else "teste") } }
     externalNativeBuild { cmake { path = file("src/main/cpp/CMakeLists.txt"); version = "3.31.5" } }
     // As telas são as mesmas da página.
     sourceSets["main"].assets.srcDirs("src/main/assets", "../../web")
