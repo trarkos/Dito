@@ -2,6 +2,7 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
+.opening>*{visibility:hidden}
 
 /* Uma tela só: cabeçalho em cima, folha embaixo. Só a folha rola, se o texto for longo. */
 body{margin:0;height:100dvh;display:flex;flex-direction:column;background:linear-gradient(var(--sky2) 50%,var(--bg) 50%);color:var(--ink);font:16px/1.4 "Atkinson Hyperlegible Next","Segoe UI",sans-serif;overflow:hidden}

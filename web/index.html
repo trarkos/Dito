@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=Baloo+2:wght@700;800&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="opening">
 <svg hidden>
   <symbol id="i-sound" viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9zM16 8.500a5 5 0 0 1 0 7M18.500 5.500a9 9 0 0 1 0 13"/></symbol>
   <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/></symbol>
@@ -139,6 +139,8 @@
 <script type="module">
 import { BASES, buildPrompt, compare, explained, follow, grammarFor, languageOf, marksFor, memoryWarning, parseAnswer, practiceOf, readable, readyAnswer, readyMade, wordsOf } from './core.js';
 import { PHRASES } from './phrases.js';
+// Até aqui a página fica vazia, para não aparecer desmontada enquanto abre.
+document.body.classList.remove('opening');
 
 const $ = (id) => document.getElementById(id);
 const all = (selector) => document.querySelectorAll(selector);
