@@ -121,27 +121,27 @@ const listed = (text) => piecesOf(text).map((piece, i) => `${i + 1}. ${piece}`).
 const BASE = {
   explain: `${INTRO}
 
-Traduza cada linha da mensagem para o português do Brasil, na mesma ordem, uma tradução por linha e sem número. Na última linha, depois de "Dica:", explique em português uma palavra ou expressão da mensagem que ajude um iniciante.
+Traduza cada linha da mensagem para o português do Brasil, na mesma ordem, com o mesmo número, sem comentar nada. Na última linha, depois de "Dica:", explique em português uma palavra ou expressão da mensagem que ajude um iniciante.
 
 Exemplo:
 <mensagem>
 1. The bus is late,
 2. so I will walk home.
 </mensagem>
-O ônibus está atrasado,
-então vou para casa a pé.
+1. O ônibus está atrasado,
+2. então vou para casa a pé.
 Dica: 'Late' quer dizer atrasado; 'later' quer dizer mais tarde.
 
 Exemplo:
 <mensagem>
 1. Could you give me a hand with these boxes?
 </mensagem>
-Você pode me dar uma mão com estas caixas?
+1. Você pode me dar uma mão com estas caixas?
 Dica: 'Give me a hand' quer dizer me ajudar.${TURN}`,
   reply: `${INTRO}
 
 O aluno recebeu a mensagem e quer responder. Escolha um caminho:
-- Se a resposta depende de algo que só o aluno sabe (uma decisão, uma escolha, um convite, um pedido, um fato da vida dele), escreva "Pergunta:" e uma pergunta curta para o aluno, em português, falando de fora da conversa. Nunca decida por ele.
+- Se a resposta depende de algo que só o aluno sabe (uma decisão, uma escolha, um convite, um pedido, um fato da vida dele), escreva "Pergunta:" e uma pergunta curta para o aluno, em português, falando de fora da conversa: diga "a festa", nunca "minha festa". Nunca decida por ele.
 - Se não depende, escreva "Resposta:" com uma resposta curta e natural em português e, na linha seguinte, "Inglês:" com a mesma resposta em inglês simples.
 
 Exemplo:
@@ -150,6 +150,13 @@ Good morning! Did you sleep well?
 </mensagem>
 Resposta: Bom dia! Dormi bem, obrigado. E você?
 Inglês: Good morning! I slept well, thanks. And you?
+
+Exemplo:
+<mensagem>
+Hi, how is it going?
+</mensagem>
+Resposta: Oi! Vou bem, obrigado. E você?
+Inglês: Hi! I'm doing well, thank you. How about you?
 
 Exemplo:
 <mensagem>
@@ -221,7 +228,8 @@ const TURNS = {
 export const buildPrompt = (order) => ({ base: BASE[order.kind], turn: TURNS[order.kind](order) });
 
 const ROOTS = {
-  explain: (text) => `${'pt "\\n" '.repeat(piecesOf(clean(text)).length)}"Dica: " tip`,
+  // Cada tradução leva o número do pedaço e tem tamanho parecido, para nenhuma sair do lugar.
+  explain: (text) => `${piecesOf(clean(text)).map((piece, i) => `"${i + 1}. " inicio letra{0,${piece.length * 2 + 20}} "\\n" `).join('')}"Dica: " tip`,
   reply: () => '"Pergunta: " pt | "Resposta: " pt "\\nInglês: " en',
   answer: () => '"Inglês: " en',
   write: () => '"Inglês: " en "\\nDica: " tip',
@@ -229,7 +237,8 @@ const ROOTS = {
 /** Regras (GBNF) que obrigam um modelo local a escrever a aula no formato certo. */
 export const grammarFor = ({ kind, text }) => [
   `root ::= ${ROOTS[kind](text)}`,
-  'pt ::= ([!-[] | [\\x5E-zÀ-ÿ’“”…–—]) letra{0,220}',
+  'pt ::= inicio letra{0,220}',
+  'inicio ::= [!-[] | [\\x5E-zÀ-ÿ’“”…–—]',
   'tip ::= letra{18,220}',
   'letra ::= [ -[] | "]" | [\\x5E-zÀ-ÿ’“”…–—]',
   'en ::= ([!-[] | [\\x5E-z]) ([ -[] | "]" | [\\x5E-z]){1,260}',
@@ -269,7 +278,7 @@ export const explained = (raw, text) => {
   const pt = tip < 0 ? lines : lines.slice(0, tip);
   const pieces = piecesOf(clean(text));
   return {
-    chunks: pieces.map((en, i) => ({ en, pt: (/^\d/.test(en) ? pt[i] : pt[i]?.replace(/^\d+[.)]\s*/, '')) ?? '' })),
+    chunks: pieces.map((en, i) => ({ en, pt: pt[i]?.replace(/^\d+[.)]?\s*/, '') ?? '' })),
     tipPt: labelled(lines, 'Dica'),
     complete: tip >= 0 && pt.length === pieces.length,
   };
@@ -278,6 +287,11 @@ export const explained = (raw, text) => {
 /** Frase em inglês dividida em pedaços para o ditado. */
 export const practiceOf = (text) => split(text, REPLY).filter((part) => wordsOf(part).length > 0);
 
+// O professor fala de fora da conversa: "vir à minha festa" vira "ir à festa".
+const fromOutside = (question) => question
+  .replace(/(^|\s)(às?|as?|aos?|os?|nos?|nas?|dos?|das?) (?:minhas?|meus?)(?=\s)/gi, '$1$2')
+  .replace(/(^|\s)vir(?=\s)/g, '$1ir');
+
 /** Lê o que o professor escreveu. Devolve null se não servir. */
 export const parseAnswer = (raw, { kind, text, want = '' }) => {
   if (kind === 'explain') {
@@ -285,7 +299,7 @@ export const parseAnswer = (raw, { kind, text, want = '' }) => {
     return complete && chunks.length && tipPt ? { chunks, tipPt } : null;
   }
   const lines = linesOf(raw);
-  const questionPt = kind === 'reply' ? labelled(lines, 'Pergunta') : '';
+  const questionPt = kind === 'reply' ? fromOutside(labelled(lines, 'Pergunta')) : '';
   if (questionPt) return { questionPt, replyPt: '', replyParts: [] };
   const replyEn = labelled(lines, 'Inglês');
   const replyPt = { reply: labelled(lines, 'Resposta'), answer: want.trim(), write: text.trim() }[kind];
