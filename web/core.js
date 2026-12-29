@@ -1,6 +1,6 @@
 // Lógica pura do Dito: correção do ditado, pedido ao professor e validação da aula.
 import { PHRASES } from './phrases.js';
-import { changesOf, knownPt, lost, lostInEnglish, ruleFor, tipFor } from './tips.js';
+import { changesOf, daysIn, helpFor, knownPt, lost, lostInEnglish, mustAsk, readyReply, ruleFor, tipFor } from './tips.js';
 
 const IRREGULAR = { "won't": ['will', 'not'], "can't": ['can', 'not'], cannot: ['can', 'not'], "shan't": ['shall', 'not'], "let's": ['let', 'us'] };
 const ENDINGS = [["n't", 'not'], ["'m", 'am'], ["'re", 'are'], ["'ve", 'have'], ["'ll", 'will'], ["'d", 'would|had']];
@@ -123,7 +123,7 @@ const listed = (text) => piecesOf(text).map((piece, i) => `${i + 1}. ${piece}`).
 const BASE = {
   explain: `${INTRO}
 
-Traduza cada linha da mensagem para o português do Brasil, na mesma ordem, com o mesmo número, sem comentar nada. Traduza o sentido, não palavra por palavra.
+Traduza cada linha da mensagem para o português do Brasil, na mesma ordem, com o mesmo número, sem comentar nada. Traduza o sentido, não palavra por palavra. Se houver uma linha "Ajuda:", use o que ela explica.
 
 Exemplo:
 <mensagem>
@@ -138,8 +138,9 @@ Exemplo:
 <mensagem>
 1. Could you give me a hand with these boxes?
 </mensagem>
+Ajuda: 'Give a hand' quer dizer dar uma ajuda.
 Em português:
-1. Você pode me dar uma mão com estas caixas?${TURN}`,
+1. Você pode me ajudar com estas caixas?${TURN}`,
   reply: `${INTRO}
 
 O aluno recebeu a mensagem e quer responder. Escolha um caminho:
@@ -270,11 +271,12 @@ export const BASES = [BASE.explain, BASE.reply, BASE.word, BASE.answer, BASE.wri
 export const TONES = { normal: '', informal: 'informal, como com um amigo', formal: 'formal e muito educado' };
 const inTone = (tone) => (TONES[tone] ? `\nJeito: ${TONES[tone]}` : '');
 
+const withHelp = (help) => (help ? `\nAjuda: ${help}` : '');
 const TURNS = {
-  explain: ({ text }) => marked('mensagem', listed(clean(text))),
+  explain: ({ text }) => `${marked('mensagem', listed(clean(text)))}${withHelp(helpFor(text))}`,
   reply: ({ text }) => marked('mensagem', clean(text)),
-  answer: ({ text, want, tone }) => `${marked('mensagem', clean(text))}\n${marked('intencao', clean(want))}${inTone(tone)}`,
-  write: ({ text, tone }) => `${marked('intencao', clean(text))}${inTone(tone)}`,
+  answer: ({ text, want, tone }) => `${marked('mensagem', clean(text))}\n${marked('intencao', clean(want))}${withHelp(daysIn(want))}${inTone(tone)}`,
+  write: ({ text, tone }) => `${marked('intencao', clean(text))}${withHelp(daysIn(text))}${inTone(tone)}`,
   fix: ({ text }) => marked('mensagem', clean(text)),
   word: ({ text, word }) => `${marked('mensagem', clean(text))}\nPalavra: ${word.replace(/[^\p{L}\p{N}'’-]/gu, '')}`,
 };
@@ -284,7 +286,7 @@ export const buildPrompt = (order) => ({ base: BASE[order.kind], turn: TURNS[ord
 // Trechos que nunca mudam, já colocados no começo da resposta e de cada linha: o professor não gasta tempo com eles.
 const MARKS = {
   explain: ({ text }) => piecesOf(clean(text)).map((_, i) => `${i ? '' : 'Em português:\n'}${i + 1}.`),
-  reply: () => ['', 'Inglês:'],
+  reply: ({ text }) => (mustAsk(text) ? ['Pergunta:'] : ['', 'Inglês:']),
   answer: () => ['Inglês:'],
   write: () => ['Inglês:'],
   fix: () => ['Corrigido:'],
@@ -295,7 +297,7 @@ export const marksFor = (order) => MARKS[order.kind](order).join('\x1F');
 const ROOTS = {
   // Cada tradução leva o número do pedaço e tem tamanho parecido, para nenhuma sair do lugar.
   explain: (text) => `"Em português:\\n" ${piecesOf(clean(text)).map((piece, i) => `"${i + 1}. " inicio letra{0,${piece.length * 2 + 20}}`).join(' "\\n" ')}`,
-  reply: () => '"Pergunta: " pt | "Resposta: " pt "\\nInglês: " en',
+  reply: (text) => (mustAsk(text) ? '"Pergunta: " pt' : '"Pergunta: " pt | "Resposta: " pt "\\nInglês: " en'),
   answer: () => '"Inglês: " en',
   write: () => '"Inglês: " en',
   fix: () => '"Corrigido: " en',
@@ -307,7 +309,8 @@ export const grammarFor = ({ kind, text }) => [
   'pt ::= inicio letra{0,220}',
   'inicio ::= [!-[] | [\\x5E-zÀ-ÿ’“”…–—]',
   'letra ::= [ -[] | "]" | [\\x5E-zÀ-ÿ’“”…–—]',
-  'en ::= ([!-[] | [\\x5E-z]) ([ -[] | "]" | [\\x5E-z]){1,260}',
+  // Sem asteriscos nem alternativas entre parênteses, a não ser que a mensagem já tenha parênteses.
+  `en ::= ([!-'] | [+-[] | [\\x5E-z]) ([ -'] | [+-[] | "]" | [\\x5E-z]${/[()]/.test(text) ? ' | "(" | ")"' : ''}){1,260}`,
 ].join('\n');
 
 // Palavras muito comuns que só existem em uma das duas línguas.
@@ -345,6 +348,12 @@ export const readyMade = (text) => {
   return chunks.length && chunks.every((chunk) => chunk.pt) ? { chunks, tipPt: tipFor(text), doubts: [] } : null;
 };
 
+/** Resposta pronta para mensagens de sempre ("Happy birthday!"), sem o professor. */
+export const readyAnswer = (text) => {
+  const found = readyReply(text);
+  return found && { questionPt: '', replyPt: found.pt, replyParts: practiceOf(found.en), doubts: [] };
+};
+
 /** O que já dá para mostrar enquanto a explicação ainda está sendo escrita. */
 export const explained = (raw, text) => {
   // Enquanto o título ainda está pela metade, não há tradução para mostrar.
@@ -366,7 +375,8 @@ export const practiceOf = (text) => split(text, REPLY).filter((part) => wordsOf(
 // O professor fala de fora da conversa: "vir à minha festa" vira "ir à festa".
 const fromOutside = (question) => question
   .replace(/(^|\s)(às?|as?|aos?|os?|nos?|nas?|dos?|das?) (?:minhas?|meus?)(?=\s)/gi, '$1$2')
-  .replace(/(^|\s)vir(?=\s)/g, '$1ir');
+  .replace(/(^|\s)vir(?=\s)/g, '$1ir')
+  .replace(/(pode|poderia|quer|consegue) (?:me|nos) (?=\p{L}+r(?!\p{L}))/giu, '$1 ');
 
 /** Lê o que o professor escreveu. Devolve null se não servir. doubts: o que parece ter se perdido no caminho. */
 export const parseAnswer = (raw, { kind, text, want = '' }) => {

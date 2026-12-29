@@ -3,7 +3,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { Motor } from '../desktop/src/motor.mjs';
-import { BASES, buildPrompt, grammarFor, marksFor, parseAnswer, readyMade } from '../web/core.js';
+import { BASES, buildPrompt, grammarFor, marksFor, parseAnswer, readyAnswer, readyMade } from '../web/core.js';
 import { EXAM } from './exam.mjs';
 
 const [folder, program, share = '1/1'] = process.argv.slice(2);
@@ -34,7 +34,7 @@ try {
   for (const { test, ...order } of orders) {
     const start = performance.now();
     let first = 0;
-    let answer = order.kind === 'explain' ? readyMade(order.text) : null;
+    let answer = order.kind === 'explain' ? readyMade(order.text) : order.kind === 'reply' ? readyAnswer(order.text) : null;
     let raw = '';
     // Como no app: uma segunda tentativa se vier fora do formato ou com algo a conferir.
     for (let i = 0; i < 2 && (!answer || answer.doubts?.length); i++) {

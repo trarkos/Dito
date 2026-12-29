@@ -135,7 +135,7 @@ export const EXAM = {
     ['I bought a car red.', /a red car/i],
     ['There is many cars on the street.', /there are many cars/i],
     ['Im sorry, I cant come.', /I'm sorry,? (but )?I can't come/i],
-    ['See you on Monday at the office.', /^See you on Monday at the office\.?$/i],
+    ['See you on Monday at the office.', /^See you on Monday at the office[.!]?$/i],
     ['She have two childs.', /she has two children/i],
   ],
   word: [

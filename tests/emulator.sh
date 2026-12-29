@@ -46,7 +46,7 @@ adb push "$model" "/sdcard/Android/data/$app/files/professor.gguf" > /dev/null
 adb shell am force-stop "$app"
 
 echo '== Texto escolhido em outro app: a aula começa sozinha'
-adb shell "am start -W -a android.intent.action.PROCESS_TEXT -t text/plain -e android.intent.extra.PROCESS_TEXT 'Thanks for your help yesterday!' -n $app/$code.MainActivity"
+adb shell "am start -W -a android.intent.action.PROCESS_TEXT -t text/plain -e android.intent.extra.PROCESS_TEXT 'I got the job!' -n $app/$code.MainActivity"
 wait_for 'Começou em' 240
 shot 2-aula
 echo "Primeira aula: $(speed)"

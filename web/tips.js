@@ -247,6 +247,11 @@ export const ruleFor = (source, fixed) => {
 };
 
 const finders = TIPS.map(([words, tip]) => [new RegExp(`(?:^| )(?:${words})(?= |$)`), tip]);
+/** Até duas explicações revisadas do que aparece no texto, para o professor traduzir com elas à mão. */
+export const helpFor = (text) => {
+  const line = simple(text).join(' ');
+  return finders.filter(([words]) => words.test(line)).slice(0, 2).map(([, tip]) => tip).join(' ');
+};
 /** A dica de um texto em inglês, ou '' se não houver uma boa. */
 export const tipFor = (text) => {
   const line = simple(text).join(' ');
@@ -261,10 +266,42 @@ const NUMBERS = [['one', 'um|uma'], ['two', 'dois|duas'], ['three', 'três'], ['
 const NAMES = [
   ['monday|mondays', 'segundas?'], ['tuesday|tuesdays', 'terças?'], ['wednesday|wednesdays', 'quartas?'], ['thursday|thursdays', 'quintas?'], ['friday|fridays', 'sextas?'], ['saturday|saturdays', 'sábados?'], ['sunday|sundays', 'domingos?'],
   ['january', 'janeiro'], ['february', 'fevereiro'], ['april', 'abril'], ['june', 'junho'], ['july', 'julho'], ['august', 'agosto'], ['september', 'setembro'], ['october', 'outubro'], ['november', 'novembro'], ['december', 'dezembro'],
-  ['yesterday', 'ontem'], ['tomorrow', 'amanhã'],
+  ['yesterday|last night', 'ontem|noite passada'], ['tomorrow', 'amanhã'],
 ];
 const whole = (words) => new RegExp(`(?<![\\p{L}\\p{N}])(?:${words})(?![\\p{L}\\p{N}])`, 'iu');
 const names = NAMES.map(([en, pt]) => [whole(en), whole(pt)]);
+const DAYS = Object.fromEntries(NAMES.slice(0, 7).map(([en, pt]) => [pt.replace('s?', ''), en.split('|')[0].replace(/^./, (c) => c.toUpperCase())]));
+/** Dias da semana citados em português e o nome certo em inglês: "quarta = Wednesday". */
+export const daysIn = (pt) => Object.entries(DAYS).filter(([day]) => whole(`${day}s?`).test(pt)).map(([day, en]) => `${day} = ${en}`).join(', ');
+
+// Respostas de sempre, que não dependem de nenhum fato da vida da pessoa.
+const REPLIES = [
+  [/^(?:thank you|thanks|many thanks)(?: so much| very much| a lot)?(?: .{1,60})?$/, 'De nada! Foi um prazer.', "You're welcome! It was my pleasure."],
+  [/^happy birthday(?: .{1,30})?$/, 'Muito obrigado! Fico muito feliz.', "Thank you so much! That's very kind of you."],
+  [/^congratulations(?: .{1,40})?$/, 'Muito obrigado! Fico feliz.', 'Thank you so much! I really appreciate it.'],
+  [/^(?:have a|enjoy your) (?:(?:nice|great|good|lovely|safe) )?(?:day|weekend|evening|night|trip|week|holiday|vacation)$/, 'Obrigado, igualmente!', 'Thank you! Same to you!'],
+  [/^(?:(?:hi|hello|hey)(?: there| \S+)? )?(?:how are you(?: doing)?(?: today)?|how's it going|how is it going)$/, 'Oi! Estou bem, obrigado. E você?', "Hi! I'm doing well, thank you. How about you?"],
+  [/^(?:it's |it is )?(?:nice|great|good|pleased) to meet you(?: too)?$/, 'O prazer é meu!', 'Nice to meet you too!'],
+  [/^see you tomorrow$/, 'Até amanhã!', 'See you tomorrow!'],
+  [/^see you(?: later| soon| then)?$/, 'Até mais!', 'See you!'],
+  [/^good (?:morning|afternoon|evening)(?: \S+)?$/, '', ''],
+  [/^good luck(?: .{1,40})?$/, 'Muito obrigado!', 'Thank you very much!'],
+];
+/** Resposta pronta, em português e em inglês, para mensagens de sempre; ou null. */
+export const readyReply = (text) => {
+  if (/\?/.test(text.replace(/\?\s*$/, ''))) return null;
+  const line = simple(text).join(' ');
+  const [, pt, en] = REPLIES.find(([words]) => words.test(line)) ?? [];
+  if (pt) return { pt, en };
+  const time = line.match(/^good (morning|afternoon|evening)/)?.[1];
+  if (!time || !REPLIES[8][0].test(line)) return null;
+  return { pt: `${time === 'morning' ? 'Bom dia' : time === 'afternoon' ? 'Boa tarde' : 'Boa noite'}! Tudo bem?`, en: `Good ${time}! How are you?` };
+};
+// Perguntas de cortesia, que têm resposta padrão. As outras só a pessoa sabe responder.
+const POLITE = /^(?:.* )?(?:how are you(?: doing| feeling)?(?: today)?|how's it going|how is it going|how have you been|what's up|did you sleep well)$/;
+/** true quando a mensagem pergunta algo que só a pessoa sabe: o professor não pode inventar a resposta. */
+export const mustAsk = (text) => text.split(/(?<=[.!?])\s+/).some((part) => /\?["')\]]*\s*$/.test(part) && !POLITE.test(simple(part).join(' ')));
+
 const NOT_EN = whole("not|never|cannot|without|nobody|nothing|\\p{L}+n't");
 const NOT_PT = whole('não|nunca|jamais|nem|sem|nada|ninguém|nenhuma?|né|impossível|mal');
 // Nestas, a negação do inglês costuma virar outra coisa em português.

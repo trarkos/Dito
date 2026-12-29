@@ -129,7 +129,7 @@
   <p id="copied" role="status"></p>
 </main>
 <script type="module">
-import { BASES, buildPrompt, compare, explained, grammarFor, languageOf, marksFor, parseAnswer, practiceOf, readable, readyMade, wordsOf } from './core.js';
+import { BASES, buildPrompt, compare, explained, grammarFor, languageOf, marksFor, parseAnswer, practiceOf, readable, readyAnswer, readyMade, wordsOf } from './core.js';
 import { PHRASES } from './phrases.js';
 
 const $ = (id) => document.getElementById(id);
@@ -461,12 +461,18 @@ const ask = async (order, onText) => {
   }
 };
 
+// O tempo mostrado é sempre o do último pedido; respostas prontas não têm tempo.
+const clearSpeed = () => { if ($('speed')) $('speed').textContent = ''; };
+
 /** Prepara a resposta. want: o que a pessoa quer dizer, em português; vazio para o professor sugerir. */
 const respond = async (want) => {
   const { source } = state;
   state.lesson.questionPt = '';
   go({ work: 'reply' });
-  const result = await ask({ kind: want ? 'answer' : 'reply', text: source, want, tone });
+  clearSpeed();
+  const ready = want ? null : readyAnswer(source);
+  if (ready) request?.abort();
+  const result = ready ? { answer: ready } : await ask({ kind: want ? 'answer' : 'reply', text: source, want, tone });
   if (!result) return;
   $('answer').value = result.answer ? '' : want;
   Object.assign(state.lesson, result.answer);
@@ -479,6 +485,7 @@ const explain = async (goal, source) => {
   const { lines, all: every, outside, sheet: over } = state;
   $('answer').value = '';
   go({ ...fresh(), lines, all: every, outside, sheet: over, step: 'learn', goal, source, work: 'explain', lesson: { ...EMPTY, ...explained('', source) } });
+  clearSpeed();
   const ready = readyMade(source);
   if (ready) request?.abort();
   const result = ready ? { answer: ready } : await ask({ kind: 'explain', text: source }, (raw) => {

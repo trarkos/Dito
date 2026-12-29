@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { PHRASES } from '../web/phrases.js';
-import { KNOWN, TIPS, changesOf, lost, lostInEnglish, ruleFor, tipFor } from '../web/tips.js';
+import { KNOWN, TIPS, changesOf, daysIn, lost, lostInEnglish, mustAsk, readyReply, ruleFor, tipFor } from '../web/tips.js';
 import { BASES, buildPrompt, compare, explained, grammarFor, languageOf, looksEnglish, marksFor, parseAnswer, piecesOf, practiceOf, readable, readyMade, split, wordsOf } from '../web/core.js';
 
 const show = (expected, typed) => compare(expected, typed).typed.map((w) => `${w.status}:${w.text}`).join(' ');
@@ -90,6 +90,7 @@ test('resposta: pergunta antes ou frase em pedaços', () => {
   assert.deepEqual(parseAnswer("Resposta: Vou bem. E você?\nInglês: I'm fine. And you?", reply),
     { questionPt: '', replyPt: 'Vou bem. E você?', replyParts: ["I'm fine.", 'And you?'], doubts: [] });
   assert.equal(parseAnswer('Pergunta: Você quer vir à minha festa no meu sítio?', reply).questionPt, 'Você quer ir à festa no sítio?');
+  assert.equal(parseAnswer('Pergunta: Você pode me emprestar o carro?', reply).questionPt, 'Você pode emprestar o carro?');
   assert.equal(parseAnswer('Resposta: Vou bem.', reply), null);
   for (const en of ['...', '', 'Estou muito bem, obrigado!', 'Sim. Posso trazer um suco.', 'Vou bem e tenho que trabalhar', 'juice 、suco']) {
     assert.equal(parseAnswer(`Resposta: x\nInglês: ${en}`, reply), null, en);
@@ -208,6 +209,33 @@ test('percebe número, dia ou "não" que sumiu, sem alarme falso', () => {
   for (const [en, pt] of fine) assert.deepEqual(lost(en, pt), [], en);
   assert.deepEqual(lost("I can't go at 5:30", 'Posso ir às 4'), ['número', 'não']);
   assert.deepEqual(lost('See you Monday', 'Até sexta'), ['dia']);
-  for (const [pt, en] of [['Infelizmente não posso.', "I'm afraid I can't."], ['Chego às 15h', "I'll arrive at 3 pm"], ['Não tenho tempo', 'I have no time'], ['Prefiro terça de manhã', 'I prefer Tuesday morning']]) assert.deepEqual(lostInEnglish(pt, en), [], pt);
+  for (const [pt, en] of [['Cheguei ontem à noite.', 'I arrived last night.'], ['Infelizmente não posso.', "I'm afraid I can't."], ['Chego às 15h', "I'll arrive at 3 pm"], ['Não tenho tempo', 'I have no time'], ['Prefiro terça de manhã', 'I prefer Tuesday morning']]) assert.deepEqual(lostInEnglish(pt, en), [], pt);
   assert.deepEqual(lostInEnglish('Não posso na terça', 'I can on Monday'), ['dia', 'não']);
+});
+
+test('perguntas que só a pessoa sabe responder nunca são inventadas', () => {
+  for (const asks of ['When is your birthday?', 'Hi! Do you want tea?', 'What do you think about the new logo?']) {
+    assert.ok(mustAsk(asks), asks);
+    assert.ok(grammarFor({ kind: 'reply', text: asks }).startsWith('root ::= "Pergunta: " pt\n'), asks);
+    assert.equal(marksFor({ kind: 'reply', text: asks }), 'Pergunta:');
+  }
+  for (const free of ['Hello, how are you?', 'Hey! How have you been?', 'I got the job!']) assert.ok(!mustAsk(free), free);
+});
+
+test('mensagens de sempre têm resposta pronta', () => {
+  for (const [text, en] of [['Happy birthday, Ana!', /Thank you/], ['Thanks for your help yesterday!', /welcome/], ['Have a great weekend!', /Same to you/], ['Good morning, team!', /Good morning/], ['Hello, how are you?', /doing well/]]) {
+    const { pt, en: line } = readyReply(text);
+    assert.match(line, en, text);
+    assert.ok(looksEnglish(line) && languageOf(pt) !== 'en', text);
+  }
+  for (const other of ['I got the job!', 'Thanks! Can you send it again? I lost it', 'Good morning! Did you see my email?', 'See you at the office on Monday']) assert.equal(readyReply(other), null, other);
+});
+
+test('o pedido leva ajuda revisada: expressões e dias da semana', () => {
+  assert.match(buildPrompt({ kind: 'explain', text: 'I ran out of milk.' }).turn, /\nAjuda: 'Run out of' quer dizer ficar sem\.$/);
+  assert.ok(!buildPrompt({ kind: 'explain', text: 'The cat sleeps.' }).turn.includes('Ajuda'));
+  assert.match(buildPrompt({ kind: 'write', text: 'Pode ser na quarta?' }).turn, /\nAjuda: quarta = Wednesday$/);
+  assert.equal(daysIn('Trabalho aos domingos e na terça'), 'terça = Tuesday, domingo = Sunday');
+  const rules = grammarFor({ kind: 'fix', text: 'oi' });
+  assert.ok(!rules.includes('"("') && grammarFor({ kind: 'fix', text: 'oi (sim)' }).includes('"("'));
 });
