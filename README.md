@@ -1,0 +1,50 @@
+# Dito
+
+Um professor de inglês gratuito, que roda **dentro do seu celular**. Você mostra uma mensagem em inglês; ele explica em português, dita a resposta e corrige o que você escreve.
+
+![Como o Dito deve ficar no Android](docs/telas/android-notificacao.png)
+
+*Ilustração do plano. A leitura da tela e a notificação ainda não existem.*
+
+## O que já funciona
+
+- Selecionar um texto em outro app e escolher **Dito** no menu, ou usar **Compartilhar**.
+- Explicação em pedaços, com o português ao lado.
+- Ditado por voz, com correção palavra por palavra. A resposta só aparece depois que você tenta.
+- Depois do primeiro download, tudo funciona sem internet. O texto não sai do aparelho.
+
+O projeto está em **fase de teste**. O professor é um modelo pequeno: ele erra, e a velocidade depende do celular.
+
+## Instalar
+
+Precisa de Android 10 ou mais novo (64 bits), cerca de 1,5 GB livre e, de preferência, 6 GB de memória ou mais.
+
+1. No celular, abra a página de [versões](../../releases) e baixe `dito.apk`.
+2. Abra o arquivo e permita a instalação por esse navegador.
+3. No Dito, toque em **Baixar pelo Wi-Fi**. É uma vez só, 1,2 GB.
+
+As versões de teste são assinadas com uma chave pública, que está neste repositório. Instale só o que vier da página de versões daqui.
+
+## Como é feito
+
+| Pasta | O que tem |
+|---|---|
+| `web/` | Telas e lógica da aula, sem dependências |
+| `android/` | O app: Kotlin e o motor em C++ |
+| `tests/` | Testes da correção, das telas, de aulas reais e do app em um celular virtual |
+
+```
+npm test                 # correção do ditado (Node 22 ou mais novo)
+npm run test:page        # telas, no Edge do Windows
+gradle -p android :app:assembleRelease   # APK (JDK 17, Android SDK 36, NDK 29, Gradle 8.14)
+```
+
+A correção do ditado é código comum, não IA. O modelo só monta a aula, e o texto recebido é tratado como dado, nunca como ordem.
+
+## Licença
+
+O código é [Apache 2.0](LICENSE). O Dito usa:
+
+- [llama.cpp](https://github.com/ggml-org/llama.cpp), licença MIT
+- [Qwen3.5 2B](https://huggingface.co/Qwen/Qwen3.5-2B), Apache 2.0, na [versão compacta da Unsloth](https://huggingface.co/unsloth/Qwen3.5-2B-GGUF)
+- Fontes Atkinson Hyperlegible Next e Baloo 2, licença OFL

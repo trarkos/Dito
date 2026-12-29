@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Dito, professor de inglês</title>
+<meta name="claude:search" content="Professor de inglês em português. A pessoa cola um texto em inglês ou diz em português o que quer escrever; a página explica em pedaços, dita a resposta em inglês por voz e corrige o que foi escrito, palavra por palavra. Uma arara-azul fala em um balão, sobre fundo pêssego. Também: treino de ditado, tutor de inglês, dictation practice.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=Baloo+2:wght@700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>Dito</h1>
+    <ol id="steps" aria-label="Etapas da aula"><li data-step="ask">Pedido</li><li data-step="learn">Entender</li><li data-step="dictate">Ditado</li><li data-step="done">Pronto</li></ol>
+  </div>
+  <div class="scene" id="scene">
+    <svg viewBox="0 0 200 190" aria-hidden="true">
+      <g id="bird">
+        <path d="M84 42C70 26 74 10 88 4c0 12 6 16 12 18 0-8 4-13 12-15-2 14 2 22 6 33z" fill="#1f33a3"/>
+        <path d="M22 205C12 118 40 36 104 34c46-1 62 40 54 82-6 32 4 60 10 89z" fill="#3a56e4"/>
+        <path d="M104 34c46-1 62 40 54 82-6 32 4 60 10 89h-34c10-60 14-130-30-171z" fill="#5670f2"/>
+        <path d="M22 205c-3-50 20-92 58-88 30 14 34 54 22 88z" fill="#1f33a3"/>
+        <path d="M42 200c0-26 10-46 28-54M66 202c0-20 6-34 18-42" fill="none" stroke="#5670f2" stroke-width="6" stroke-linecap="round"/>
+        <g id="jaw"><path d="M146 110c14 0 24 8 20 24-14 4-24-6-24-18z" fill="#17122a"/></g>
+        <path d="M145 104c-10 10-9 26 3 33" fill="none" stroke="#ffd23f" stroke-width="8" stroke-linecap="round"/>
+        <path d="M143 64c42-6 60 32 38 66-4-14-16-20-35-20-7-14-8-32-3-46z" fill="#2a2140"/>
+        <path d="M152 71c18-1 29 10 30 27" fill="none" stroke="#5b4f7c" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="116" cy="82" r="19" fill="#ffd23f"/><circle cx="118" cy="82" r="12.5" fill="#17122a"/><circle cx="122.500" cy="77" r="4.500" fill="#fff"/>
+      </g>
+    </svg>
+    <div class="bubble"><h2 id="says" tabindex="-1">O que você precisa agora?</h2><p id="more"></p></div>
+  </div>
+</header>
+<main>
+  <section id="ask">
+    <fieldset>
+      <label><input type="radio" name="mode" id="mode-read" value="read" checked>Ler um texto em inglês</label>
+      <label><input type="radio" name="mode" id="mode-write" value="write">Escrever em inglês</label>
+    </fieldset>
+    <label for="text" id="text-label"></label>
+    <textarea id="text"></textarea>
+    <div data-mode="read">
+      <label for="want">O que você quer responder? (opcional, em português)</label>
+      <input type="text" id="want" maxlength="300" autocomplete="off">
+      <div class="row">
+        <button data-goal="understand">O que está sendo falado?</button>
+        <button data-goal="reply" class="main">Como posso responder isso?</button>
+        <button data-goal="teach">Me ensina inglês para isso?</button>
+      </div>
+    </div>
+    <div class="row" data-mode="write"><button data-goal="write" class="main">Me ajuda a escrever</button></div>
+    <p class="note" id="privacy">O texto é enviado ao Claude pela sua conta, e cada aula usa o limite do seu plano. Não cole textos do trabalho sem autorização da empresa.</p>
+    <button id="example" class="quiet">Treinar com um exemplo, sem usar o Claude</button>
+  </section>
+
+  <section id="busy" hidden>
+    <button id="cancel">Cancelar</button>
+  </section>
+
+  <section id="learn" hidden>
+    <dl id="chunks"></dl>
+    <div class="tip" id="tip"><h3>Dica</h3><p></p></div>
+    <div class="goal" id="goal"><h3 id="goal-title"></h3><p></p></div>
+    <form id="question">
+      <label for="answer" id="question-text"></label>
+      <input type="text" id="answer" maxlength="300" autocomplete="off">
+      <button class="main">Continuar</button>
+    </form>
+    <div class="row">
+      <button class="main" id="start">Começar o ditado</button>
+      <button class="main" id="want-reply">Quero responder</button>
+      <button class="again quiet">Voltar ao pedido</button>
+    </div>
+  </section>
+
+  <section id="dictate" hidden>
+    <div id="slots"></div>
+    <div class="row sound"><button id="hear"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Ouvir</button><button id="slow">Mais devagar</button><button id="stop">Parar a voz</button></div>
+    <form id="check">
+      <label for="typed">Sua frase em inglês</label>
+      <input type="text" id="typed" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="en">
+      <div class="row"><button class="main">Conferir</button><button type="button" id="hint">Dica</button><button type="button" id="reveal">Mostrar o pedaço</button></div>
+    </form>
+    <p id="result" role="status"></p>
+    <button class="again quiet">Voltar ao pedido</button>
+  </section>
+
+  <section id="done" hidden>
+    <p class="final" id="final" lang="en"></p>
+    <div class="row"><button class="main" id="copy">Copiar resposta</button><button id="hear-all"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Ouvir tudo</button><button class="again">Nova aula</button></div>
+    <p id="copied" role="status"></p>
+  </section>
+
+  <p class="error" id="error" role="alert"></p>
+</main>
+<script type="module">
+import { buildPrompt, compare, grammarFor, parseLesson, wordsOf } from './core.js';
+
+const $ = (id) => document.getElementById(id);
+// Dentro do app de celular, window.dito traz os limites e textos do aparelho.
+const app = window.dito;
+const LIMIT = app?.limit ?? { read: 2000, write: 300 };
+const EXAMPLE = {
+  chunks: [{ en: 'Hello, my friend,', pt: 'Olá, meu amigo,' }, { en: 'how are you?', pt: 'como você está?' }],
+  tipPt: 'É uma saudação comum. Uma resposta curta e a pergunta de volta já são educadas.',
+  questionPt: '',
+  replyPt: 'Estou bem, obrigado. E você?',
+  replyParts: ["I'm doing well,", 'thank you.', 'How about you?'],
+};
+const fresh = () => ({ step: 'ask', goal: '', source: '', lesson: null, part: 0, misses: 0, hint: false, shown: false, tried: null });
+let state = fresh();
+let request = null;
+
+const node = (tag, text, className = '') => Object.assign(document.createElement(tag), { textContent: text, className });
+const mode = () => document.querySelector('[name=mode]:checked').value;
+const fail = (text) => { $('error').textContent = text; };
+
+// Voz: a do Claude e, se faltar, a do navegador.
+const tts = window.claude?.use ? window.claude.use('tts').catch(() => null) : Promise.resolve(null);
+let voice = null;
+tts.then((found) => { voice = found; });
+let reading = 0;
+const hush = () => {
+  reading++;
+  $('scene').classList.remove('talking');
+  voice?.stop();
+  window.speechSynthesis?.cancel();
+};
+const browserSpeak = (text, slow) => new Promise((resolve, reject) => {
+  if (!window.speechSynthesis) return reject(new Error('sem voz'));
+  const line = Object.assign(new SpeechSynthesisUtterance(text), { lang: 'en-US', rate: slow ? 0.6 : 0.95 });
+  line.onend = resolve;
+  line.onerror = (e) => (['canceled', 'interrupted'].includes(e.error) ? resolve() : reject(e));
+  speechSynthesis.speak(line);
+});
+const say = async (text, slow = false) => {
+  hush();
+  const mine = reading;
+  fail('');
+  $('scene').classList.add('talking');
+  try {
+    if (voice) {
+      try {
+        return await voice.speak(text, { language: 'en', rate: slow ? 0.7 : 1 });
+      } catch {
+        if (mine !== reading) return;
+      }
+    }
+    await browserSpeak(text, slow);
+  } catch {
+    if (mine === reading) fail('Não consegui tocar a voz. Clique em "Ouvir" de novo ou use a "Dica".');
+  } finally {
+    if (mine === reading) $('scene').classList.remove('talking');
+  }
+};
+
+const part = () => state.lesson.replyParts[state.part];
+
+// O que a arara diz em cada momento: título e complemento.
+const speech = () => {
+  const { step, lesson, goal, misses, shown } = state;
+  if (step === 'ask') return ['O que você precisa agora?', 'Eu explico, dito e corrijo. Você escreve.'];
+  if (step === 'busy') return ['Deixa eu pensar…', app?.busy ?? 'Leva alguns segundos. Na primeira vez, o claude.ai pede sua permissão.'];
+  if (step === 'done') return ['Mandou bem!', 'Você escreveu tudo em inglês. Olha como ficou:'];
+  if (step === 'learn') {
+    if (lesson.chunks.length) return ['Vamos por partes', lesson.questionPt ? 'Leia com calma. No final, tenho uma pergunta.' : 'Leia com calma, um pedaço por vez.'];
+    return lesson.questionPt ? ['Antes, me conta uma coisa', ''] : ['Bora escrever!', 'Eu dito em inglês, um pedaço por vez.'];
+  }
+  const where = `Pedaço ${state.part + 1} de ${lesson.replyParts.length}. ${goal === 'teach' ? 'Treino' : 'A frase toda'}: ${lesson.replyPt}`;
+  if (shown) return ['Agora escreva você', where];
+  if (misses >= 3) return ['Essa é difícil. Quer que eu mostre?', where];
+  if (misses) return ['Quase! Ouça mais uma vez', where];
+  return [state.part ? 'Isso! Escute o próximo' : 'Escute e escreva', where];
+};
+const drawSpeech = () => {
+  const [title, more] = speech();
+  $('says').textContent = title;
+  $('more').textContent = more;
+};
+
+const drawSlots = () => {
+  const right = state.tried ? compare(part(), state.tried).expected : [];
+  $('slots').replaceChildren(...wordsOf(part()).map((word, i) => {
+    const hit = state.shown || right[i];
+    const slot = node('span', hit ? word : state.hint ? word.match(/[\p{L}\p{N}]/u)[0] : '', hit ? 'hit' : '');
+    if (!slot.textContent) slot.setAttribute('aria-label', 'palavra em branco');
+    return slot;
+  }));
+  $('reveal').hidden = state.misses < 3 || state.shown;
+};
+
+const drawResult = () => {
+  const box = $('result');
+  if (!state.tried) return box.replaceChildren();
+  const items = compare(part(), state.tried).typed.flatMap(({ status, text }) => {
+    const word = node('span', status === 'missing' ? '[falta]' : text, status);
+    if (status === 'wrong') word.title = 'Palavra errada';
+    if (status === 'extra') word.title = 'Palavra sobrando';
+    return [word, ' '];
+  });
+  const extra = items.some((item) => item.className === 'extra');
+  box.replaceChildren(...items, node('span', extra ? 'O sublinhado está errado ou sobrando. Ouça e tente de novo.' : 'Ouça e tente de novo.', 'note'));
+};
+
+const draw = () => {
+  const { step, lesson, goal } = state;
+  for (const id of ['ask', 'busy', 'learn', 'dictate', 'done']) $(id).hidden = id !== step;
+  drawSpeech();
+  let past = true;
+  for (const li of $('steps').children) {
+    if (li.dataset.step === (step === 'busy' ? 'ask' : step)) past = false;
+    li.className = past ? 'past' : '';
+    if (li.dataset.step === (step === 'busy' ? 'ask' : step)) li.setAttribute('aria-current', 'step');
+    else li.removeAttribute('aria-current');
+  }
+  if (step === 'learn') {
+    $('chunks').hidden = !lesson.chunks.length;
+    $('chunks').replaceChildren(...lesson.chunks.map(({ en, pt }) => {
+      const pair = document.createElement('div');
+      pair.append(Object.assign(node('dt', en), { lang: 'en' }), node('dd', pt));
+      return pair;
+    }));
+    $('tip').hidden = !lesson.tipPt.trim();
+    $('tip').querySelector('p').textContent = lesson.tipPt;
+    $('goal').hidden = !lesson.replyPt;
+    $('goal-title').textContent = goal === 'teach' ? 'Você vai treinar:' : goal === 'write' ? 'Você vai escrever:' : 'Você vai responder:';
+    $('goal').querySelector('p').textContent = lesson.replyPt;
+    $('question').hidden = !lesson.questionPt;
+    $('question-text').textContent = lesson.questionPt;
+    $('start').hidden = !lesson.replyParts.length;
+    $('want-reply').hidden = goal !== 'understand';
+  }
+  if (step === 'dictate') {
+    drawSlots();
+    drawResult();
+  }
+  if (step === 'done') $('final').textContent = lesson.replyParts.join(' ');
+};
+
+const go = (changes) => {
+  hush();
+  fail('');
+  Object.assign(state, changes);
+  draw();
+  if (state.step === 'dictate') $('typed').focus();
+  else $('says').focus({ preventScroll: true });
+  scrollTo(0, 0);
+};
+
+const drawMode = () => {
+  const now = mode();
+  for (const box of document.querySelectorAll('[data-mode]')) box.hidden = box.dataset.mode !== now;
+  $('text-label').textContent = now === 'read' ? 'Cole aqui o texto em inglês' : 'O que você quer dizer? Escreva em português';
+  $('text').maxLength = LIMIT[now];
+};
+
+const REASONS = {
+  not_granted: 'O claude.ai não recebeu permissão para usar o Claude nesta página. Recarregue a página e permita para criar aulas.',
+  rate_limited: 'O limite do seu plano foi atingido por enquanto. Tente mais tarde; o exemplo continua funcionando.',
+  ...app?.reasons,
+};
+
+const teach = async (goal, source, want) => {
+  const back = state.step;
+  const control = new AbortController();
+  request?.abort();
+  request = control;
+  go({ step: 'busy' });
+  let message = '';
+  try {
+    const sample = window.claude?.use ? await window.claude.use('sample') : null;
+    if (control.signal.aborted) return;
+    if (!sample) {
+      message = 'O Claude não está disponível aqui. Abra esta página no claude.ai, com a sua conta conectada.';
+    } else {
+      // Uma nova tentativa se a aula vier fora do formato, nunca mais que isso.
+      for (let i = 0; i < 2; i++) {
+        const answer = await sample(buildPrompt({ goal, text: source, want }), {
+          signal: control.signal,
+          ...(app ? { grammar: grammarFor(goal), retry: i > 0 } : { cache: i === 0 }),
+        });
+        if (control.signal.aborted) return;
+        const lesson = parseLesson(answer.text, goal);
+        if (lesson) {
+          $('answer').value = '';
+          return go({ ...fresh(), step: 'learn', goal, source, lesson });
+        }
+      }
+      message = 'A aula veio incompleta duas vezes. Tente um texto menor ou diga o que quer responder.';
+    }
+  } catch (error) {
+    if (control.signal.aborted) return;
+    message = REASONS[error?.code] ?? app?.failed ?? 'Não consegui falar com o Claude. Confira a internet e tente de novo.';
+  }
+  go({ step: back });
+  fail(message);
+};
+
+for (const radio of document.querySelectorAll('[name=mode]')) radio.addEventListener('change', drawMode);
+for (const button of document.querySelectorAll('[data-goal]')) {
+  button.addEventListener('click', () => {
+    const text = $('text').value.trim();
+    if (!text) {
+      fail(mode() === 'read' ? 'Cole um texto em inglês primeiro.' : 'Escreva em português o que você quer dizer.');
+      return $('text').focus();
+    }
+    if (text.length > LIMIT[mode()]) return fail(`Use até ${LIMIT[mode()]} letras por vez.`);
+    teach(button.dataset.goal, text, mode() === 'read' ? $('want').value : '');
+  });
+}
+$('example').addEventListener('click', () => go({ ...fresh(), step: 'learn', goal: 'reply', lesson: EXAMPLE }));
+$('cancel').addEventListener('click', () => {
+  request?.abort();
+  go({ step: state.lesson ? 'learn' : 'ask' });
+});
+$('want-reply').addEventListener('click', () => teach('reply', state.source, ''));
+$('question').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const answer = $('answer').value.trim();
+  if (!answer) return $('answer').focus();
+  teach(state.goal, state.source, `${state.lesson.questionPt} ${answer}`);
+});
+for (const button of document.querySelectorAll('.again')) button.addEventListener('click', () => go(fresh()));
+
+const openPart = (index) => {
+  $('typed').value = '';
+  go({ step: 'dictate', part: index, misses: 0, hint: false, shown: false, tried: null });
+  say(part());
+};
+$('start').addEventListener('click', () => openPart(0));
+$('hear').addEventListener('click', () => say(part()));
+$('slow').addEventListener('click', () => say(part(), true));
+$('stop').addEventListener('click', hush);
+$('hint').addEventListener('click', () => { state.hint = true; drawSlots(); $('typed').focus(); });
+$('reveal').addEventListener('click', () => { state.shown = true; drawSpeech(); drawSlots(); $('typed').focus(); });
+$('check').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const typed = $('typed').value;
+  if (!wordsOf(typed).length) return $('typed').focus();
+  if (compare(part(), typed).ok) {
+    if (state.part + 1 < state.lesson.replyParts.length) return openPart(state.part + 1);
+    $('copied').textContent = '';
+    return go({ step: 'done' });
+  }
+  state.tried = typed;
+  state.misses++;
+  drawSpeech();
+  drawSlots();
+  drawResult();
+  $('typed').focus();
+});
+$('hear-all').addEventListener('click', () => say($('final').textContent));
+$('copy').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText($('final').textContent);
+    $('copied').textContent = 'Copiado. Agora é só colar e enviar.';
+  } catch {
+    getSelection().selectAllChildren($('final'));
+    $('copied').textContent = 'O navegador não deixou copiar. O texto está selecionado: use Ctrl+C.';
+  }
+});
+
+// Mantém a aula se a página for atualizada enquanto está aberta.
+const FIELDS = ['text', 'want', 'answer', 'typed'];
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => ({ state, mode: mode(), fields: FIELDS.map((id) => $(id).value) }));
+const boot = (saved) => {
+  if (saved?.state) {
+    state = { ...fresh(), ...saved.state };
+    if (state.step === 'busy') state.step = state.lesson ? 'learn' : 'ask';
+    $(`mode-${saved.mode}`).checked = true;
+    FIELDS.forEach((id, i) => { $(id).value = saved.fields[i]; });
+  }
+  drawMode();
+  draw();
+};
+if (hot?.ready) hot.ready(boot);
+else boot(hot?.data);
+
+if (app) {
+  app.open = (text) => {
+    request?.abort();
+    $('mode-read').checked = true;
+    drawMode();
+    $('text').value = text.slice(0, LIMIT.read);
+    $('want').value = '';
+    go(fresh());
+    if (text.length > LIMIT.read) fail(`O texto era grande. Fiquei com as primeiras ${LIMIT.read} letras.`);
+  };
+  app.back = () => {
+    if (state.step === 'ask') return false;
+    request?.abort();
+    go(fresh());
+    return true;
+  };
+  app.receive();
+}
+</script>
+</body>
+</html>
