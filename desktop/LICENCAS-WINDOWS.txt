@@ -10,7 +10,7 @@ Além do que está em web/licencas.txt, o app de Windows inclui:
 
 Por causa do eSpeak NG, o instalador do Windows como um todo é distribuído sob a GPL versão 3.
 O código do Papadito continua disponível também sob Apache 2.0. Todo o código e os passos de
-montagem estão em https://github.com/trarkos/Dito.
+montagem estão em https://github.com/trarkos/Papadito.
 
 As licenças dos outros pacotes estão em resources/app/node_modules.
 

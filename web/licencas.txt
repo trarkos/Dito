@@ -1,5 +1,5 @@
 Papadito
-Código sob Apache 2.0: https://github.com/trarkos/Dito
+Código sob Apache 2.0: https://github.com/trarkos/Papadito
 
 Este arquivo reúne as licenças do que vem dentro do app ou é baixado por ele.
 

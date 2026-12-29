@@ -3,9 +3,9 @@
 </p>
 
 <p align="center">
-  <a href="../../releases"><img src="https://img.shields.io/github/v/release/trarkos/Dito?include_prereleases&label=vers%C3%A3o&color=2f49d1" alt="Versão mais recente"></a>
-  <a href="../../actions/workflows/app.yml"><img src="https://img.shields.io/github/actions/workflow/status/trarkos/Dito/app.yml?branch=main&label=testes%20Android" alt="Testes do Android"></a>
-  <a href="../../actions/workflows/computador.yml"><img src="https://img.shields.io/github/actions/workflow/status/trarkos/Dito/computador.yml?branch=main&label=testes%20Windows" alt="Testes do Windows"></a>
+  <a href="../../releases"><img src="https://img.shields.io/github/v/release/trarkos/Papadito?include_prereleases&label=vers%C3%A3o&color=2f49d1" alt="Versão mais recente"></a>
+  <a href="../../actions/workflows/app.yml"><img src="https://img.shields.io/github/actions/workflow/status/trarkos/Papadito/app.yml?branch=main&label=testes%20Android" alt="Testes do Android"></a>
+  <a href="../../actions/workflows/computador.yml"><img src="https://img.shields.io/github/actions/workflow/status/trarkos/Papadito/computador.yml?branch=main&label=testes%20Windows" alt="Testes do Windows"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/licen%C3%A7a-Apache%202.0-ffd23f" alt="Licença Apache 2.0"></a>
 </p>
 
