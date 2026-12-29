@@ -20,7 +20,7 @@ button{font:600 16px "Atkinson Hyperlegible Next","Segoe UI",sans-serif;min-heig
 <body>
 <div id="dim"></div>
 <div id="cut" hidden></div>
-<p>Arraste em volta da mensagem. Esc cancela.</p>
+<p id="how">Arraste em volta da mensagem. Esc cancela.</p>
 <div id="tools" hidden><button class="main" id="use">Usar esta área</button><button id="cancel">Cancelar</button></div>
 <script>
 const $ = (id) => document.getElementById(id);
@@ -29,7 +29,7 @@ let from = null;
 let area = null;
 const draw = () => {
   $('cut').hidden = !area;
-  $('dim').hidden = Boolean(area);
+  $('dim').hidden = $('how').hidden = Boolean(area);
   if (area) for (const [key, name] of [['x', 'left'], ['y', 'top'], ['width', 'width'], ['height', 'height']]) $('cut').style[name] = `${area[key]}px`;
 };
 addEventListener('pointerdown', (event) => {
