@@ -86,6 +86,48 @@ export const compare = (expectedText, typedText) => {
   };
 };
 
+/**
+ * Confere uma frase enquanto ela ainda está sendo escrita em outro app. settled: a pessoa parou de digitar.
+ * state: empty, going, partial (palavra pela metade), wrong ou done. Nunca devolve a palavra certa;
+ * next é a posição dela, só para a voz e para a dica.
+ */
+export const follow = (expectedText, typedText, settled = true) => {
+  const want = wordsOf(expectedText);
+  const got = wordsOf(typedText);
+  if (!got.length) return { state: 'empty', next: 0 };
+  if (compare(expectedText, typedText).ok) return { state: 'done', next: want.length };
+  // Compara com o começo da frase que mais se parece com o que já foi escrito.
+  const best = (typed) => {
+    let found = null;
+    for (let n = 0; n <= want.length; n++) {
+      const result = compare(want.slice(0, n).join(' '), typed);
+      const marks = [...result.typed];
+      let ahead = 0;
+      while (marks.at(-1)?.status === 'missing') { marks.pop(); ahead++; }
+      const errors = marks.filter(({ status }) => status !== 'ok').length;
+      if (!found || errors < found.errors || (errors === found.errors && ahead <= found.ahead)) found = { n, marks, errors, ahead, expected: result.expected };
+    }
+    return found;
+  };
+  const now = best(typedText);
+  if (!now.errors) {
+    const gap = now.expected.indexOf(false);
+    return { state: 'going', next: gap < 0 ? now.n : gap };
+  }
+  const last = got.at(-1);
+  const before = best(got.slice(0, -1).join(' '));
+  const open = !/[\s.,!?;:]$/.test(typedText);
+  if (open && !before.errors) {
+    const letters = (word) => word.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+    const half = letters(want[before.n] ?? '').startsWith(letters(last));
+    if (!settled) return { state: 'going', next: before.n };
+    if (half) return { state: 'partial', word: last, next: before.n };
+  }
+  const at = now.marks.findIndex(({ status }) => status !== 'ok');
+  const gap = now.expected.indexOf(false);
+  return { state: 'wrong', kind: now.marks[at].status, word: now.marks[at].text, after: now.marks[at - 1]?.text ?? '', next: gap < 0 ? Math.min(now.n, want.length - 1) : gap };
+};
+
 const ENDS = /[.!?;:…]["')\]]*$/;
 const LINKS = new Set(['and', 'but', 'so', 'or', 'because', 'that', 'which', 'if', 'when', 'while', 'before', 'after', 'to', 'for', 'with', 'at', 'in', 'on', 'from', 'about']);
 

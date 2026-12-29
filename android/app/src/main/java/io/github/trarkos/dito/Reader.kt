@@ -18,26 +18,48 @@ import android.view.accessibility.AccessibilityWindowInfo
 
 /**
  * Lê o texto da tela uma vez, só quando a pessoa toca em "Ler a tela".
- * Não acompanha o que acontece no celular, não toca em nada e não guarda o que leu.
+ * Só acompanha a digitação em "Escrever no chat", em um único app e com o balão na tela (veja Follow).
+ * Não toca em nada e não guarda o que leu.
  */
 class Reader : AccessibilityService() {
     private val clock = Handler(Looper.getMainLooper())
+    private var following: Follow? = null
 
     override fun onServiceConnected() {
         running = this
+        listenTo(null)
         Shortcut.refresh(this)
         if (asked) read()
+        if (wanted) follow()
     }
 
     override fun onUnbind(intent: Intent?): Boolean {
         running = null
+        following?.stop()
         clock.removeCallbacksAndMessages(null)
         Shortcut.refresh(this)
         return false
     }
 
-    // Os avisos do sistema são ignorados de propósito.
-    override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
+    /** O Android só manda avisos enquanto o balão está na tela, e só do app escolhido. */
+    fun listenTo(app: String?) {
+        serviceInfo = serviceInfo?.apply {
+            eventTypes = if (app == null) 0 else AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED or AccessibilityEvent.TYPE_VIEW_FOCUSED
+            packageNames = app?.let { arrayOf(it) }
+        } ?: return
+    }
+
+    fun follow() {
+        wanted = false
+        following?.stop()
+        following = Follow(this) { following = null; listenTo(null) }.also { it.start() }
+    }
+
+    /** O app que está na frente, sem contar teclado, barras do sistema e o próprio balão. */
+    fun inFront(): String? = windows.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
+        .maxByOrNull { it.layer }?.root?.packageName?.toString()
+
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) { event?.let { following?.changed(it) } }
     override fun onInterrupt() = Unit
 
     fun read() {
@@ -78,6 +100,7 @@ class Reader : AccessibilityService() {
         @Volatile var running: Reader? = null
             private set
         @Volatile var asked = false
+        @Volatile var wanted = false
 
         /** Se a pessoa ligou a leitura nas configurações do Android. */
         fun allowed(context: Context): Boolean {

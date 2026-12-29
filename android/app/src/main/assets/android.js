@@ -73,7 +73,7 @@
   const settings = make(`<dialog aria-labelledby="settings-title">
     <h2 id="settings-title">Ajustes</h2>
     <div class="option"><h3>Atalho nas notificações</h3><p class="note">Copie um texto, puxe a cortina e toque no Papadito. A aula já começa.</p><button id="set-shortcut"></button></div>
-    <div class="option"><h3>Ler a tela, sem copiar</h3><p class="note">O Papadito lê o texto que está na tela só quando você toca no atalho. Usa a permissão de Acessibilidade do Android. Alguns apps de banco podem não abrir com ela ligada; nesse caso, desligue aqui.</p>
+    <div class="option"><h3>Ler a tela e escrever no chat</h3><p class="note">O Papadito lê o texto da tela só quando você toca no atalho. Em "Escrever no chat", confere o que você digita enquanto o balão estiver aparecendo. Usa a permissão de Acessibilidade do Android. Alguns apps de banco podem não abrir com ela ligada; nesse caso, desligue aqui.</p>
       <ol class="note" id="reader-steps"><li>Toque em "Ligar" e procure "Papadito: ler a tela".</li><li>Se o Android disser que é uma configuração restrita, volte, toque em "Liberar", abra os três pontinhos e permita as configurações restritas.</li></ol>
       <div class="row"><button id="set-reader"></button><button id="free-reader">Liberar</button></div></div>
     <div class="option" id="tile-option"><h3>Botão nas configurações rápidas</h3><p class="note">Fica ao lado do Wi-Fi e da lanterna.</p><button id="add-tile">Colocar botão</button></div>
@@ -82,6 +82,21 @@
     <button class="main" id="close-settings">Pronto</button>
   </dialog>`);
   document.body.append(settings);
+
+  // Antes do primeiro uso, diz com clareza o que o balão lê.
+  const consent = make(`<dialog aria-labelledby="consent-title">
+    <h2 id="consent-title">Escrever no chat</h2>
+    <p>Abro o app em que você estava e mostro um balão. Enquanto ele estiver na tela, leio o que você digita <b>só naquele app</b>, para dizer o que corrigir.</p>
+    <p class="note" style="margin-block:10px">Não leio senhas, não guardo o texto e não envio nada. Quem escreve e envia é você. O balão some quando você sai do app ou toca em "Parar".</p>
+    <div class="row"><button class="main" id="allow-chat">Entendi, começar</button><button id="deny-chat">Agora não</button></div>
+  </dialog>`);
+  document.body.append(consent);
+  $('deny-chat').addEventListener('click', () => consent.close());
+  $('allow-chat').addEventListener('click', () => {
+    localStorage.setItem('chat', '1');
+    consent.close();
+    native.follow();
+  });
 
   const PLACES = { US: 'americana', GB: 'britânica', AU: 'australiana', IN: 'indiana' };
   let known = '';
@@ -132,6 +147,11 @@
 
   window.dito = {
     sheet: (on) => native.sheet(on),
+    follow: () => {
+      if (!JSON.parse(native.settings()).reader) return settings.showModal();
+      if (localStorage.getItem('chat')) native.follow();
+      else consent.showModal();
+    },
     leave: () => { window.dito.reset(); native.leave(); },
     device: 'celular',
     memory: native.memory(),

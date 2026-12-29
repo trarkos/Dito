@@ -89,6 +89,7 @@
     <div class="goal" id="goal"><h3 id="goal-title"></h3><p></p></div>
     <div class="foot row">
       <button class="main" id="start">Começar o ditado</button>
+      <button class="in-chat" hidden>Escrever no chat</button>
       <button class="main" id="reply">Responder</button>
       <button id="train">Treinar</button>
       <button id="copy-pt">Copiar tradução</button>
@@ -119,7 +120,7 @@
       <input type="text" id="typed" aria-describedby="says more" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="en">
       <div class="row"><button class="main">Conferir</button><button type="button" id="hint">Dica</button><button type="button" id="reveal">Mostrar</button></div>
     </form>
-    <button class="back quiet">Sair do ditado</button>
+    <div class="row"><button class="in-chat" hidden>Escrever no chat</button><button class="back quiet">Sair do ditado</button></div>
   </section>
 
   <section id="fix" hidden>
@@ -136,7 +137,7 @@
   <p id="copied" role="status"></p>
 </main>
 <script type="module">
-import { BASES, buildPrompt, compare, explained, grammarFor, languageOf, marksFor, memoryWarning, parseAnswer, practiceOf, readable, readyAnswer, readyMade, wordsOf } from './core.js';
+import { BASES, buildPrompt, compare, explained, follow, grammarFor, languageOf, marksFor, memoryWarning, parseAnswer, practiceOf, readable, readyAnswer, readyMade, wordsOf } from './core.js';
 import { PHRASES } from './phrases.js';
 
 const $ = (id) => document.getElementById(id);
@@ -250,7 +251,7 @@ const speech = () => {
   if (step === 'learn') {
     if (work === 'explain' && !lesson.chunks[0]?.pt) return waiting;
     if (work === 'reply') return waiting;
-    return lesson.replyParts.length ? ['Bora escrever!', 'Eu dito em inglês, um pedaço por vez.'] : ['Vamos por partes', 'Toque na palavra para saber mais.'];
+    return lesson.replyParts.length ? ['Bora escrever!', app?.follow ? 'Treine aqui ou escreva no chat.' : 'Eu dito em inglês, um pedaço por vez.'] : ['Vamos por partes', 'Toque na palavra para saber mais.'];
   }
   const where = `Pedaço ${state.part + 1} de ${lesson.replyParts.length}. ${lesson.replyPt}`;
   if (shown) return ['Agora escreva você', where];
@@ -403,6 +404,7 @@ const drawLesson = () => {
   $('chunks').setAttribute('aria-busy', String(Boolean(busy)));
   const ready = lesson.replyParts.length > 0;
   $('start').hidden = busy || !ready;
+  $('learn').querySelector('.in-chat').hidden = busy || !ready || !app?.follow;
   $('reply').hidden = $('train').hidden = busy || ready;
   $('copy-pt').hidden = busy || !lesson.chunks.length || ready;
   $('cancel').hidden = !busy;
@@ -450,6 +452,7 @@ const draw = () => {
   if (step === 'respond') drawRespond();
   if (step === 'fix') drawFix();
   if (step === 'dictate') {
+    $('dictate').querySelector('.in-chat').hidden = !app?.follow;
     drawSlots();
     drawResult();
   }
@@ -819,6 +822,46 @@ if (app) {
   app.pick = (lines) => {
     request?.abort();
     go({ ...fresh(), outside: true, sheet: true, step: 'pick', lines: readable(lines) });
+  };
+  // A pessoa escreve direto no chat; o balão do celular pergunta aqui o que dizer.
+  let chat = null;
+  for (const button of all('.in-chat')) {
+    button.addEventListener('click', () => {
+      const { replyParts, replyPt } = state.lesson;
+      hush();
+      chat = { text: replyParts.join(' '), parts: replyParts, pt: replyPt, next: 0 };
+      app.follow();
+    });
+  }
+  app.typed = (typed, settled) => {
+    if (!chat) return null;
+    const { state: now, next, kind, word, after } = follow(chat.text, typed, settled);
+    chat.next = next;
+    const total = wordsOf(chat.text).length;
+    const seen = {
+      empty: ['Escreva no chat, em inglês', `“${chat.pt}”`],
+      going: ['Está indo bem', `${next} de ${total} palavras certas.`],
+      partial: ['Continue', `Termine a palavra "${word}".`],
+      wrong: {
+        wrong: ['Quase!', `Olhe de novo a palavra "${word}".`],
+        extra: ['Quase!', `A palavra "${word}" está sobrando.`],
+        missing: ['Quase!', after ? `Falta uma palavra depois de "${after}".` : 'Falta uma palavra no começo.'],
+      }[kind],
+      done: ['Está certo!', 'Pode enviar.'],
+    }[now];
+    if (now === 'done' && state.step !== 'done') go({ step: 'done' });
+    return { state: now, title: seen[0], text: seen[1] };
+  };
+  /** Fala o pedaço em que a pessoa está. */
+  app.hear = () => {
+    if (!chat) return;
+    let left = chat.next;
+    say(chat.parts.find((text) => (left -= wordsOf(text).length) < 0) ?? chat.text);
+  };
+  app.clue = () => {
+    if (!chat) return null;
+    const letters = wordsOf(chat.text)[chat.next]?.replace(/[^\p{L}\p{N}']/gu, '');
+    return letters ? { state: 'clue', title: 'Dica', text: `A próxima palavra certa começa com "${letters[0]}" e tem ${letters.length} ${letters.length === 1 ? 'letra' : 'letras'}.` } : { state: 'done', title: 'Está certo!', text: 'Pode enviar.' };
   };
   app.tour = () => { request?.abort(); go({ ...fresh(), step: 'intro' }); };
   app.announce = announce;

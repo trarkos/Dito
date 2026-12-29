@@ -34,6 +34,7 @@ import android.widget.LinearLayout
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.lang.ref.WeakReference
 import java.security.MessageDigest
 import java.util.Locale
 import java.util.concurrent.Executors
@@ -62,6 +63,7 @@ class MainActivity : Activity() {
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         model = Model(this)
+        shown = WeakReference(this)
         page = WebView(this)
         page.settings.javaScriptEnabled = true
         page.settings.domStorageEnabled = true // só para lembrar que a apresentação já foi vista
@@ -177,6 +179,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        if (shown?.get() === this) shown = null
         engine?.cancel()
         teacher.execute { release() }
         teacher.shutdown()
@@ -286,6 +289,12 @@ class MainActivity : Activity() {
             Reader.running?.read() ?: run { Reader.asked = true }
         }
 
+        /** Volta para o app de antes, com o balão que confere o que a pessoa digita ali. */
+        @JavascriptInterface fun follow() = runOnUiThread {
+            moveTaskToBack(true)
+            Reader.running?.follow() ?: run { Reader.wanted = true }
+        }
+
         @JavascriptInterface fun leave() = runOnUiThread { moveTaskToBack(true) }
 
         @JavascriptInterface fun sheet(on: Boolean) = runOnUiThread { this@MainActivity.sheet = on; paintBars() }
@@ -354,6 +363,15 @@ class MainActivity : Activity() {
     }
 
     companion object {
+        private var shown: WeakReference<MainActivity>? = null
+
+        /** Pergunta algo à página, mesmo com o app atrás de outro. false: o app não está aberto. */
+        fun ask(order: String, answer: (JSONObject?) -> Unit): Boolean {
+            val page = shown?.get()?.takeIf { !it.isDestroyed }?.page ?: return false
+            page.evaluateJavascript(order) { value -> answer(runCatching { JSONObject(value) }.getOrNull()) }
+            return true
+        }
+
         const val PASTE = "io.github.trarkos.dito.COPIADO"
         const val SCREEN = "io.github.trarkos.dito.TELA"
         private const val SHADE = 0x800A1030.toInt()

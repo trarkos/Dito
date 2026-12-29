@@ -76,6 +76,7 @@ Não precisa de senha de administrador. Em um computador da empresa, peça autor
 - 📖 **Explica em pedaços**, com o português ao lado. Toque em uma palavra para ouvir e saber o que ela quer dizer ali.
 - 💬 **Ajuda a responder.** Escolha "Sim", "Não posso", "Talvez" ou diga do seu jeito, em tom normal, com amigo ou formal.
 - 🎧 **Dita em voz alta e corrige palavra por palavra.** Não pode usar som? Treine pela primeira letra e pelo tamanho de cada palavra.
+- 📝 **Acompanha você no chat (Android).** Toque em **Escrever no chat** e digite direto na conversa: um balão mostra a palavra a corrigir. Quem envia é você.
 - ✏️ **Corrige o seu inglês**, mostrando onde está o erro antes de mostrar a frase certa.
 - ⚡ **Traz frases prontas** para situações comuns, com busca.
 - ♿ **Pensado para mais gente:** lê a tela em português no botão **PT**, acompanha a letra grande do aparelho, tem nomes para leitores de tela e, no Windows, funciona só com o teclado. Ainda falta testar com quem usa leitor de tela no dia a dia: [conte o que falhar](../../issues/new/choose).
@@ -91,7 +92,7 @@ Não precisa de senha de administrador. Em um computador da empresa, peça autor
 ## Seus textos são só seus
 
 - As mensagens não saem do aparelho e não ficam guardadas.
-- O Papadito só lê a tela quando você pede. Não digita, não envia e não toca em nada nos outros apps.
+- O Papadito só lê a tela quando você pede e só confere o que você digita enquanto o balão estiver aparecendo. Não digita, não envia e não toca em nada nos outros apps.
 - Não usa o microfone.
 
 Os detalhes estão em [Privacidade](PRIVACIDADE.md) e [Segurança](SECURITY.md).
@@ -99,7 +100,7 @@ Os detalhes estão em [Privacidade](PRIVACIDADE.md) e [Segurança](SECURITY.md).
 <details>
 <summary><b>Como funciona a leitura da tela no Android</b></summary>
 
-É opcional e vem desligada. Usa a permissão de Acessibilidade, que é ampla; por isso, vale saber o que o Papadito faz com ela: lê uma vez o texto visível, só quando você toca no atalho, pula campos de senha, não toca em nada e não guarda o que leu. O código está em [Reader.kt](android/app/src/main/java/io/github/trarkos/dito/Reader.kt).
+É opcional e vem desligada. Usa a permissão de Acessibilidade, que é ampla; por isso, vale saber o que o Papadito faz com ela: lê uma vez o texto visível, só quando você toca no atalho; em **Escrever no chat**, confere o campo em que você digita, em um único app e só com o balão na tela; pula campos de senha, não toca em nada e não guarda o que leu. O código está em [Reader.kt](android/app/src/main/java/io/github/trarkos/dito/Reader.kt).
 
 Alguns apps de banco podem não abrir com um serviço de acessibilidade ligado. Dá para desligar nos ajustes do Papadito.
 </details>

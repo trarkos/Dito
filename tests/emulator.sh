@@ -96,12 +96,41 @@ sleep 3
 shot 6-notificacao
 wait_for 'Toque para ler esta tela' 20
 
-echo '== Letra do aparelho no dobro'
+echo '== Escrever no chat: digita em outro app e o balão confere'
 adb shell cmd statusbar collapse
+adb shell am force-stop "$app"
+adb shell am start -W -a android.settings.APP_SEARCH_SETTINGS
+adb shell am start -W -n "$app/$code.MainActivity"
+wait_for 'text="Frases"' 30
+tap 'text="Frases"'
+wait_for 'Desculpa a demora para responder' 10
+tap 'text="Desculpa a demora para responder."'
+wait_for 'Escrever no chat' 10
+tap 'text="Escrever no chat"'
+wait_for 'Entendi, começar' 10
+box=$(screen | tr '>' '\n' | grep -F 'Entendi, começar' | grep -oE 'bounds="[^"]+"' | tail -1 | grep -oE '[0-9]+' | tr '\n' ' ')
+read -r x1 y1 x2 y2 <<< "$box" || true
+shot 6a-chat-explicacao
+sleep 8 # daqui em diante sem uiautomator, que suspende a leitura
+adb shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2))
+sleep 4
+shot 6b-balao
+adb shell input text 'Sorry%sfor%sthe%slete'
+sleep 4
+shot 6c-balao-erro
+for _ in 1 2 3 4; do adb shell input keyevent 67; done
+adb shell input text 'late%sreply'
+sleep 3
+shot 6d-balao-certo
+# A página só chega ao fim da aula se o balão conferiu o que foi digitado no outro app.
+adb shell am start -W -n "$app/$code.MainActivity"
+wait_for 'Copiar resposta' 15
+
+echo '== Letra do aparelho no dobro'
 adb shell settings put system font_scale 2.0
 adb shell am force-stop "$app"
 adb shell am start -W -n "$app/$code.MainActivity"
 wait_for 'Usar o que copiei' 30
 shot 7-letra-grande
 adb shell settings put system font_scale 1.0
-echo 'App: fez aulas com texto de outro app e com a leitura da tela, e abriu com a letra grande.'
+echo 'App: fez aulas com texto de outro app e com a leitura da tela, conferiu o que foi digitado em outro app e abriu com a letra grande.'

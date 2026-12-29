@@ -79,6 +79,7 @@ const phone = () => {
     hush() {},
     sheet: (on) => { window.over = on; },
     leave() {},
+    follow: () => { window.followed = (window.followed ?? 0) + 1; },
     copy: (text) => { window.copied = text; },
     take: () => { const now = arrived; arrived = ''; return now; },
   };
@@ -438,6 +439,24 @@ try {
   await run('window.spoken = []');
   await click('#start');
   await until('window.spoken.length === 1');
+  // Escrever no chat: pede a permissão, explica uma vez e confere o que é digitado fora.
+  await click('#dictate .in-chat');
+  assert.ok(await run('document.getElementById("settings-title").closest("dialog").open'), 'sem permissão, precisa abrir os ajustes');
+  await click('#close-settings');
+  await run('(() => { const old = DitoAndroid.settings; DitoAndroid.settings = () => JSON.stringify({ ...JSON.parse(old()), reader: true }); })()');
+  await click('#dictate .in-chat');
+  assert.ok(await run('document.getElementById("consent-title").closest("dialog").open && !window.followed'), 'precisa explicar antes de acompanhar');
+  await look('17a-app-chat');
+  await click('#allow-chat');
+  assert.equal(await run('window.followed'), 1);
+  const typing = (value, settled) => run(`JSON.stringify(window.dito.typed(${JSON.stringify(value)}, ${settled}))`).then(JSON.parse);
+  assert.match((await typing('', true)).text, /Quero sim/);
+  assert.equal((await typing('Yes, I wuld', true)).text, 'Olhe de novo a palavra "wuld".');
+  assert.match(await run('window.dito.clue().text'), /começa com "w" e tem 5 letras/);
+  await run('window.spoken = []; window.dito.hear()');
+  await until('window.spoken.length === 1');
+  assert.equal(await run('window.spoken[0][0]'), 'Yes, I would love to.');
+  assert.ok(!JSON.stringify([await typing('yes', true), await typing('yes i love', true)]).includes('would'), 'o balão entregou a palavra');
   await write('yes I wood love to');
   await fits('17-app-ditado');
   await size(407, 330);

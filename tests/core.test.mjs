@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { PHRASES } from '../web/phrases.js';
 import { KNOWN, TIPS, changesOf, daysIn, lost, lostInEnglish, mustAsk, readyReply, ruleFor, tipFor } from '../web/tips.js';
-import { BASES, buildPrompt, compare, explained, grammarFor, languageOf, looksEnglish, marksFor, parseAnswer, piecesOf, practiceOf, readable, readyMade, split, wordsOf, memoryWarning } from '../web/core.js';
+import { BASES, buildPrompt, compare, explained, follow, grammarFor, languageOf, looksEnglish, marksFor, parseAnswer, piecesOf, practiceOf, readable, readyMade, split, wordsOf, memoryWarning } from '../web/core.js';
 
 const show = (expected, typed) => compare(expected, typed).typed.map((w) => `${w.status}:${w.text}`).join(' ');
 
@@ -238,6 +238,29 @@ test('o pedido leva ajuda revisada: expressões e dias da semana', () => {
   assert.equal(daysIn('Trabalho aos domingos e na terça'), 'terça = Tuesday, domingo = Sunday');
   const rules = grammarFor({ kind: 'fix', text: 'oi' });
   assert.ok(!rules.includes('"("') && grammarFor({ kind: 'fix', text: 'oi (sim)' }).includes('"("'));
+});
+
+test('confere a frase enquanto ela é escrita em outro app', () => {
+  const at = (typed, settled) => { const { state, kind = '', word = '', next } = follow('Yes, I would love to come.', typed, settled); return [state, kind, word, next].join(' ').replace(/ +/g, ' '); };
+  assert.equal(at('', true), 'empty 0');
+  assert.equal(at('Yes', false), 'going 1');
+  assert.equal(at('yes i ', false), 'going 2');
+  assert.equal(at('yes i wo', false), 'going 2'); // ainda escrevendo
+  assert.equal(at('yes i wo', true), 'partial wo 2'); // parou no meio da palavra
+  assert.equal(at('yes i wuld', false), 'going 2');
+  assert.equal(at('yes i wuld', true), 'wrong wrong wuld 2');
+  assert.equal(at('yes i wuld ', false), 'wrong wrong wuld 2');
+  assert.equal(at('yes i wuld love', false), 'wrong wrong wuld 2');
+  assert.equal(at('yes would love', true), 'wrong missing 1');
+  assert.equal(at('yes i really would', true), 'wrong extra really 3');
+  assert.equal(at("Yes, I'd love to come", false), 'done 6');
+  assert.equal(at('Yes, I would love to come! :)', true), 'done 6');
+  assert.match(at('yes i would love to come today', true), /^wrong extra today/);
+  // Contração escrita pela metade não vira erro.
+  assert.equal(follow("I'm on my way.", 'I', true).state, 'going');
+  assert.equal(follow("I'm on my way.", 'I am on', true).state, 'going');
+  // Nada do que ele devolve mostra a palavra certa.
+  assert.ok(!JSON.stringify(follow('Yes, I would love to come.', 'yes i wuld', true)).includes('would'));
 });
 
 test('avisa quando a memória é pouca, e só então', () => {
