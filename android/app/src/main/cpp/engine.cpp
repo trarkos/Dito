@@ -21,11 +21,12 @@ struct SamplerFree {
 using Sampler = std::unique_ptr<llama_sampler, SamplerFree>;
 }  // namespace
 
-Engine * Engine::load(const std::string & path, int threads) {
+Engine * Engine::load(const std::string & path, int threads, bool compact) {
     std::unique_ptr<Engine> engine(new Engine());
 
     llama_model_params mp = llama_model_default_params();
     mp.n_gpu_layers = 0;
+    mp.use_extra_bufts = !compact;
     engine->model = llama_model_load_from_file(path.c_str(), mp);
     if (!engine->model) return nullptr;
     engine->vocab = llama_model_get_vocab(engine->model);

@@ -25,7 +25,7 @@ class Engine private constructor(private var handle: Long) {
     private external fun cancel(handle: Long)
     private external fun reset(handle: Long)
     private external fun free(handle: Long)
-    private external fun load(path: ByteArray, libs: ByteArray, threads: Int): Long
+    private external fun load(path: ByteArray, libs: ByteArray, threads: Int, compact: Boolean): Long
 
     companion object {
         const val OK = 0
@@ -35,10 +35,11 @@ class Engine private constructor(private var handle: Long) {
 
         init { System.loadLibrary("dito") }
 
-        fun open(path: String, libs: String): Engine? {
+        /** compact: para pouca memória livre. Mais lento, mas não aperta os outros apps. */
+        fun open(path: String, libs: String, compact: Boolean): Engine? {
             val threads = (Runtime.getRuntime().availableProcessors() / 2).coerceIn(2, 6)
             val engine = Engine(0)
-            engine.handle = engine.load(path.toByteArray(), libs.toByteArray(), threads)
+            engine.handle = engine.load(path.toByteArray(), libs.toByteArray(), threads, compact)
             return engine.takeIf { it.handle != 0L }
         }
     }

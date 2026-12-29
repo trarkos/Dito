@@ -18,10 +18,14 @@ import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.Process
 import android.provider.Settings
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.Voice
+import android.util.Log
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController
@@ -48,7 +52,11 @@ class MainActivity : Activity() {
     private lateinit var above: View
     private lateinit var below: View
     private var sheet = false
-    private val teacher = Executors.newSingleThreadExecutor()
+    /** O professor cede a vez aos outros apps: o celular precisa continuar respondendo. */
+    private val teacher = Executors.newSingleThreadExecutor { work -> Thread { Process.setThreadPriority(5); work.run() } }
+    private val clock = Handler(Looper.getMainLooper())
+    @Volatile private var visible = false
+    @Volatile private var bases = emptyList<String>()
     @Volatile private var engine: Engine? = null
     @Volatile private var current = ""
     private val cancelled = mutableSetOf<String>()
@@ -168,21 +176,43 @@ class MainActivity : Activity() {
         page.evaluateJavascript("window.dito?.back?.() === true") { handled -> if (handled != "true") moveTaskToBack(true) }
     }
 
+    override fun onStart() {
+        super.onStart()
+        visible = true
+        clock.removeCallbacks(rest)
+        // Na volta, refaz o que a saída desfez ou interrompeu.
+        if (bases.isNotEmpty() && (engine == null || bases.any { !savedFor(it).exists() })) prepare(bases)
+    }
+
     override fun onStop() {
         super.onStop()
+        visible = false
         voice?.stop()
+        // Fora da tela, só termina a aula que a pessoa pediu.
+        if (lessons.get() == 0) engine?.cancel()
+        clock.postDelayed(rest, if (memory().availMem < 1000 * MB) 0 else REST_AFTER)
+    }
+
+    /** Devolve a memória do professor pouco depois de a pessoa sair, antes que o Android congele o app. */
+    private val rest = object : Runnable {
+        override fun run() {
+            if (visible || isDestroyed) return
+            if (lessons.get() > 0) clock.postDelayed(this, REST_AFTER) else teacher.execute { if (!visible) release() }
+        }
     }
 
     @Suppress("DEPRECATION")
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
-        // Abrir o professor demora. Ele só sai da memória quando ela está mesmo acabando.
-        if (level >= ComponentCallbacks2.TRIM_MEMORY_MODERATE) teacher.execute { release() }
+        // Desde o Android 14, este é o último aviso antes de o sistema encerrar o app.
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND && !isDestroyed) teacher.execute { if (!visible && lessons.get() == 0) release() }
     }
 
     override fun onDestroy() {
         if (shown?.get() === this) shown = null
         update.close()
+        visible = false
+        clock.removeCallbacksAndMessages(null)
         engine?.cancel()
         teacher.execute { release() }
         teacher.shutdown()
@@ -200,7 +230,16 @@ class MainActivity : Activity() {
         if (!isDestroyed) page.evaluateJavascript("window.dito.reply(${JSONObject.quote(id)}, $ok, ${JSONObject.quote(value)})", null)
     }
 
-    private fun openEngine() = engine ?: Engine.open(model.file.path, applicationInfo.nativeLibraryDir).also { engine = it }
+    private fun memory() = ActivityManager.MemoryInfo().also { getSystemService(ActivityManager::class.java).getMemoryInfo(it) }
+
+    /** Memória que sobraria com o professor aberto. */
+    private fun spare() = memory().availMem - model.file.length()
+
+    private fun openEngine() = engine ?: run {
+        val compact = spare() < 1000 * MB || Log.isLoggable("PapaditoCompacto", Log.DEBUG)
+        if (Log.isLoggable("Papadito", Log.DEBUG)) Log.d("Papadito", "professor aberto, compacto: $compact")
+        Engine.open(model.file.path, applicationInfo.nativeLibraryDir, compact).also { engine = it }
+    }
 
     /** Onde fica guardada a parte fixa de um pedido, já lida. O nome muda se o pedido ou o modelo mudarem. */
     private fun savedFor(base: String): File {
@@ -210,13 +249,15 @@ class MainActivity : Activity() {
 
     /** Abre o professor e deixa os pedidos prontos antes de a pessoa precisar deles. */
     private fun prepare(bases: List<String>) {
+        this.bases = bases
         teacher.execute {
             val keep = bases.map { savedFor(it).name }
             File(cacheDir, "prontos").listFiles()?.filter { it.name !in keep }?.forEach { it.delete() }
-            if (model.ready()) openEngine()
+            // Sem folga de memória, o professor só abre quando a pessoa pede uma aula.
+            if (visible && model.ready() && spare() > 1500 * MB) openEngine()
         }
         for (base in bases) teacher.execute {
-            if (lessons.get() == 0 && !isDestroyed) engine?.run { reset(); prepare(base, savedFor(base).path) }
+            engine?.run { reset(); if (visible && lessons.get() == 0) prepare(base, savedFor(base).path) }
         }
     }
 
@@ -250,8 +291,7 @@ class MainActivity : Activity() {
         @JavascriptInterface fun modelStatus() = model.status()
 
         /** Memória do celular, em GB. */
-        @JavascriptInterface fun memory(): Double = ActivityManager.MemoryInfo()
-            .also { getSystemService(ActivityManager::class.java).getMemoryInfo(it) }.totalMem / (1024.0 * 1024 * 1024)
+        @JavascriptInterface fun memory(): Double = this@MainActivity.memory().totalMem / (1024.0 * 1024 * 1024)
 
         @JavascriptInterface fun updateStatus(): String = update.status()
         @JavascriptInterface fun checkUpdate() = update.check()
@@ -382,6 +422,8 @@ class MainActivity : Activity() {
 
         const val PASTE = "io.github.trarkos.dito.COPIADO"
         const val SCREEN = "io.github.trarkos.dito.TELA"
+        private const val MB = 1024L * 1024
+        private const val REST_AFTER = 8_000L
         private const val SHADE = 0x800A1030.toInt()
         private const val HOME = "https://dito.local"
         private const val GOOGLE_VOICE = "com.google.android.tts"

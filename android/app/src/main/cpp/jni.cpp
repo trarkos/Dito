@@ -21,7 +21,7 @@ Engine * engine(jlong handle) { return reinterpret_cast<Engine *>(handle); }
 extern "C" {
 
 JNIEXPORT jlong JNICALL
-Java_io_github_trarkos_dito_Engine_load(JNIEnv * env, jobject, jbyteArray path, jbyteArray libs, jint threads) {
+Java_io_github_trarkos_dito_Engine_load(JNIEnv * env, jobject, jbyteArray path, jbyteArray libs, jint threads, jboolean compact) {
     static const bool ready = [&] {
         // O registro do modelo poderia conter trechos do texto: nada é gravado.
         llama_log_set([](ggml_log_level, const char *, void *) {}, nullptr);
@@ -30,7 +30,7 @@ Java_io_github_trarkos_dito_Engine_load(JNIEnv * env, jobject, jbyteArray path, 
         return true;
     }();
     (void) ready;
-    return reinterpret_cast<jlong>(Engine::load(text(env, path), threads));
+    return reinterpret_cast<jlong>(Engine::load(text(env, path), threads, compact));
 }
 
 // Preenche stats com [resultado, tokens do pedido, ms do pedido, tokens escritos, ms da escrita].

@@ -21,7 +21,8 @@ enum class Outcome { ok = 0, cancelled = 1, too_long = 2, failed = 3 };
 class Engine {
 public:
     // Devolve nullptr se o modelo não puder ser aberto.
-    static Engine * load(const std::string & path, int threads);
+    // compact: não copia o modelo para a memória. É mais lento, mas o sistema pode retomar o espaço.
+    static Engine * load(const std::string & path, int threads, bool compact = false);
     ~Engine();
     Engine(const Engine &) = delete;
     Engine & operator=(const Engine &) = delete;

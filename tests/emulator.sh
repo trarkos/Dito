@@ -114,6 +114,15 @@ sleep 45 # o professor deixa os outros pedidos prontos
 shot 3-resposta
 echo "Resposta: $(speed)"
 
+echo '== Fora da tela, o professor devolve a memória'
+used() { adb shell dumpsys meminfo "$app" | grep -oE 'TOTAL PSS: +[0-9]+' | grep -oE '[0-9]+'; }
+echo "Memória com o professor: $(($(used) / 1024)) MB"
+adb shell input keyevent KEYCODE_HOME
+sleep 20
+left=$(($(used) / 1024))
+echo "Memória depois de sair: $left MB"
+if [ "$left" -gt 700 ]; then echo 'O professor continuou na memória.'; exit 1; fi
+
 echo '== Atalho nas notificações'
 adb shell am force-stop "$app"
 adb shell am start -W -n "$app/$code.MainActivity"
@@ -164,9 +173,11 @@ adb shell am start -W -n "$app/$code.MainActivity"
 wait_for 'Usar o que copiei' 30
 shot 8-simples
 if screen | grep -q 'Ler a tela'; then echo 'A versão simples mostra "Ler a tela".'; exit 1; fi
+adb shell setprop log.tag.PapaditoCompacto DEBUG # força o modo para pouca memória
 adb shell am force-stop "$app"
 adb shell "am start -W -a android.intent.action.PROCESS_TEXT -t text/plain -e android.intent.extra.PROCESS_TEXT 'See you at the station' -n $app/$code.MainActivity"
 wait_for 'Começou em' 240
 shot 9-simples-aula
-echo "Aula na versão simples: $(speed)"
+echo "Aula na versão simples, com pouca memória: $(speed)"
+adb logcat -d | grep 'compacto: true' > /dev/null || { echo 'O modo para pouca memória não foi usado.'; exit 1; }
 echo 'App: fez aulas com texto de outro app e com a leitura da tela, conferiu o que foi digitado em outro app e abriu com a letra grande.'
