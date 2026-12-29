@@ -12,6 +12,7 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import android.service.quicksettings.TileService
+import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
@@ -56,8 +57,15 @@ class Reader : AccessibilityService() {
     }
 
     /** Os apps que estão na tela, do mais à frente ao mais atrás, sem o Papadito, o teclado e as barras do sistema. */
-    fun onScreen(): List<AccessibilityNodeInfo> = windows.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
-        .sortedByDescending { it.layer }.mapNotNull { it.root }.filter { it.packageName != null && it.packageName.toString() != packageName }
+    fun onScreen(): List<AccessibilityNodeInfo> {
+        // O Android pode devolver uma lista guardada de antes da troca de app. Assim, ela vem sempre nova.
+        if (Build.VERSION.SDK_INT >= 33) clearCache() else serviceInfo?.let { serviceInfo = it }
+        val apps = windows.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }.sortedByDescending { it.layer }
+        val roots = apps.mapNotNull { it.root }
+        // Só nos testes, e só quantidades: nunca o nome do app nem o que está escrito.
+        if (Log.isLoggable("Papadito", Log.DEBUG)) Log.d("Papadito", "janelas ${windows.size}, apps ${apps.size}, lidos ${roots.size}")
+        return roots.filter { it.packageName != null && it.packageName.toString() != packageName }
+    }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) { event?.let { following?.changed(it) } }
     override fun onInterrupt() = Unit

@@ -10,7 +10,7 @@ mkdir -p "$out"
 
 finish() {
   adb exec-out screencap -p > "$out/ultima.png" || true
-  adb logcat -d -b main,crash,system | grep -E 'E AndroidRuntime|DEBUG   |chromium|dito' | tail -150 > "$out/logcat.txt" || true
+  adb logcat -d -b main,crash,system | grep -E 'E AndroidRuntime|DEBUG   |chromium|dito' | grep -v StrictMode | tail -400 > "$out/logcat.txt" || true
 }
 trap finish EXIT
 
@@ -45,6 +45,7 @@ tap 'text="Pular"'
 wait_for 'Falta baixar o professor' 20
 shot 1-abrir
 
+adb shell setprop log.tag.Papadito DEBUG
 echo '== Escrever no chat: digita em outro app e o balão confere'
 adb shell am force-stop "$app"
 adb shell settings put secure enabled_accessibility_services "$app/$code.Reader"

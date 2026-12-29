@@ -90,6 +90,7 @@ class Follow(private val reader: Reader, private val ended: () -> Unit) {
 
     private fun read(node: AccessibilityNodeInfo?) {
         if (node == null) return ask("") // nenhum campo em uso ainda
+        node.refresh()
         if (!node.isEditable || node.isPassword) return
         quiet = 0
         val text = if (node.isShowingHintText) "" else node.text?.toString().orEmpty().take(MAX_LETTERS)
