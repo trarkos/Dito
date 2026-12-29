@@ -128,6 +128,7 @@ Exemplo:
 1. The bus is late,
 2. so I will walk home.
 </mensagem>
+Em português:
 1. O ônibus está atrasado,
 2. então vou para casa a pé.
 Dica: 'Late' quer dizer atrasado; 'later' quer dizer mais tarde.
@@ -136,6 +137,7 @@ Exemplo:
 <mensagem>
 1. Could you give me a hand with these boxes?
 </mensagem>
+Em português:
 1. Você pode me dar uma mão com estas caixas?
 Dica: 'Give me a hand' quer dizer me ajudar.${TURN}`,
   reply: `${INTRO}
@@ -229,7 +231,7 @@ export const buildPrompt = (order) => ({ base: BASE[order.kind], turn: TURNS[ord
 
 const ROOTS = {
   // Cada tradução leva o número do pedaço e tem tamanho parecido, para nenhuma sair do lugar.
-  explain: (text) => `${piecesOf(clean(text)).map((piece, i) => `"${i + 1}. " inicio letra{0,${piece.length * 2 + 20}} "\\n" `).join('')}"Dica: " tip`,
+  explain: (text) => `"Em português:\\n" ${piecesOf(clean(text)).map((piece, i) => `"${i + 1}. " inicio letra{0,${piece.length * 2 + 20}} "\\n" `).join('')}"Dica: " tip`,
   reply: () => '"Pergunta: " pt | "Resposta: " pt "\\nInglês: " en',
   answer: () => '"Inglês: " en',
   write: () => '"Inglês: " en "\\nDica: " tip',
@@ -268,12 +270,13 @@ export const languageOf = (text) => {
 export const readable = (lines) => [...new Set(lines.map((line) => line.replace(/\s+/g, ' ').trim()))]
   .filter((line) => lettersOf(line).filter((word) => word.length > 1).length >= 2);
 
-const linesOf = (raw) => raw.replace(/\uFFFD+$/, '').split('\n').map((line) => line.trim()).filter((line) => line && !line.startsWith('```'));
+const linesOf = (raw) => raw.replace(/\uFFFD+$/, '').split('\n').map((line) => line.trim()).filter((line) => line && !line.startsWith('```') && line !== 'Em português:');
 const labelled = (lines, label) => lines.find((line) => line.startsWith(`${label}:`))?.slice(label.length + 1).trim() ?? '';
 
 /** O que já dá para mostrar enquanto a explicação ainda está sendo escrita. */
 export const explained = (raw, text) => {
-  const lines = linesOf(raw);
+  // Enquanto o título ainda está pela metade, não há tradução para mostrar.
+  const lines = 'Em português:'.startsWith(raw.replace(/\uFFFD+$/, '').trim()) ? [] : linesOf(raw);
   const tip = lines.findIndex((line) => line.startsWith('Dica:'));
   const pt = tip < 0 ? lines : lines.slice(0, tip);
   const pieces = piecesOf(clean(text));
@@ -296,7 +299,9 @@ const fromOutside = (question) => question
 export const parseAnswer = (raw, { kind, text, want = '' }) => {
   if (kind === 'explain') {
     const { chunks, tipPt, complete } = explained(raw, text);
-    return complete && chunks.length && tipPt ? { chunks, tipPt } : null;
+    // Às vezes o modelo copia o inglês em vez de traduzir.
+    const copied = languageOf(chunks.map((chunk) => chunk.pt).join(' ')) === 'en';
+    return complete && !copied && chunks.length && tipPt ? { chunks, tipPt } : null;
   }
   const lines = linesOf(raw);
   const questionPt = kind === 'reply' ? fromOutside(labelled(lines, 'Pergunta')) : '';

@@ -66,17 +66,17 @@ const text = 'Hi! How are you?';
 
 test('explicação: inglês original ao lado da tradução', () => {
   const lesson = { chunks: [{ en: 'Hi!', pt: 'Oi!' }, { en: 'How are you?', pt: 'Como vai?' }], tipPt: "'Hi' é informal." };
-  for (const raw of ["1. Oi!\n2. Como vai?\nDica: 'Hi' é informal.", "Oi!\nComo vai?\nDica: 'Hi' é informal."]) {
+  for (const raw of ["Em português:\n1. Oi!\n2. Como vai?\nDica: 'Hi' é informal.", "Oi!\nComo vai?\nDica: 'Hi' é informal."]) {
     assert.deepEqual(parseAnswer(raw, { kind: 'explain', text }), lesson);
   }
-  for (const bad of ['', 'Oi!\nDica: x', 'Oi!\nComo vai?', 'Oi!\nComo vai?\nTudo bem?\nDica: x']) {
+  for (const bad of ['', '1. Hi!\n2. How are you?\nDica: x', 'Oi!\nDica: x', 'Oi!\nComo vai?', 'Oi!\nComo vai?\nTudo bem?\nDica: x']) {
     assert.equal(parseAnswer(bad, { kind: 'explain', text }), null, bad);
   }
 });
 
 test('mostra a tradução enquanto ela é escrita', () => {
   const pt = (raw) => explained(raw, text).chunks.map((c) => c.pt);
-  assert.deepEqual(pt(''), ['', '']);
+  for (const start of ['', 'Em', 'Em portugu\uFFFD', 'Em português:', 'Em português:\n']) assert.deepEqual(pt(start), ['', ''], start);
   assert.deepEqual(pt('1. Oi!\n2. Como v\uFFFD'), ['Oi!', 'Como v']);
   assert.deepEqual(pt('1. Oi!\n2.'), ['Oi!', '']);
   assert.equal(explained('Oi!\nComo vai?\nDica: É', text).tipPt, 'É');
@@ -110,7 +110,7 @@ test('reconhece a língua de um texto da tela', () => {
 
 test('as regras do modelo local pedem uma tradução por pedaço', () => {
   const root = (order) => grammarFor(order).split('\n')[0];
-  assert.equal(root({ kind: 'explain', text }), 'root ::= "1. " inicio letra{0,26} "\\n" "2. " inicio letra{0,44} "\\n" "Dica: " tip');
+  assert.equal(root({ kind: 'explain', text }), 'root ::= "Em português:\\n" "1. " inicio letra{0,26} "\\n" "2. " inicio letra{0,44} "\\n" "Dica: " tip');
   assert.equal(root({ kind: 'answer', text }), 'root ::= "Inglês: " en');
 });
 
