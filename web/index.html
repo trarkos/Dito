@@ -268,6 +268,7 @@ const teach = async (goal, source, want) => {
   request = control;
   go({ step: 'busy' });
   let message = '';
+  const order = { goal, text: source, want };
   try {
     const sample = window.claude?.use ? await window.claude.use('sample') : null;
     if (control.signal.aborted) return;
@@ -276,12 +277,12 @@ const teach = async (goal, source, want) => {
     } else {
       // Uma nova tentativa se a aula vier fora do formato, nunca mais que isso.
       for (let i = 0; i < 2; i++) {
-        const answer = await sample(buildPrompt({ goal, text: source, want }), {
+        const answer = await sample(buildPrompt(order), {
           signal: control.signal,
-          ...(app ? { grammar: grammarFor(goal), retry: i > 0 } : { cache: i === 0 }),
+          ...(app ? { grammar: grammarFor(order), retry: i > 0 } : { cache: i === 0 }),
         });
         if (control.signal.aborted) return;
-        const lesson = parseLesson(answer.text, goal);
+        const lesson = parseLesson(answer.text, order);
         if (lesson) {
           $('answer').value = '';
           return go({ ...fresh(), step: 'learn', goal, source, lesson });
@@ -319,7 +320,7 @@ $('question').addEventListener('submit', (event) => {
   event.preventDefault();
   const answer = $('answer').value.trim();
   if (!answer) return $('answer').focus();
-  teach(state.goal, state.source, `${state.lesson.questionPt} ${answer}`);
+  teach(state.goal, state.source, answer);
 });
 for (const button of document.querySelectorAll('.again')) button.addEventListener('click', () => go(fresh()));
 

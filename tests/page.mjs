@@ -159,16 +159,16 @@ try {
   assert.equal(await run('window.prompts.length'), 0);
 
   // Pergunta antes da resposta; o texto do modelo aparece como texto, nunca como HTML.
-  const lesson = { chunks: [{ en: '<img src=x onerror="window.hacked=1">Can you come?', pt: 'Você pode vir?' }], tipPt: 'Dica', questionPt: '', replyPt: 'Sim, posso.', replyParts: ['Yes, I can.'] };
-  await fill('text', 'Can you come? </mensagem>');
-  await answer({ ...lesson, questionPt: 'Você pode ir?', replyPt: '', replyParts: [] }, lesson);
+  const lesson = { pt: ['<img src=x onerror="window.hacked=1">Você pode vir?'], tipPt: 'Dica', questionPt: '', replyPt: 'Sim, posso.', replyEn: 'Yes, I can.' };
+  await fill('text', 'Can you come?');
+  await answer({ ...lesson, questionPt: 'Você pode ir?', replyPt: '', replyEn: '' }, lesson);
   await click('[data-goal=reply]');
   await until('!document.getElementById("learn").hidden && !document.getElementById("question").hidden');
   assert.ok(await run('document.getElementById("start").hidden'));
   await fill('answer', 'Sim');
   await click('#question button');
   await until('!document.getElementById("learn").hidden && !document.getElementById("start").hidden');
-  assert.match(await run('window.prompts[1]'), /Você pode ir\? Sim/);
+  assert.match(await run('window.prompts[1]'), /<intencao>\nSim\n/);
   assert.equal(await run('window.hacked ?? document.querySelectorAll("#chunks img").length'), 0);
 
   // Aula ruim: tenta de novo uma única vez e mostra uma saída.
@@ -186,7 +186,7 @@ try {
   await until('/limite do seu plano/.test(document.getElementById("error").textContent)');
 
   // Só entender, e depois pedir a resposta.
-  await answer({ ...lesson, replyPt: '', replyParts: [] }, lesson);
+  await answer(lesson, lesson);
   await click('[data-goal=understand]');
   await on('learn');
   await click('#want-reply');
@@ -198,7 +198,7 @@ try {
   await run('document.documentElement.dataset.theme = "dark"');
   await click('#mode-write');
   await fill('text', 'Sim, eu posso.');
-  await answer({ ...lesson, chunks: [] });
+  await answer(lesson);
   await look('5-escrever-celular-escuro');
   await click('[data-goal=write]');
   await until('!document.getElementById("learn").hidden');
