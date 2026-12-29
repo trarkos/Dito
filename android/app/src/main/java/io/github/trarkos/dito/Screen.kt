@@ -261,6 +261,7 @@ private class Bird(private val home: Screen) {
         spot.y = (edge().heightPixels * place.getFloat("altura", 0.38f)).toInt()
         view.setOnTouchListener(Drag())
         runCatching { windows.addView(view, spot) }
+            .onFailure { Toast.makeText(home, "A arara não pôde aparecer. Use o botão Ler da notificação.", Toast.LENGTH_LONG).show() }
     }
 
     fun hide() {
