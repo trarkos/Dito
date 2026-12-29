@@ -100,6 +100,6 @@ jobs:
           sha256sum dito.apk > dito.apk.sha256
           gh release create "$GITHUB_REF_NAME" dito.apk dito.apk.sha256 --repo "$GITHUB_REPOSITORY" --prerelease \
             --title "Dito $GITHUB_REF_NAME (teste)" \
-            --notes "Versão de teste para Android 10 ou mais novo. Baixe **dito.apk** no celular e abra. No primeiro uso, o app baixa o professor (2,6 GB) pelo Wi-Fi."
+            --notes "Versão de teste para Android 10 ou mais novo. Baixe **dito.apk** no celular e abra. No primeiro uso, o app baixa o professor (2,6 GB) pelo Wi-Fi. Quem já tem uma versão anterior instala por cima e não baixa o professor de novo."
         env:
           GH_TOKEN: ${{ github.token }}

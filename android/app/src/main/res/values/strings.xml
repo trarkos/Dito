@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reader">Quando você toca em “Ler a tela”, o Dito lê uma vez o texto que está aparecendo, para explicar o inglês. Ele não lê em nenhum outro momento, não lê senhas, não toca em nada e não envia nada para a internet.</string>
+</resources>

@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Só para baixar o modelo, uma vez. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Só para o atalho fixo, se a pessoa ligar. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <queries>
         <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
     </queries>
@@ -33,5 +35,29 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
+        <activity
+            android:name=".ReadActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay" />
+        <service
+            android:name=".Reader"
+            android:exported="false"
+            android:label="Dito: ler a tela"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter><action android:name="android.accessibilityservice.AccessibilityService" /></intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/reader" />
+        </service>
+        <service
+            android:name=".ReadTile"
+            android:exported="true"
+            android:icon="@drawable/glyph"
+            android:label="Ler com o Dito"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
+        <receiver android:name=".ShortcutOff" android:exported="false" />
     </application>
 </manifest>

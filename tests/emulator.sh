@@ -1,17 +1,20 @@
 #!/usr/bin/env bash
-# Abre o app em um celular virtual, com o modelo de verdade, e faz uma aula.
+# Abre o app em um celular virtual, com o modelo de verdade, e faz aulas com texto
+# escolhido em outro app e com a leitura da tela. Confere também a notificação.
 # Uso: tests/emulator.sh app.apk modelo.gguf pasta-de-saida
 set -euo pipefail
 apk=$1 model=$2 out=$3
 app=io.github.trarkos.dito.teste
+code=io.github.trarkos.dito
 mkdir -p "$out"
 
 finish() {
   adb exec-out screencap -p > "$out/ultima.png" || true
-  adb logcat -d -b main,crash | grep -E 'E AndroidRuntime|DEBUG   |chromium|libc    ' | tail -80 > "$out/logcat.txt" || true
+  adb logcat -d -b main,crash,system | grep -E 'E AndroidRuntime|DEBUG   |chromium|dito' | tail -150 > "$out/logcat.txt" || true
 }
 trap finish EXIT
 
+shot() { adb exec-out screencap -p > "$out/$1.png"; }
 screen() { adb shell uiautomator dump /sdcard/tela.xml > /dev/null 2>&1 && adb shell cat /sdcard/tela.xml || true; }
 wait_for() { # expressão, segundos
   local end=$((SECONDS + $2))
@@ -22,41 +25,67 @@ wait_for() { # expressão, segundos
   echo "Não apareceu: $1"
   return 1
 }
-# Rola a tela até o botão aparecer inteiro e só então toca nele.
+# Toca no último item da tela que contém o pedido.
 tap() {
   local box x1 y1 x2 y2
-  for _ in 1 2 3 4 5 6 7 8; do
-    box=$(screen | tr '>' '\n' | grep -F "\"$1\"" | grep -oE 'bounds="[^"]+"' | head -1 | grep -oE '[0-9]+' | tr '\n' ' ' || true)
-    read -r x1 y1 x2 y2 <<< "$box" || true
-    echo "Botão $1: ${box:-fora da tela}"
-    if [ -n "$box" ] && [ $((y2 - y1)) -ge 100 ]; then
-      adb shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2))
-      return 0
-    fi
-    adb shell input swipe 610 1650 610 1050 600
-    sleep 1
-  done
-  echo "Não consegui tocar em: $1"
-  return 1
+  box=$(screen | tr '>' '\n' | grep -F "$1" | grep -oE 'bounds="[^"]+"' | tail -1 | grep -oE '[0-9]+' | tr '\n' ' ' || true)
+  read -r x1 y1 x2 y2 <<< "$box" || true
+  if [ -z "$box" ] || [ $((y2 - y1)) -lt 20 ]; then echo "Não consegui tocar em: $1 (${box:-fora da tela})"; return 1; fi
+  adb shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2))
 }
+speed() { screen | grep -oE 'Começou em [^"]+' | head -1 || true; }
 
-# Tela do POCO X7 Pro, para os botões aparecerem como no celular de verdade.
 adb shell wm size 1220x2712
 adb shell wm density 480
 adb install -r "$apk"
-adb shell am start -W -n "$app/io.github.trarkos.dito.MainActivity"
+adb shell am start -W -n "$app/$code.MainActivity"
 wait_for 'Falta baixar o professor' 60
-adb exec-out screencap -p > "$out/1-abrir.png"
+shot 1-abrir
 
 adb push "$model" "/sdcard/Android/data/$app/files/professor.gguf" > /dev/null
 adb shell am force-stop "$app"
-adb shell "am start -W -a android.intent.action.PROCESS_TEXT -t text/plain -e android.intent.extra.PROCESS_TEXT 'Hello, how are you?' -n $app/io.github.trarkos.dito.MainActivity"
-wait_for 'Hello, how are you' 60
-adb exec-out screencap -p > "$out/2-texto.png"
-tap 'O que está sendo falado?'
-# Se o toque não pegou, para logo em vez de esperar a aula.
-wait_for 'Deixa eu pensar|Vamos por partes' 30
-adb exec-out screencap -p > "$out/3-pensando.png"
-wait_for 'Vamos por partes' 240
-adb exec-out screencap -p > "$out/4-aula.png"
-echo 'App: abriu, recebeu o texto e fez uma aula com o modelo.'
+
+echo '== Texto escolhido em outro app: a aula começa sozinha'
+adb shell "am start -W -a android.intent.action.PROCESS_TEXT -t text/plain -e android.intent.extra.PROCESS_TEXT 'Hello, how are you?' -n $app/$code.MainActivity"
+wait_for 'Começou em' 240
+shot 2-aula
+echo "Primeira aula: $(speed)"
+tap 'text="Responder"'
+wait_for 'Bora escrever' 120
+shot 3-resposta
+echo "Resposta: $(speed)"
+
+echo '== Atalho nas notificações'
+adb shell input keyevent BACK
+sleep 2
+adb shell am start -W -n "$app/$code.MainActivity"
+wait_for 'text="Ligar"' 30
+tap 'text="Ligar"'
+wait_for 'text="Allow"' 20
+tap 'text="Allow"'
+sleep 2
+adb shell dumpsys notification --noredact | grep 'Copie um texto em inglês e toque aqui' > /dev/null || { echo 'A notificação não apareceu.'; exit 1; }
+
+echo '== Ler a tela pelo botão rápido'
+adb shell settings put secure enabled_accessibility_services "$app/$code.Reader"
+adb shell settings put secure accessibility_enabled 1
+adb shell cmd statusbar add-tile "$app/$code.ReadTile"
+adb shell am start -W -a android.settings.SETTINGS
+sleep 8 # o uiautomator suspende a leitura, e o Android precisa de um tempo para religá-la
+adb shell cmd statusbar click-tile "$app/$code.ReadTile"
+sleep 6
+shot 4-tela-lida
+wait_for 'Qual você quer entender' 20
+# O primeiro texto da lista vira aula.
+line=$(screen | tr '>' '\n' | grep 'class="android.widget.Button"' | grep -oE 'text="[^"]+' | sed 's/text="//' | grep -vE 'Mostrar tudo|Escrever ou colar|Ajustes' | head -1)
+echo "Texto lido da tela: $line"
+tap "text=\"$line\""
+wait_for 'Começou em' 240
+shot 5-aula-da-tela
+echo "Aula da tela: $(speed)"
+
+adb shell cmd statusbar expand-notifications
+sleep 3
+shot 6-notificacao
+wait_for 'Toque para ler esta tela' 20
+echo 'App: fez aulas com texto de outro app e com a leitura da tela.'

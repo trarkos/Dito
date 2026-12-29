@@ -79,11 +79,11 @@ class Model(private val context: Context) {
         }
     }
 
-    private companion object {
-        const val ID = "download"
-        const val BROKEN = "O download não deu certo. Confira o Wi-Fi e tente de novo."
-        const val SIZE = 2583221408L
+    companion object {
+        private const val ID = "download"
+        private const val BROKEN = "O download não deu certo. Confira o Wi-Fi e tente de novo."
+        private const val SIZE = 2583221408L
         const val SHA256 = "298fcb5fe7a77ccc79745ae24751560c5ac56874caff4bb39b1f2055bd72b8bb"
-        const val URL = "https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/e87f176479d0855a907a41277aca2f8ee7a09523/Qwen3.5-4B-Q4_0.gguf"
+        private const val URL = "https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/e87f176479d0855a907a41277aca2f8ee7a09523/Qwen3.5-4B-Q4_0.gguf"
     }
 }

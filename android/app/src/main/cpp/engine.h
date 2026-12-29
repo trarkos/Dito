@@ -2,6 +2,7 @@
 #pragma once
 
 #include <atomic>
+#include <mutex>
 #include <string>
 #include <vector>
 
@@ -9,6 +10,7 @@
 
 struct Stats {
     int prompt_tokens = 0;
+    int reused = 0;  // tokens do pedido que já estavam prontos
     int tokens = 0;
     double prompt_ms = 0;
     double ms = 0;
@@ -24,23 +26,30 @@ public:
     Engine(const Engine &) = delete;
     Engine & operator=(const Engine &) = delete;
 
+    // Deixa a parte fixa de um pedido lida e guardada no arquivo saved. Ela nunca contém texto da pessoa.
+    bool prepare(const std::string & base, const std::string & saved);
+
     // vary: usa um pouco de acaso, para uma segunda tentativa não repetir a primeira.
-    Outcome generate(const std::string & prompt, const std::string & grammar, int max_tokens, bool vary,
+    Outcome generate(const std::string & base, const std::string & saved, const std::string & prompt,
+                     const std::string & grammar, int max_tokens, bool vary,
                      std::string & out, Stats & stats);
     void cancel() { stop = true; }
     void reset() { stop = false; }
-    // Palavras (tokens) já escritas; 0 enquanto ainda lê o pedido.
-    int progress() const { return written; }
+    // O que já foi escrito; pode terminar no meio de uma letra acentuada.
+    std::string partial();
 
 private:
     Engine() = default;
     std::vector<llama_token> tokenize(const std::string & text, bool special) const;
     bool process(const std::vector<llama_token> & tokens, int position);
+    // Põe a parte fixa na memória do modelo e devolve quantos tokens ela tem; 0 se falhar.
+    int recall(const std::string & base, const std::string & saved, bool & reused);
 
     llama_model * model = nullptr;
     llama_context * ctx = nullptr;
     llama_batch_ext * batch = nullptr;
     const llama_vocab * vocab = nullptr;
     std::atomic<bool> stop{false};
-    std::atomic<int> written{0};
+    std::mutex lock;
+    std::string written;
 };

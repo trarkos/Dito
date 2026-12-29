@@ -1,4 +1,4 @@
-// Liga as telas de web/ ao aparelho: professor, voz e cópia sem internet.
+// Liga as telas de web/ ao aparelho: professor, voz, cópia, leitura da tela e ajustes. Nada usa a internet.
 (() => {
   const native = window.DitoAndroid;
   const $ = (id) => document.getElementById(id);
@@ -9,9 +9,13 @@
     waiting.set(id, { resolve, reject });
     start(id);
   });
+  const number = (value) => value.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
 
-  const sample = async (prompt, { signal, grammar, retry }) => {
+  const sample = async ({ base, turn, grammar, retry, signal, onText }) => {
+    const start = performance.now();
+    let first = 0;
     let stop;
+    let watch;
     try {
       const lesson = JSON.parse(await call((id) => {
         stop = () => {
@@ -20,12 +24,22 @@
           waiting.delete(id);
         };
         signal.addEventListener('abort', stop);
-        native.teach(id, prompt, grammar, retry);
+        native.teach(id, base, turn, grammar, retry);
+        // Mostra a aula enquanto o professor escreve.
+        let shown = '';
+        watch = setInterval(() => {
+          const text = native.partial(id);
+          if (!text || text === shown) return;
+          shown = text;
+          first ||= performance.now() - start;
+          onText?.(text);
+        }, 100);
       }));
-      const speed = lesson.speed.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
-      $('speed').textContent = `Aula feita no seu celular em ${Math.round(lesson.seconds)} s (${speed} tokens por segundo).`;
+      const total = performance.now() - start;
+      $('speed').textContent = `Começou em ${number((first || total) / 1000)} s e terminou em ${number(total / 1000)} s, no seu celular (${number(lesson.speed)} tokens por segundo).`;
       return { text: lesson.text };
     } finally {
+      clearInterval(watch);
       signal.removeEventListener('abort', stop);
     }
   };
@@ -35,6 +49,71 @@
   };
   window.claude = { use: async (name) => ({ sample, tts })[name] ?? null };
   Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (text) => native.copy(text) } });
+
+  const make = (html) => {
+    const box = document.createElement('template');
+    box.innerHTML = html;
+    return box.content.firstElementChild;
+  };
+
+  $('privacy').textContent = 'O texto não sai do seu celular. O professor pode errar.';
+  $('example').textContent = 'Treinar com um exemplo';
+  $('learn').querySelector('.foot').before(make('<p id="speed" class="note"></p>'));
+
+  // Ajustes: atalho, leitura da tela e voz.
+  const gear = make('<button id="gear" aria-label="Ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.500"/><circle cx="8" cy="17" r="2.500"/></svg></button>');
+  document.querySelector('.top').append(gear);
+  const card = make('<div class="card" id="shortcut-card" hidden><p>Deixe o Dito nas notificações, a um toque de qualquer app.</p><button class="main">Ligar</button></div>');
+  $('ask').append(card);
+  const settings = make(`<dialog aria-labelledby="settings-title">
+    <h2 id="settings-title">Ajustes</h2>
+    <div class="option"><h3>Atalho nas notificações</h3><p class="note">Copie um texto, puxe a cortina e toque no Dito. A aula já começa.</p><button id="set-shortcut"></button></div>
+    <div class="option"><h3>Ler a tela, sem copiar</h3><p class="note">O Dito lê o texto que está na tela só quando você toca no atalho. Usa a permissão de Acessibilidade do Android. Alguns apps de banco podem não abrir com ela ligada; nesse caso, desligue aqui.</p>
+      <ol class="note" id="reader-steps"><li>Toque em "Ligar" e procure "Dito: ler a tela".</li><li>Se o Android disser que é uma configuração restrita, volte, toque em "Liberar", abra os três pontinhos e permita as configurações restritas.</li></ol>
+      <div class="row"><button id="set-reader"></button><button id="free-reader">Liberar</button></div></div>
+    <div class="option" id="tile-option"><h3>Botão nas configurações rápidas</h3><p class="note">Fica ao lado do Wi-Fi e da lanterna.</p><button id="add-tile">Colocar botão</button></div>
+    <div class="option"><h3><label for="voice">Voz em inglês</label></h3><div class="line"><select id="voice"></select><button id="try-voice">Ouvir</button></div><p class="note" id="voice-note" role="status"></p></div>
+    <button class="main" id="close-settings">Pronto</button>
+  </dialog>`);
+  document.body.append(settings);
+
+  const PLACES = { US: 'americana', GB: 'britânica', AU: 'australiana', IN: 'indiana' };
+  let known = '';
+  const drawSettings = () => {
+    const raw = native.settings();
+    if (raw === known) return;
+    known = raw;
+    const { shortcut, reader, tile, voice, voices } = JSON.parse(raw);
+    card.hidden = shortcut;
+    for (const [button, on] of [[$('set-shortcut'), shortcut], [$('set-reader'), reader]]) {
+      button.textContent = on ? 'Desligar' : 'Ligar';
+      button.className = on ? '' : 'main';
+    }
+    $('reader-steps').hidden = $('free-reader').hidden = reader;
+    $('tile-option').hidden = !tile;
+    const count = {};
+    $('voice').replaceChildren(...voices.map(({ id, place }) => {
+      const kind = PLACES[place] ?? 'outra';
+      count[kind] = (count[kind] ?? 0) + 1;
+      return new Option(`Voz ${kind} ${count[kind]}`, id);
+    }));
+    if (voices.some(({ id }) => id === voice)) $('voice').value = voice;
+    $('voice').hidden = !voices.length;
+    $('voice-note').textContent = voices.length > 1 ? 'Experimente: algumas soam mais naturais.' : 'Para ter mais vozes, instale as vozes em inglês nas configurações de texto em voz do Android.';
+  };
+  drawSettings();
+  // As vozes demoram um pouco para aparecer, e a pessoa pode mudar algo nas telas do Android.
+  setInterval(() => { if (!document.hidden) drawSettings(); }, 1000);
+  gear.addEventListener('click', () => settings.showModal());
+  $('close-settings').addEventListener('click', () => settings.close());
+  card.querySelector('button').addEventListener('click', () => native.setShortcut(true));
+  $('set-shortcut').addEventListener('click', () => native.setShortcut(!JSON.parse(known).shortcut));
+  $('set-reader').addEventListener('click', () => native.setReader(!JSON.parse(known).reader));
+  $('free-reader').addEventListener('click', () => native.appInfo());
+  $('add-tile').addEventListener('click', () => native.addTile());
+  $('voice').addEventListener('change', () => native.setVoice($('voice').value));
+  $('try-voice').addEventListener('click', () => tts.speak('Hi! How was your day? I would love to hear about it.', { rate: 1 })
+    .catch(() => { $('voice-note').textContent = 'Não consegui tocar esta voz. Escolha outra.'; }));
 
   window.dito = {
     limit: { read: 600, write: 200 },
@@ -51,26 +130,20 @@
       if (ok) call?.resolve(value);
       else call?.reject({ code: value });
     },
+    // Chegou algo de fora: texto escolhido em outro app, texto copiado ou o que estava na tela.
     receive: () => {
-      const text = window.dito.open && native.takeText();
-      if (text) window.dito.open(text);
+      const raw = window.dito.open && native.take();
+      if (!raw) return;
+      settings.close();
+      const { text, copied, lines } = JSON.parse(raw);
+      if (lines) return window.dito.pick(lines);
+      window.dito.open(text);
+      if (copied && !text) window.dito.fail('Você ainda não copiou nenhum texto. Copie em outro app e toque no atalho de novo.');
     },
   };
 
-  $('privacy').textContent = 'O texto é lido aqui mesmo e não sai do seu celular. O professor é um modelo pequeno e pode errar.';
-  $('example').textContent = 'Treinar com um exemplo';
-  $('learn').append(Object.assign(document.createElement('p'), { id: 'speed', className: 'note' }));
-
-  // Enquanto a aula é feita, a arara conta em que ponto está.
-  setInterval(() => {
-    if ($('busy').hidden) return;
-    const done = native.progress();
-    $('more').textContent = done < 0 ? 'Abrindo o professor…' : done === 0 ? 'Lendo o texto…' : `Escrevendo a aula… ${done}`;
-  }, 500);
-
   // Download do modelo, uma única vez.
-  const setup = Object.assign(document.createElement('div'), { id: 'setup', className: 'goal', hidden: true });
-  setup.innerHTML = '<h3>Falta baixar o professor</h3><p id="setup-text" role="status"></p><div class="row"><button class="main" id="download">Baixar pelo Wi-Fi (2,6 GB)</button><button id="stop-download">Cancelar</button></div>';
+  const setup = make('<div id="setup" hidden><h3>Falta baixar o professor</h3><p id="setup-text" role="status"></p><div class="row"><button class="main" id="download">Baixar pelo Wi-Fi (2,6 GB)</button><button id="stop-download">Cancelar</button></div></div>');
   $('ask').prepend(setup);
   const watch = () => {
     const { state, percent, problem } = JSON.parse(native.modelStatus());
@@ -84,7 +157,9 @@
     if ($('setup-text').textContent !== text) $('setup-text').textContent = text;
     $('download').hidden = state !== 'missing';
     $('stop-download').hidden = !['waiting', 'downloading'].includes(state);
-    if (state !== 'ready') setTimeout(watch, 1000);
+    // Com o modelo no lugar, abre o professor antes de a pessoa precisar dele.
+    if (state === 'ready' && window.dito.bases) native.prepare(JSON.stringify(window.dito.bases));
+    else setTimeout(watch, state === 'ready' ? 50 : 1000);
   };
   $('download').addEventListener('click', () => native.downloadModel());
   $('stop-download').addEventListener('click', () => native.stopDownload());

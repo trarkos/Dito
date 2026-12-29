@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Dito, professor de inglês</title>
 <meta name="claude:search" content="Professor de inglês em português. A pessoa cola um texto em inglês ou diz em português o que quer escrever; a página explica em pedaços, dita a resposta em inglês por voz e corrige o que foi escrito, palavra por palavra. Uma arara-azul fala em um balão, sobre fundo pêssego. Também: treino de ditado, tutor de inglês, dictation practice.">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=Baloo+2:wght@700;800&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -32,75 +32,74 @@
     <div class="bubble"><h2 id="says" tabindex="-1">O que você precisa agora?</h2><p id="more"></p></div>
   </div>
 </header>
-<main>
+<main id="main">
+  <p class="error" id="error" role="alert"></p>
+
   <section id="ask">
     <fieldset>
-      <label><input type="radio" name="mode" id="mode-read" value="read" checked>Ler um texto em inglês</label>
+      <label><input type="radio" name="mode" id="mode-read" value="read" checked>Ler em inglês</label>
       <label><input type="radio" name="mode" id="mode-write" value="write">Escrever em inglês</label>
     </fieldset>
     <label for="text" id="text-label"></label>
     <textarea id="text"></textarea>
-    <div data-mode="read">
-      <label for="want">O que você quer responder? (opcional, em português)</label>
-      <input type="text" id="want" maxlength="300" autocomplete="off">
-      <div class="row">
-        <button data-goal="understand">O que está sendo falado?</button>
-        <button data-goal="reply" class="main">Como posso responder isso?</button>
-        <button data-goal="teach">Me ensina inglês para isso?</button>
-      </div>
+    <div class="tiles" data-mode="read">
+      <button data-goal="understand" class="main"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/></svg>O que está escrito?</button>
+      <button data-goal="reply"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.500 6 4 11.500 9.500 17M4.500 11.500H14a6 6 0 0 1 6 6v1"/></svg>Como respondo?</button>
+      <button data-goal="teach"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 1-4.500L16 4.500l3.500 3.500L8.500 19zM13.500 7l3.500 3.500"/></svg>Quero treinar</button>
     </div>
     <div class="row" data-mode="write"><button data-goal="write" class="main">Me ajuda a escrever</button></div>
     <p class="note" id="privacy">O texto é enviado ao Claude pela sua conta, e cada aula usa o limite do seu plano. Não cole textos do trabalho sem autorização da empresa.</p>
     <button id="example" class="quiet">Treinar com um exemplo, sem usar o Claude</button>
   </section>
 
-  <section id="busy" hidden>
-    <button id="cancel">Cancelar</button>
+  <section id="pick" hidden>
+    <ul id="lines"></ul>
+    <div class="foot"><button id="all-lines">Mostrar tudo o que li</button><button class="again quiet">Escrever ou colar</button></div>
   </section>
 
   <section id="learn" hidden>
     <dl id="chunks"></dl>
     <div class="tip" id="tip"><h3>Dica</h3><p></p></div>
     <div class="goal" id="goal"><h3 id="goal-title"></h3><p></p></div>
-    <form id="question">
-      <label for="answer" id="question-text"></label>
-      <input type="text" id="answer" maxlength="300" autocomplete="off">
-      <button class="main">Continuar</button>
-    </form>
-    <div class="row">
-      <button class="main" id="start">Começar o ditado</button>
-      <button class="main" id="want-reply">Quero responder</button>
-      <button class="again quiet">Voltar ao pedido</button>
+    <div class="foot">
+      <form id="question">
+        <label for="answer" id="question-text"></label>
+        <div class="line"><input type="text" id="answer" maxlength="300" autocomplete="off"><button class="main">Responder</button></div>
+      </form>
+      <div class="row">
+        <button class="main" id="start">Começar o ditado</button>
+        <button id="cancel">Cancelar</button>
+        <button class="back quiet">Voltar</button>
+      </div>
     </div>
   </section>
 
   <section id="dictate" hidden>
     <div id="slots"></div>
-    <div class="row sound"><button id="hear"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Ouvir</button><button id="slow">Mais devagar</button><button id="stop">Parar a voz</button></div>
-    <form id="check">
-      <label for="typed">Sua frase em inglês</label>
-      <input type="text" id="typed" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="en">
-      <div class="row"><button class="main">Conferir</button><button type="button" id="hint">Dica</button><button type="button" id="reveal">Mostrar o pedaço</button></div>
-    </form>
+    <div class="row sound"><button id="hear"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9zM16 8.500a5 5 0 0 1 0 7M18.500 5.500a9 9 0 0 1 0 13"/></svg>Ouvir</button><button id="slow">Devagar</button><button id="stop">Parar</button></div>
     <p id="result" role="status"></p>
-    <button class="again quiet">Voltar ao pedido</button>
+    <form id="check">
+      <label for="typed" id="typed-label">Sua frase em inglês</label>
+      <input type="text" id="typed" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="en">
+      <div class="row"><button class="main">Conferir</button><button type="button" id="hint">Dica</button><button type="button" id="reveal">Mostrar</button></div>
+    </form>
+    <button class="back quiet">Sair do ditado</button>
   </section>
 
   <section id="done" hidden>
     <p class="final" id="final" lang="en"></p>
-    <div class="row"><button class="main" id="copy">Copiar resposta</button><button id="hear-all"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Ouvir tudo</button><button class="again">Nova aula</button></div>
     <p id="copied" role="status"></p>
+    <div class="foot row"><button class="main" id="copy">Copiar resposta</button><button id="hear-all">Ouvir tudo</button><button class="again quiet">Nova aula</button></div>
   </section>
-
-  <p class="error" id="error" role="alert"></p>
 </main>
 <script type="module">
-import { buildPrompt, compare, grammarFor, parseLesson, wordsOf } from './core.js';
+import { BASES, buildPrompt, compare, explained, grammarFor, languageOf, parseAnswer, practiceOf, readable, wordsOf } from './core.js';
 
 const $ = (id) => document.getElementById(id);
 // Dentro do app de celular, window.dito traz os limites e textos do aparelho.
 const app = window.dito;
 const LIMIT = app?.limit ?? { read: 2000, write: 300 };
+const EMPTY = { chunks: [], tipPt: '', questionPt: '', replyPt: '', replyParts: [] };
 const EXAMPLE = {
   chunks: [{ en: 'Hello, my friend,', pt: 'Olá, meu amigo,' }, { en: 'how are you?', pt: 'como você está?' }],
   tipPt: 'É uma saudação comum. Uma resposta curta e a pergunta de volta já são educadas.',
@@ -108,7 +107,9 @@ const EXAMPLE = {
   replyPt: 'Estou bem, obrigado. E você?',
   replyParts: ["I'm doing well,", 'thank you.', 'How about you?'],
 };
-const fresh = () => ({ step: 'ask', goal: '', source: '', lesson: null, part: 0, misses: 0, hint: false, shown: false, tried: null });
+// work: o que o professor está fazendo agora ('explain', 'reply' ou nada).
+// lines: textos lidos da tela. outside: a aula veio de outro app, e "voltar" leva para ele.
+const fresh = () => ({ step: 'ask', goal: '', source: '', lesson: null, work: '', lines: null, all: false, outside: false, part: 0, misses: 0, hint: false, shown: false, tried: null });
 let state = fresh();
 let request = null;
 
@@ -149,7 +150,7 @@ const say = async (text, slow = false) => {
     }
     await browserSpeak(text, slow);
   } catch {
-    if (mine === reading) fail('Não consegui tocar a voz. Clique em "Ouvir" de novo ou use a "Dica".');
+    if (mine === reading) fail('Não consegui tocar a voz. Toque em "Ouvir" de novo ou use a "Dica".');
   } finally {
     if (mine === reading) $('scene').classList.remove('talking');
   }
@@ -159,18 +160,24 @@ const part = () => state.lesson.replyParts[state.part];
 
 // O que a arara diz em cada momento: título e complemento.
 const speech = () => {
-  const { step, lesson, goal, misses, shown } = state;
+  const { step, lesson, goal, misses, shown, work, lines, all } = state;
   if (step === 'ask') return ['O que você precisa agora?', 'Eu explico, dito e corrijo. Você escreve.'];
-  if (step === 'busy') return ['Deixa eu pensar…', app?.busy ?? 'Leva alguns segundos. Na primeira vez, o claude.ai pede sua permissão.'];
-  if (step === 'done') return ['Mandou bem!', 'Você escreveu tudo em inglês. Olha como ficou:'];
-  if (step === 'learn') {
-    if (lesson.chunks.length) return ['Vamos por partes', lesson.questionPt ? 'Leia com calma. No final, tenho uma pergunta.' : 'Leia com calma, um pedaço por vez.'];
-    return lesson.questionPt ? ['Antes, me conta uma coisa', ''] : ['Bora escrever!', 'Eu dito em inglês, um pedaço por vez.'];
+  if (step === 'pick') {
+    if (!lines.length) return ['Não achei texto aqui', 'Copie o texto ou escreva você.'];
+    return all || lines.some((line) => languageOf(line) === 'en') ? ['Qual você quer entender?', 'Toque em um texto.'] : ['Não achei inglês aqui', 'Posso mostrar tudo o que li.'];
   }
-  const where = `Pedaço ${state.part + 1} de ${lesson.replyParts.length}. ${goal === 'teach' ? 'Treino' : 'A frase toda'}: ${lesson.replyPt}`;
+  if (step === 'done') return ['Mandou bem!', 'Você escreveu tudo em inglês.'];
+  if (step === 'learn') {
+    const waiting = ['Deixa eu pensar…', app?.busy ?? 'Leva alguns segundos. Na primeira vez, o claude.ai pede sua permissão.'];
+    if (work === 'explain') return lesson.chunks[0]?.pt ? ['Vamos por partes', 'Leia com calma, um pedaço por vez.'] : waiting;
+    if (work) return goal === 'write' ? waiting : ['Pensando na resposta…', 'Enquanto isso, leia mais uma vez.'];
+    if (lesson.questionPt) return ['Me conta uma coisa', 'Responda em português, e eu ajudo no inglês.'];
+    return lesson.replyParts.length ? ['Bora escrever!', 'Eu dito em inglês, um pedaço por vez.'] : ['Vamos por partes', 'Leia com calma, um pedaço por vez.'];
+  }
+  const where = `Pedaço ${state.part + 1} de ${lesson.replyParts.length}. ${lesson.replyPt}`;
   if (shown) return ['Agora escreva você', where];
-  if (misses >= 3) return ['Essa é difícil. Quer que eu mostre?', where];
-  if (misses) return ['Quase! Ouça mais uma vez', where];
+  if (misses >= 3) return ['Difícil? Posso mostrar', where];
+  if (misses) return ['Quase! Ouça de novo', where];
   return [state.part ? 'Isso! Escute o próximo' : 'Escute e escreva', where];
 };
 const drawSpeech = () => {
@@ -200,42 +207,61 @@ const drawResult = () => {
     return [word, ' '];
   });
   const extra = items.some((item) => item.className === 'extra');
-  box.replaceChildren(...items, node('span', extra ? 'O sublinhado está errado ou sobrando. Ouça e tente de novo.' : 'Ouça e tente de novo.', 'note'));
+  box.replaceChildren(...items, node('span', extra ? 'O sublinhado está errado ou sobrando.' : 'Ouça e tente de novo.', 'note'));
+};
+
+const drawLines = () => {
+  const shown = state.lines.filter((line) => state.all || languageOf(line) === 'en');
+  $('lines').replaceChildren(...shown.map((line) => {
+    const item = document.createElement('li');
+    const button = node('button', line);
+    button.addEventListener('click', () => explain('understand', line.slice(0, LIMIT.read)));
+    item.append(button);
+    return item;
+  }));
+  $('all-lines').hidden = shown.length === state.lines.length;
+};
+
+const drawLesson = () => {
+  const { lesson, goal, work } = state;
+  $('chunks').hidden = !lesson.chunks.length;
+  $('chunks').replaceChildren(...lesson.chunks.map(({ en, pt }) => {
+    const pair = document.createElement('div');
+    pair.append(Object.assign(node('dt', en), { lang: 'en' }), node('dd', pt, pt ? '' : 'soon'));
+    return pair;
+  }));
+  $('tip').hidden = !lesson.tipPt.trim();
+  $('tip').querySelector('p').textContent = lesson.tipPt;
+  $('goal').hidden = !lesson.replyPt;
+  $('goal-title').textContent = goal === 'teach' ? 'Você vai treinar:' : goal === 'write' ? 'Você vai escrever:' : 'Você vai responder:';
+  $('goal').querySelector('p').textContent = lesson.replyPt;
+  const ready = lesson.replyParts.length > 0;
+  $('question').hidden = Boolean(work) || ready;
+  $('question-text').textContent = lesson.questionPt || 'Quer responder? Diga em português, ou deixe vazio que eu sugiro.';
+  $('start').hidden = Boolean(work) || !ready;
+  $('cancel').hidden = !work;
 };
 
 const draw = () => {
-  const { step, lesson, goal } = state;
-  for (const id of ['ask', 'busy', 'learn', 'dictate', 'done']) $(id).hidden = id !== step;
+  const { step } = state;
+  document.body.dataset.step = step;
+  for (const id of ['ask', 'pick', 'learn', 'dictate', 'done']) $(id).hidden = id !== step;
   drawSpeech();
   let past = true;
   for (const li of $('steps').children) {
-    if (li.dataset.step === (step === 'busy' ? 'ask' : step)) past = false;
+    const now = li.dataset.step === (step === 'pick' ? 'ask' : step);
+    if (now) past = false;
     li.className = past ? 'past' : '';
-    if (li.dataset.step === (step === 'busy' ? 'ask' : step)) li.setAttribute('aria-current', 'step');
+    if (now) li.setAttribute('aria-current', 'step');
     else li.removeAttribute('aria-current');
   }
-  if (step === 'learn') {
-    $('chunks').hidden = !lesson.chunks.length;
-    $('chunks').replaceChildren(...lesson.chunks.map(({ en, pt }) => {
-      const pair = document.createElement('div');
-      pair.append(Object.assign(node('dt', en), { lang: 'en' }), node('dd', pt));
-      return pair;
-    }));
-    $('tip').hidden = !lesson.tipPt.trim();
-    $('tip').querySelector('p').textContent = lesson.tipPt;
-    $('goal').hidden = !lesson.replyPt;
-    $('goal-title').textContent = goal === 'teach' ? 'Você vai treinar:' : goal === 'write' ? 'Você vai escrever:' : 'Você vai responder:';
-    $('goal').querySelector('p').textContent = lesson.replyPt;
-    $('question').hidden = !lesson.questionPt;
-    $('question-text').textContent = lesson.questionPt;
-    $('start').hidden = !lesson.replyParts.length;
-    $('want-reply').hidden = goal !== 'understand';
-  }
+  if (step === 'pick') drawLines();
+  if (step === 'learn') drawLesson();
   if (step === 'dictate') {
     drawSlots();
     drawResult();
   }
-  if (step === 'done') $('final').textContent = lesson.replyParts.join(' ');
+  if (step === 'done') $('final').textContent = state.lesson.replyParts.join(' ');
 };
 
 const go = (changes) => {
@@ -245,7 +271,7 @@ const go = (changes) => {
   draw();
   if (state.step === 'dictate') $('typed').focus();
   else $('says').focus({ preventScroll: true });
-  scrollTo(0, 0);
+  $('main').scrollTop = 0;
 };
 
 const drawMode = () => {
@@ -261,41 +287,82 @@ const REASONS = {
   ...app?.reasons,
 };
 
-const teach = async (goal, source, want) => {
-  const back = state.step;
+/** Faz um pedido ao professor. Devolve { answer }, { message } se não deu certo ou null se foi cancelado. */
+const ask = async (order, onText) => {
   const control = new AbortController();
   request?.abort();
   request = control;
-  go({ step: 'busy' });
-  let message = '';
-  const order = { goal, text: source, want };
   try {
     const sample = window.claude?.use ? await window.claude.use('sample') : null;
-    if (control.signal.aborted) return;
-    if (!sample) {
-      message = 'O Claude não está disponível aqui. Abra esta página no claude.ai, com a sua conta conectada.';
-    } else {
-      // Uma nova tentativa se a aula vier fora do formato, nunca mais que isso.
-      for (let i = 0; i < 2; i++) {
-        const answer = await sample(buildPrompt(order), {
-          signal: control.signal,
-          ...(app ? { grammar: grammarFor(order), retry: i > 0 } : { cache: i === 0 }),
-        });
-        if (control.signal.aborted) return;
-        const lesson = parseLesson(answer.text, order);
-        if (lesson) {
-          $('answer').value = '';
-          return go({ ...fresh(), step: 'learn', goal, source, lesson });
-        }
-      }
-      message = 'A aula veio incompleta duas vezes. Tente um texto menor ou diga o que quer responder.';
+    if (control.signal.aborted) return null;
+    if (!sample) return { message: 'O Claude não está disponível aqui. Abra esta página no claude.ai, com a sua conta conectada.' };
+    const { base, turn } = buildPrompt(order);
+    // Uma nova tentativa se vier fora do formato, nunca mais que isso.
+    for (let i = 0; i < 2; i++) {
+      const { text } = app
+        ? await sample({ base, turn, grammar: grammarFor(order), retry: i > 0, signal: control.signal, onText })
+        : await sample(base + turn, { signal: control.signal, cache: i === 0 });
+      if (control.signal.aborted) return null;
+      const answer = parseAnswer(text, order);
+      if (answer) return { answer };
     }
+    return { message: 'A aula veio incompleta duas vezes. Tente um texto menor ou diga o que quer responder.' };
   } catch (error) {
-    if (control.signal.aborted) return;
-    message = REASONS[error?.code] ?? app?.failed ?? 'Não consegui falar com o Claude. Confira a internet e tente de novo.';
+    if (control.signal.aborted) return null;
+    return { message: REASONS[error?.code] ?? app?.failed ?? 'Não consegui falar com o Claude. Confira a internet e tente de novo.' };
   }
-  go({ step: back });
-  fail(message);
+};
+
+/** Prepara a resposta. want: o que a pessoa quer dizer, em português; vazio para o professor sugerir. */
+const respond = async (want) => {
+  const { source } = state;
+  state.lesson.questionPt = '';
+  go({ work: 'reply' });
+  const result = await ask({ kind: want ? 'answer' : 'reply', text: source, want });
+  if (!result) return;
+  $('answer').value = result.answer ? '' : want;
+  Object.assign(state.lesson, result.answer);
+  go({ work: '' });
+  if (result.message) fail(result.message);
+};
+
+const explain = async (goal, source) => {
+  const before = { ...state };
+  const { lines, all, outside } = state;
+  $('answer').value = '';
+  go({ ...fresh(), lines, all, outside, step: 'learn', goal, source, work: 'explain', lesson: { ...EMPTY, chunks: explained('', source).chunks } });
+  const result = await ask({ kind: 'explain', text: source }, (raw) => {
+    const { chunks, tipPt } = explained(raw, source);
+    Object.assign(state.lesson, { chunks, tipPt });
+    drawSpeech();
+    drawLesson();
+  });
+  if (!result) return;
+  if (result.message) {
+    go(before);
+    return fail(result.message);
+  }
+  state.lesson = { ...EMPTY, ...result.answer };
+  state.work = '';
+  if (goal === 'teach') Object.assign(state.lesson, { replyPt: result.answer.chunks.map((c) => c.pt).join(' '), replyParts: practiceOf(source) });
+  draw();
+  if (goal === 'reply') respond('');
+};
+
+const compose = async (source) => {
+  go({ ...fresh(), step: 'learn', goal: 'write', source, work: 'reply', lesson: { ...EMPTY, replyPt: source } });
+  const result = await ask({ kind: 'write', text: source });
+  if (!result) return;
+  if (result.message) {
+    go(fresh());
+    return fail(result.message);
+  }
+  go({ work: '', lesson: { ...EMPTY, ...result.answer } });
+};
+
+const back = () => {
+  request?.abort();
+  go(state.lines && state.step !== 'pick' ? { step: 'pick', work: '' } : fresh());
 };
 
 for (const radio of document.querySelectorAll('[name=mode]')) radio.addEventListener('change', drawMode);
@@ -307,21 +374,24 @@ for (const button of document.querySelectorAll('[data-goal]')) {
       return $('text').focus();
     }
     if (text.length > LIMIT[mode()]) return fail(`Use até ${LIMIT[mode()]} letras por vez.`);
-    teach(button.dataset.goal, text, mode() === 'read' ? $('want').value : '');
+    if (button.dataset.goal === 'write') compose(text);
+    else explain(button.dataset.goal, text);
   });
 }
-$('example').addEventListener('click', () => go({ ...fresh(), step: 'learn', goal: 'reply', lesson: EXAMPLE }));
+$('example').addEventListener('click', () => go({ ...fresh(), step: 'learn', goal: 'reply', lesson: { ...EXAMPLE } }));
+$('all-lines').addEventListener('click', () => { state.all = true; draw(); });
 $('cancel').addEventListener('click', () => {
+  if (state.work !== 'reply' || state.goal === 'write') return back();
   request?.abort();
-  go({ step: state.lesson ? 'learn' : 'ask' });
+  go({ work: '' });
 });
-$('want-reply').addEventListener('click', () => teach('reply', state.source, ''));
 $('question').addEventListener('submit', (event) => {
   event.preventDefault();
-  const answer = $('answer').value.trim();
-  if (!answer) return $('answer').focus();
-  teach(state.goal, state.source, answer);
+  const want = $('answer').value.trim();
+  if (!want && state.lesson.questionPt) return $('answer').focus();
+  respond(want);
 });
+for (const button of document.querySelectorAll('.back')) button.addEventListener('click', back);
 for (const button of document.querySelectorAll('.again')) button.addEventListener('click', () => go(fresh()));
 
 const openPart = (index) => {
@@ -358,18 +428,17 @@ $('copy').addEventListener('click', async () => {
     $('copied').textContent = 'Copiado. Agora é só colar e enviar.';
   } catch {
     getSelection().selectAllChildren($('final'));
-    $('copied').textContent = 'O navegador não deixou copiar. O texto está selecionado: use Ctrl+C.';
+    $('copied').textContent = 'Não deu para copiar. O texto está selecionado: copie você.';
   }
 });
 
 // Mantém a aula se a página for atualizada enquanto está aberta.
-const FIELDS = ['text', 'want', 'answer', 'typed'];
+const FIELDS = ['text', 'answer', 'typed'];
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ state, mode: mode(), fields: FIELDS.map((id) => $(id).value) }));
 const boot = (saved) => {
-  if (saved?.state) {
+  if (saved?.state?.lesson?.chunks && !saved.state.work) {
     state = { ...fresh(), ...saved.state };
-    if (state.step === 'busy') state.step = state.lesson ? 'learn' : 'ask';
     $(`mode-${saved.mode}`).checked = true;
     FIELDS.forEach((id, i) => { $(id).value = saved.fields[i]; });
   }
@@ -380,21 +449,31 @@ if (hot?.ready) hot.ready(boot);
 else boot(hot?.data);
 
 if (app) {
+  /** Texto que chegou de outro app. Se for inglês, a aula já começa. */
   app.open = (text) => {
     request?.abort();
-    $('mode-read').checked = true;
+    const read = languageOf(text) !== 'pt';
+    $(read ? 'mode-read' : 'mode-write').checked = true;
     drawMode();
-    $('text').value = text.slice(0, LIMIT.read);
-    $('want').value = '';
-    go(fresh());
-    if (text.length > LIMIT.read) fail(`O texto era grande. Fiquei com as primeiras ${LIMIT.read} letras.`);
+    const kept = text.slice(0, LIMIT[mode()]);
+    $('text').value = kept;
+    go({ ...fresh(), outside: true });
+    if (read && kept) explain('understand', kept);
+    if (kept.length < text.length) fail(`O texto era grande. Fiquei com as primeiras ${LIMIT[mode()]} letras.`);
   };
-  app.back = () => {
-    if (state.step === 'ask') return false;
+  /** Textos lidos da tela, para a pessoa escolher um. */
+  app.pick = (lines) => {
     request?.abort();
-    go(fresh());
-    return true;
+    go({ ...fresh(), outside: true, step: 'pick', lines: readable(lines) });
   };
+  app.fail = fail;
+  /** Botão "voltar" do celular. false: sai do Dito e volta para o app de antes. */
+  app.back = () => {
+    const leaves = state.step === 'ask' || state.step === 'pick' || (state.outside && !state.lines && state.step === 'learn');
+    back();
+    return !leaves;
+  };
+  app.bases = BASES;
   app.receive();
 }
 </script>

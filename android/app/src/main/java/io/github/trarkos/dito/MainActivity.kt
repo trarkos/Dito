@@ -1,15 +1,25 @@
 package io.github.trarkos.dito
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.StatusBarManager
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.ComponentCallbacks2
+import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.res.Configuration
+import android.graphics.drawable.Icon
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import android.speech.tts.Voice
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.webkit.JavascriptInterface
@@ -18,9 +28,13 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
+import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
+import java.security.MessageDigest
 import java.util.Locale
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
 
 /** Mostra as telas de `web/` e liga nelas o professor e a voz que rodam no aparelho. */
 class MainActivity : Activity() {
@@ -32,7 +46,11 @@ class MainActivity : Activity() {
     private val cancelled = mutableSetOf<String>()
     private var voice: TextToSpeech? = null
     @Volatile private var voiceReady = false
-    private var shared = ""
+    /** O que chegou de fora e a página ainda não pegou: texto, texto copiado ou linhas da tela. */
+    private var arrived: JSONObject? = null
+    private var pasteNext = false
+    private val lessons = AtomicInteger()
+    private val saved by lazy { getSharedPreferences("ajustes", Context.MODE_PRIVATE) }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(state: Bundle?) {
@@ -51,7 +69,7 @@ class MainActivity : Activity() {
         root.setBackgroundColor(getColor(R.color.sky))
         root.addView(page)
         setContentView(root)
-        if (android.os.Build.VERSION.SDK_INT >= 30) {
+        if (Build.VERSION.SDK_INT >= 30) {
             root.setOnApplyWindowInsetsListener { view, insets ->
                 val space = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout() or WindowInsets.Type.ime())
                 view.setPadding(space.left, space.top, space.right, space.bottom)
@@ -62,14 +80,16 @@ class MainActivity : Activity() {
             window.insetsController?.setSystemBarsAppearance(if (night) 0 else light, light)
         }
 
-        voice = TextToSpeech(this) { status -> voiceReady = status == TextToSpeech.SUCCESS }
+        // A voz do Google costuma soar melhor que a do fabricante. Sem ela, usa a padrão do celular.
+        val google = GOOGLE_VOICE.takeIf { runCatching { packageManager.getPackageInfo(it, 0) }.isSuccess }
+        voice = TextToSpeech(this, { status -> voiceReady = status == TextToSpeech.SUCCESS }, google)
         voice?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(id: String) = Unit
             override fun onDone(id: String) = reply(id, true, "")
             override fun onStop(id: String, interrupted: Boolean) = reply(id, true, "")
             @Deprecated("Exigido pela classe") override fun onError(id: String) = reply(id, false, "voice")
         })
-        receive(intent)
+        if (state == null) receive(intent)
         page.loadUrl("$HOME/index.html")
     }
 
@@ -78,16 +98,46 @@ class MainActivity : Activity() {
         receive(intent)
     }
 
-    /** Texto selecionado em outro app (menu "Dito") ou enviado por "Compartilhar". */
     private fun receive(intent: Intent) {
-        val text = intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT) ?: intent.getCharSequenceExtra(Intent.EXTRA_TEXT) ?: return
-        synchronized(this) { shared = text.toString().trim() }
+        val text = intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT) ?: intent.getCharSequenceExtra(Intent.EXTRA_TEXT)
+        when {
+            intent.action == PASTE -> { pasteNext = true; if (hasWindowFocus()) paste() }
+            intent.action == SCREEN -> arrive(JSONObject().put("lines", JSONArray(intent.getStringArrayExtra(SCREEN).orEmpty().toList())))
+            text != null -> arrive(JSONObject().put("text", text.toString().trim()))
+        }
+    }
+
+    private fun arrive(what: JSONObject) {
+        synchronized(this) { arrived = what }
         page.evaluateJavascript("window.dito?.receive?.()", null)
+    }
+
+    /** O Android só mostra o texto copiado para o app que está na frente. */
+    override fun onWindowFocusChanged(focused: Boolean) {
+        super.onWindowFocusChanged(focused)
+        if (focused && pasteNext) paste()
+    }
+
+    private fun paste() {
+        pasteNext = false
+        val copied = getSystemService(ClipboardManager::class.java).primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this)
+        arrive(JSONObject().put("text", copied?.toString().orEmpty().trim()).put("copied", true))
+    }
+
+    override fun onResume() {
+        super.onResume()
+        Shortcut.refresh(this)
+    }
+
+    override fun onRequestPermissionsResult(code: Int, names: Array<out String>, results: IntArray) {
+        super.onRequestPermissionsResult(code, names, results)
+        if (results.firstOrNull() == PackageManager.PERMISSION_GRANTED) Shortcut.set(this, true)
+        else startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
     }
 
     @Deprecated("O gesto novo não permite perguntar à página antes")
     override fun onBackPressed() {
-        page.evaluateJavascript("window.dito?.back?.() === true") { handled -> if (handled != "true") finish() }
+        page.evaluateJavascript("window.dito?.back?.() === true") { handled -> if (handled != "true") moveTaskToBack(true) }
     }
 
     override fun onStop() {
@@ -95,10 +145,11 @@ class MainActivity : Activity() {
         voice?.stop()
     }
 
+    @Suppress("DEPRECATION")
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
-        // Com o app fora da tela e pouca memória, solta o modelo; ele abre de novo na próxima aula.
-        if (level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) teacher.execute { release() }
+        // Abrir o professor demora. Ele só sai da memória quando ela está mesmo acabando.
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_MODERATE) teacher.execute { release() }
     }
 
     override fun onDestroy() {
@@ -119,35 +170,64 @@ class MainActivity : Activity() {
         if (!isDestroyed) page.evaluateJavascript("window.dito.reply(${JSONObject.quote(id)}, $ok, ${JSONObject.quote(value)})", null)
     }
 
-    private fun teach(id: String, prompt: String, grammar: String, vary: Boolean) {
+    private fun openEngine() = engine ?: Engine.open(model.file.path, applicationInfo.nativeLibraryDir).also { engine = it }
+
+    /** Onde fica guardada a parte fixa de um pedido, já lida. O nome muda se o pedido ou o modelo mudarem. */
+    private fun savedFor(base: String): File {
+        val name = MessageDigest.getInstance("SHA-256").digest((Model.SHA256 + ENGINE + base).toByteArray()).take(12).joinToString("") { "%02x".format(it) }
+        return File(File(cacheDir, "prontos").apply { mkdirs() }, "$name.bin")
+    }
+
+    /** Abre o professor e deixa os pedidos prontos antes de a pessoa precisar deles. */
+    private fun prepare(bases: List<String>) {
+        teacher.execute {
+            val keep = bases.map { savedFor(it).name }
+            File(cacheDir, "prontos").listFiles()?.filter { it.name !in keep }?.forEach { it.delete() }
+            if (model.ready()) openEngine()
+        }
+        for (base in bases) teacher.execute {
+            if (lessons.get() == 0 && !isDestroyed) engine?.run { reset(); prepare(base, savedFor(base).path) }
+        }
+    }
+
+    private fun teach(id: String, base: String, prompt: String, grammar: String, vary: Boolean) {
         if (!model.ready()) return reply(id, false, "no_model")
-        val now = engine ?: Engine.open(model.file.path, applicationInfo.nativeLibraryDir).also { engine = it }
-            ?: return reply(id, false, "no_memory")
+        val now = openEngine() ?: return reply(id, false, "no_memory")
         synchronized(cancelled) {
             now.reset()
             if (cancelled.remove(id)) return
             current = id
         }
-        val lesson = now.generate(prompt, grammar, vary)
+        val lesson = now.generate(base, savedFor(base).path, prompt, grammar, vary)
         synchronized(cancelled) { current = ""; cancelled.remove(id) }
         when (lesson.outcome) {
-            Engine.OK -> reply(id, true, JSONObject().put("text", lesson.text).put("seconds", lesson.seconds).put("speed", lesson.tokensPerSecond).toString())
+            Engine.OK -> reply(id, true, JSONObject().put("text", lesson.text).put("speed", lesson.tokensPerSecond).toString())
             Engine.CANCELLED -> Unit
             Engine.TOO_LONG -> reply(id, false, "too_long")
             else -> reply(id, false, "failed")
         }
     }
 
+    /** Vozes em inglês já instaladas, que falam sem internet; as de maior qualidade primeiro. */
+    private fun englishVoices(): List<Voice> = runCatching { voice?.voices }.getOrNull().orEmpty()
+        .filter { it.locale.language == "en" && !it.isNetworkConnectionRequired && TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED !in it.features.orEmpty() }
+        .sortedWith(compareByDescending<Voice> { it.quality }.thenBy { it.locale.country != "US" }.thenBy { it.name.endsWith("-language") }.thenBy { it.name })
+
     /** O que a página pode pedir ao aparelho. A página é só a que vem dentro do app. */
     private inner class Bridge {
         @JavascriptInterface fun modelStatus() = model.status()
         @JavascriptInterface fun downloadModel() = model.start()
         @JavascriptInterface fun stopDownload() = model.stop()
-        @JavascriptInterface fun teach(id: String, prompt: String, grammar: String, vary: Boolean) =
-            teacher.execute { this@MainActivity.teach(id, prompt, grammar, vary) }
+        @JavascriptInterface fun prepare(bases: String) = this@MainActivity.prepare(JSONArray(bases).let { list -> List(list.length()) { list.getString(it) } })
+        @JavascriptInterface fun teach(id: String, base: String, prompt: String, grammar: String, vary: Boolean) {
+            lessons.incrementAndGet()
+            teacher.execute {
+                try { this@MainActivity.teach(id, base, prompt, grammar, vary) } finally { lessons.decrementAndGet() }
+            }
+        }
 
-        /** -1 enquanto o modelo abre, 0 enquanto lê, depois o quanto já escreveu. */
-        @JavascriptInterface fun progress(): Int = if (current.isEmpty()) -1 else engine?.progress() ?: -1
+        /** O que o professor já escreveu neste pedido, ou "" se ainda não começou. */
+        @JavascriptInterface fun partial(id: String): String = if (current == id) engine?.partial().orEmpty() else ""
 
         @JavascriptInterface fun cancel(id: String) = synchronized(cancelled) {
             cancelled.add(id)
@@ -156,7 +236,10 @@ class MainActivity : Activity() {
 
         @JavascriptInterface fun speak(id: String, text: String, rate: Float) {
             val speaker = voice
-            if (speaker == null || !voiceReady || speaker.setLanguage(Locale.US) < TextToSpeech.LANG_AVAILABLE) return reply(id, false, "voice")
+            if (speaker == null || !voiceReady) return reply(id, false, "voice")
+            val chosen = englishVoices().let { all -> all.find { it.name == saved.getString("voz", "") } ?: all.firstOrNull() }
+            val ready = if (chosen != null) speaker.setVoice(chosen) == TextToSpeech.SUCCESS else speaker.setLanguage(Locale.US) >= TextToSpeech.LANG_AVAILABLE
+            if (!ready) return reply(id, false, "voice")
             speaker.setSpeechRate(rate)
             if (speaker.speak(text, TextToSpeech.QUEUE_FLUSH, null, id) != TextToSpeech.SUCCESS) reply(id, false, "voice")
         }
@@ -167,7 +250,39 @@ class MainActivity : Activity() {
             getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Dito", text))
         }
 
-        @JavascriptInterface fun takeText(): String = synchronized(this@MainActivity) { shared.also { shared = "" } }
+        @JavascriptInterface fun take(): String = synchronized(this@MainActivity) { arrived?.toString().orEmpty().also { arrived = null } }
+
+        /** Situação dos ajustes, para a página desenhar. */
+        @JavascriptInterface fun settings(): String = JSONObject()
+            .put("shortcut", Shortcut.on(this@MainActivity))
+            .put("reader", Reader.allowed(this@MainActivity))
+            .put("tile", Build.VERSION.SDK_INT >= 33)
+            .put("voice", saved.getString("voz", ""))
+            .put("voices", JSONArray(englishVoices().map { JSONObject().put("id", it.name).put("place", it.locale.country) }))
+            .toString()
+
+        @JavascriptInterface fun setVoice(name: String) = saved.edit().putString("voz", name).apply()
+
+        @JavascriptInterface fun setShortcut(on: Boolean) = runOnUiThread {
+            val allowed = Build.VERSION.SDK_INT < 33 || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+            if (on && !allowed) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1) else Shortcut.set(this@MainActivity, on)
+        }
+
+        /** Ligar é sempre a pessoa que liga, na tela do Android. Desligar pode ser por aqui. */
+        @JavascriptInterface fun setReader(on: Boolean) = runOnUiThread {
+            if (on) startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) else Reader.running?.disableSelf()
+        }
+
+        @JavascriptInterface fun appInfo() = runOnUiThread {
+            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
+        }
+
+        @JavascriptInterface fun addTile() = runOnUiThread {
+            if (Build.VERSION.SDK_INT >= 33) getSystemService(StatusBarManager::class.java).requestAddTileService(
+                ComponentName(this@MainActivity, ReadTile::class.java), "Ler com o Dito",
+                Icon.createWithResource(this@MainActivity, R.drawable.glyph), mainExecutor,
+            ) {}
+        }
     }
 
     /** Entrega os arquivos de dentro do app. A página não tem acesso à internet. */
@@ -191,5 +306,12 @@ class MainActivity : Activity() {
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = true
     }
 
-    private companion object { const val HOME = "https://dito.local" }
+    companion object {
+        const val PASTE = "io.github.trarkos.dito.COPIADO"
+        const val SCREEN = "io.github.trarkos.dito.TELA"
+        private const val HOME = "https://dito.local"
+        private const val GOOGLE_VOICE = "com.google.android.tts"
+        // Muda junto com a versão do llama.cpp, para não usar uma leitura guardada por outra versão.
+        private const val ENGINE = "b13801"
+    }
 }

@@ -1,0 +1,128 @@
+package io.github.trarkos.dito
+
+import android.accessibilityservice.AccessibilityService
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
+import android.service.quicksettings.TileService
+import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityWindowInfo
+
+/**
+ * Lê o texto da tela uma vez, só quando a pessoa toca em "Ler a tela".
+ * Não acompanha o que acontece no celular, não toca em nada e não guarda o que leu.
+ */
+class Reader : AccessibilityService() {
+    private val clock = Handler(Looper.getMainLooper())
+
+    override fun onServiceConnected() {
+        running = this
+        Shortcut.refresh(this)
+        if (asked) read()
+    }
+
+    override fun onUnbind(intent: Intent?): Boolean {
+        running = null
+        clock.removeCallbacksAndMessages(null)
+        Shortcut.refresh(this)
+        return false
+    }
+
+    // Os avisos do sistema são ignorados de propósito.
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
+    override fun onInterrupt() = Unit
+
+    fun read() {
+        asked = false
+        clock.removeCallbacksAndMessages(null)
+        clock.postDelayed({ attempt(15) }, 300)
+    }
+
+    /** Espera a cortina de notificações fechar e o app de baixo voltar a aparecer. */
+    private fun attempt(left: Int) {
+        val root = windows.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
+            .sortedByDescending { it.layer }.firstNotNullOfOrNull { it.root }
+        if (root == null || root.packageName == packageName) {
+            if (left > 0) clock.postDelayed({ attempt(left - 1) }, 200) else show(emptyList())
+            return
+        }
+        val lines = mutableListOf<String>()
+        collect(root, lines, 0)
+        show(lines)
+    }
+
+    private fun collect(node: AccessibilityNodeInfo, lines: MutableList<String>, depth: Int) {
+        if (lines.size >= MAX_LINES || depth > 60 || !node.isVisibleToUser || node.isPassword) return
+        val text = (node.text ?: node.contentDescription)?.toString()?.trim().orEmpty()
+        if (text.isNotEmpty()) lines.add(text.take(MAX_LETTERS))
+        for (i in 0 until node.childCount) node.getChild(i)?.let { collect(it, lines, depth + 1) }
+    }
+
+    private fun show(lines: List<String>) = startActivity(
+        Intent(this, MainActivity::class.java).setAction(MainActivity.SCREEN)
+            .putExtra(MainActivity.SCREEN, lines.toTypedArray()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+    )
+
+    companion object {
+        private const val MAX_LINES = 150
+        private const val MAX_LETTERS = 600
+
+        @Volatile var running: Reader? = null
+            private set
+        @Volatile var asked = false
+
+        /** Se a pessoa ligou a leitura nas configurações do Android. */
+        fun allowed(context: Context): Boolean {
+            val on = Settings.Secure.getString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()
+            return on.split(':').any { ComponentName.unflattenFromString(it) == ComponentName(context, Reader::class.java) }
+        }
+    }
+}
+
+/** Porta de entrada invisível: fecha a cortina de notificações e pede a leitura. Sem permissão, usa o texto copiado. */
+class ReadActivity : Activity() {
+    override fun onCreate(state: Bundle?) {
+        super.onCreate(state)
+        val reader = Reader.running
+        when {
+            reader != null -> reader.read()
+            Reader.allowed(this) -> waitForReader()
+            else -> paste(this)
+        }
+        finish()
+    }
+
+    /** O Android ainda está religando a leitura; se ela não vier, abre com o texto copiado. */
+    private fun waitForReader() {
+        Reader.asked = true
+        val app = applicationContext
+        Handler(Looper.getMainLooper()).postDelayed({
+            if (Reader.asked) {
+                Reader.asked = false
+                runCatching { paste(app) }
+            }
+        }, 2500)
+    }
+
+    private fun paste(context: Context) = context.startActivity(
+        Intent(context, MainActivity::class.java).setAction(MainActivity.PASTE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+    )
+}
+
+/** Botão nas configurações rápidas. */
+class ReadTile : TileService() {
+    @Suppress("DEPRECATION")
+    @SuppressLint("StartActivityAndCollapseDeprecated")
+    override fun onClick() {
+        if (Build.VERSION.SDK_INT >= 34) startActivityAndCollapse(Shortcut.readIntent(this))
+        else startActivityAndCollapse(Intent(this, ReadActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+}

@@ -2,6 +2,7 @@
 
 #include <chrono>
 #include <cmath>
+#include <cstdio>
 #include <memory>
 
 namespace {
@@ -70,18 +71,67 @@ bool Engine::process(const std::vector<llama_token> & tokens, int position) {
     return true;
 }
 
-Outcome Engine::generate(const std::string & prompt, const std::string & grammar, int max_tokens, bool vary,
+int Engine::recall(const std::string & base, const std::string & saved, bool & reused) {
+    std::vector<llama_token> tokens = tokenize("<|im_start|>user\n", true);
+    for (llama_token t : tokenize(base, false)) tokens.push_back(t);
+    const int count = static_cast<int>(tokens.size());
+    if (count >= CONTEXT) return 0;
+
+    llama_memory_clear(llama_get_memory(ctx), true);
+    std::vector<llama_token> found(tokens.size() + 1);
+    size_t n = 0;
+    reused = false;
+    if (FILE * file = std::fopen(saved.c_str(), "rb")) {
+        std::fclose(file);
+        reused = llama_state_seq_load_file(ctx, saved.c_str(), 0, found.data(), found.size(), &n) > 0;
+        found.resize(reused ? n : 0);
+        if (found == tokens) return count;
+        // Arquivo de outra versão ou incompleto: lê tudo de novo.
+        reused = false;
+        llama_memory_clear(llama_get_memory(ctx), true);
+    }
+    if (!process(tokens, 0)) return 0;
+    const std::string part = saved + ".parte";
+    if (llama_state_seq_save_file(ctx, part.c_str(), 0, tokens.data(), tokens.size()) == 0 ||
+        std::rename(part.c_str(), saved.c_str()) != 0) {
+        std::remove(part.c_str());
+    }
+    return count;
+}
+
+bool Engine::prepare(const std::string & base, const std::string & saved) {
+    if (FILE * file = std::fopen(saved.c_str(), "rb")) {
+        std::fclose(file);
+        return true;
+    }
+    bool reused;
+    return recall(base, saved, reused) > 0;
+}
+
+std::string Engine::partial() {
+    const std::lock_guard<std::mutex> guard(lock);
+    return written;
+}
+
+Outcome Engine::generate(const std::string & base, const std::string & saved, const std::string & prompt,
+                         const std::string & grammar, int max_tokens, bool vary,
                          std::string & out, Stats & stats) {
     out.clear();
     stats = {};
-    written = 0;
-    llama_memory_clear(llama_get_memory(ctx), true);
+    {
+        const std::lock_guard<std::mutex> guard(lock);
+        written.clear();
+    }
+    double start = now_ms();
+    bool reused;
+    const int before = recall(base, saved, reused);
+    if (before == 0) return stop ? Outcome::cancelled : Outcome::failed;
+    stats.reused = reused ? before : 0;
 
     // O pedido entra como texto comum: marcas especiais escritas nele não têm efeito.
-    std::vector<llama_token> tokens = tokenize("<|im_start|>user\n", true);
-    for (llama_token t : tokenize(prompt, false)) tokens.push_back(t);
+    std::vector<llama_token> tokens = tokenize(prompt, false);
     for (llama_token t : tokenize("<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n", true)) tokens.push_back(t);
-    stats.prompt_tokens = static_cast<int>(tokens.size());
+    stats.prompt_tokens = before + static_cast<int>(tokens.size());
     if (stats.prompt_tokens + max_tokens > CONTEXT) return Outcome::too_long;
 
     Sampler rules(llama_sampler_init_grammar(vocab, grammar.c_str(), "root"));
@@ -95,8 +145,7 @@ Outcome Engine::generate(const std::string & prompt, const std::string & grammar
         llama_sampler_chain_add(pick.get(), llama_sampler_init_greedy());
     }
 
-    double start = now_ms();
-    if (!process(tokens, 0)) return stop ? Outcome::cancelled : Outcome::failed;
+    if (!process(tokens, before)) return stop ? Outcome::cancelled : Outcome::failed;
     stats.prompt_ms = now_ms() - start;
 
     const int n_vocab = llama_vocab_n_tokens(vocab);
@@ -128,7 +177,11 @@ Outcome Engine::generate(const std::string & prompt, const std::string & grammar
         const int n = llama_token_to_piece(vocab, token, piece, sizeof(piece), 0, false);
         if (n < 0) return Outcome::failed;
         out.append(piece, n);
-        written = ++stats.tokens;
+        stats.tokens++;
+        {
+            const std::lock_guard<std::mutex> guard(lock);
+            written = out;
+        }
         if (!process({token}, position++)) return stop ? Outcome::cancelled : Outcome::failed;
     }
     stats.ms = now_ms() - start;

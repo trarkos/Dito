@@ -1,23 +1,27 @@
 package io.github.trarkos.dito
 
-/** Ponte para o motor em C++. Só `cancel` e `progress` podem ser chamados de outra thread. */
+/** Ponte para o motor em C++. Só `cancel` e `partial` podem ser chamados de outra thread. */
 class Engine private constructor(private var handle: Long) {
-    class Lesson(val text: String, val outcome: Int, val seconds: Double, val tokensPerSecond: Double)
+    class Answer(val text: String, val outcome: Int, val tokensPerSecond: Double)
 
-    fun generate(prompt: String, grammar: String, vary: Boolean): Lesson {
+    /** base: parte fixa do pedido, sem texto da pessoa. saved: arquivo em que ela fica guardada, já lida. */
+    fun generate(base: String, saved: String, prompt: String, grammar: String, vary: Boolean): Answer {
         val stats = DoubleArray(5)
-        val bytes = generate(handle, prompt.toByteArray(), grammar.toByteArray(), MAX_TOKENS, vary, stats)
+        val bytes = generate(handle, base.toByteArray(), saved.toByteArray(), prompt.toByteArray(), grammar.toByteArray(), MAX_TOKENS, vary, stats)
         val speed = if (stats[4] > 0) stats[3] * 1000 / stats[4] else 0.0
-        return Lesson(String(bytes), stats[0].toInt(), (stats[2] + stats[4]) / 1000, speed)
+        return Answer(String(bytes), stats[0].toInt(), speed)
     }
 
-    @Synchronized fun progress(): Int = if (handle == 0L) 0 else progress(handle)
+    fun prepare(base: String, saved: String) = prepare(handle, base.toByteArray(), saved.toByteArray())
+
+    @Synchronized fun partial(): String = if (handle == 0L) "" else String(partial(handle))
     @Synchronized fun cancel() { if (handle != 0L) cancel(handle) }
     @Synchronized fun reset() { if (handle != 0L) reset(handle) }
     @Synchronized fun close() { if (handle != 0L) free(handle); handle = 0 }
 
-    private external fun generate(handle: Long, prompt: ByteArray, grammar: ByteArray, maxTokens: Int, vary: Boolean, stats: DoubleArray): ByteArray
-    private external fun progress(handle: Long): Int
+    private external fun generate(handle: Long, base: ByteArray, saved: ByteArray, prompt: ByteArray, grammar: ByteArray, maxTokens: Int, vary: Boolean, stats: DoubleArray): ByteArray
+    private external fun prepare(handle: Long, base: ByteArray, saved: ByteArray): Boolean
+    private external fun partial(handle: Long): ByteArray
     private external fun cancel(handle: Long)
     private external fun reset(handle: Long)
     private external fun free(handle: Long)

@@ -2,16 +2,18 @@
 
 Um professor de inglês gratuito, que roda **dentro do seu celular**. Você mostra uma mensagem em inglês; ele explica em português, dita a resposta e corrige o que você escreve.
 
-![Como o Dito deve ficar no Android](docs/telas/android-notificacao.png)
+## O que faz
 
-*Ilustração do plano. A leitura da tela e a notificação ainda não existem.*
-
-## O que já funciona
-
-- Selecionar um texto em outro app e escolher **Dito** no menu, ou usar **Compartilhar**.
-- Explicação em pedaços, com o português ao lado.
-- Ditado por voz, com correção palavra por palavra. A resposta só aparece depois que você tenta.
+- **Atalho nas notificações e botão rápido:** copie um texto em inglês e toque no Dito. A aula já começa.
+- **Ler a tela, se você permitir:** um toque no atalho mostra os textos em inglês que estão na tela; toque em um para entender.
+- **Menu de texto:** selecione um texto em outro app e escolha **Dito**, ou use **Compartilhar**.
+- Explicação em pedaços, com o português ao lado, que aparece enquanto é escrita.
+- Ditado por voz, com correção palavra por palavra. A resposta em inglês só aparece depois que você tenta.
 - Depois do primeiro download, tudo funciona sem internet. O texto não sai do aparelho.
+
+### Sobre ler a tela
+
+É opcional e vem desligado. Usa a permissão de Acessibilidade do Android, que é ampla; por isso, vale saber o que o Dito faz com ela: lê uma vez o texto visível, só quando você toca no atalho, pula campos de senha, não toca em nada e não guarda o que leu. O código está em [Reader.kt](android/app/src/main/java/io/github/trarkos/dito/Reader.kt). Alguns apps de banco podem não abrir com um serviço de acessibilidade ligado; dá para desligar nos ajustes do Dito.
 
 O projeto está em **fase de teste**. O professor é um modelo pequeno: ele erra, e a velocidade depende do celular.
 

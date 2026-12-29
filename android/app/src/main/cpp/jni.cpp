@@ -10,6 +10,11 @@ std::string text(JNIEnv * env, jbyteArray bytes) {
     env->GetByteArrayRegion(bytes, 0, static_cast<jsize>(out.size()), reinterpret_cast<jbyte *>(out.data()));
     return out;
 }
+jbyteArray bytes(JNIEnv * env, const std::string & text) {
+    jbyteArray out = env->NewByteArray(static_cast<jsize>(text.size()));
+    if (out) env->SetByteArrayRegion(out, 0, static_cast<jsize>(text.size()), reinterpret_cast<const jbyte *>(text.data()));
+    return out;
+}
 Engine * engine(jlong handle) { return reinterpret_cast<Engine *>(handle); }
 }  // namespace
 
@@ -30,20 +35,23 @@ Java_io_github_trarkos_dito_Engine_load(JNIEnv * env, jobject, jbyteArray path, 
 
 // Preenche stats com [resultado, tokens do pedido, ms do pedido, tokens escritos, ms da escrita].
 JNIEXPORT jbyteArray JNICALL
-Java_io_github_trarkos_dito_Engine_generate(JNIEnv * env, jobject, jlong handle, jbyteArray prompt, jbyteArray grammar,
-                                            jint max_tokens, jboolean vary, jdoubleArray stats) {
+Java_io_github_trarkos_dito_Engine_generate(JNIEnv * env, jobject, jlong handle, jbyteArray base, jbyteArray saved,
+                                            jbyteArray prompt, jbyteArray grammar, jint max_tokens, jboolean vary, jdoubleArray stats) {
     std::string out;
     Stats s;
-    const Outcome outcome = engine(handle)->generate(text(env, prompt), text(env, grammar), max_tokens, vary, out, s);
+    const Outcome outcome = engine(handle)->generate(text(env, base), text(env, saved), text(env, prompt), text(env, grammar), max_tokens, vary, out, s);
     const jdouble values[] = {double(int(outcome)), double(s.prompt_tokens), s.prompt_ms, double(s.tokens), s.ms};
     env->SetDoubleArrayRegion(stats, 0, 5, values);
-    jbyteArray result = env->NewByteArray(static_cast<jsize>(out.size()));
-    if (result) env->SetByteArrayRegion(result, 0, static_cast<jsize>(out.size()), reinterpret_cast<const jbyte *>(out.data()));
-    return result;
+    return bytes(env, out);
 }
 
-JNIEXPORT jint JNICALL
-Java_io_github_trarkos_dito_Engine_progress(JNIEnv *, jobject, jlong handle) { return engine(handle)->progress(); }
+JNIEXPORT jboolean JNICALL
+Java_io_github_trarkos_dito_Engine_prepare(JNIEnv * env, jobject, jlong handle, jbyteArray base, jbyteArray saved) {
+    return engine(handle)->prepare(text(env, base), text(env, saved));
+}
+
+JNIEXPORT jbyteArray JNICALL
+Java_io_github_trarkos_dito_Engine_partial(JNIEnv * env, jobject, jlong handle) { return bytes(env, engine(handle)->partial()); }
 
 JNIEXPORT void JNICALL
 Java_io_github_trarkos_dito_Engine_cancel(JNIEnv *, jobject, jlong handle) { engine(handle)->cancel(); }
