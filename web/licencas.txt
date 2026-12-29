@@ -1,4 +1,4 @@
-Dito
+Papadito
 Código sob Apache 2.0: https://github.com/trarkos/Dito
 
 Este arquivo reúne as licenças do que vem dentro do app ou é baixado por ele.
@@ -232,7 +232,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 ======================================================================
 
-Apache License 2.0 (Dito, Qwen3.5 e outros)
+Apache License 2.0 (Papadito, Qwen3.5 e outros)
 
 Apache License
                            Version 2.0, January 2004

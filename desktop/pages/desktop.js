@@ -72,10 +72,10 @@
   const settings = make(`<dialog aria-labelledby="settings-title">
     <h2 id="settings-title">Ajustes</h2>
     <div class="option"><h3><label for="voice">Voz em inglês</label></h3><div class="line"><select id="voice"></select><button id="try-voice">Ouvir</button></div><p class="note" id="voice-note" role="status"></p></div>
-    <div class="option"><h3><label for="keys">Teclas de atalho</label></h3><select id="keys"></select><p class="note">T chama o Dito, A marca uma área e P pausa.</p><p class="error" id="busy-keys"></p></div>
-    <div class="option"><h3>Pausar</h3><p class="note">Pausado, o Dito não lê a tela, não fala e devolve a memória do professor.</p><button id="pause"></button></div>
-    <div class="option"><button id="quit">Sair do Dito</button></div>
-    <div class="option"><h3>Sobre o Dito</h3><p class="note">Gratuito e de código aberto: github.com/trarkos/Dito. Seus textos não são guardados nem enviados. O professor é um modelo de IA e pode errar.</p><button id="tour">Ver a apresentação</button><details id="licenses"><summary>Licenças</summary><pre class="note"></pre></details></div>
+    <div class="option"><h3><label for="keys">Teclas de atalho</label></h3><select id="keys"></select><p class="note">T chama o Papadito, A marca uma área e P pausa.</p><p class="error" id="busy-keys"></p></div>
+    <div class="option"><h3>Pausar</h3><p class="note">Pausado, o Papadito não lê a tela, não fala e devolve a memória do professor.</p><button id="pause"></button></div>
+    <div class="option"><button id="quit">Sair do Papadito</button></div>
+    <div class="option"><h3>Sobre o Papadito</h3><p class="note">Gratuito e de código aberto: github.com/trarkos/Dito. Seus textos não são guardados nem enviados. O professor é um modelo de IA e pode errar.</p><button id="tour">Ver a apresentação</button><details id="licenses"><summary>Licenças</summary><pre class="note"></pre></details></div>
     <button class="main" id="close-settings">Pronto</button>
   </dialog>`);
   document.body.append(settings);
@@ -96,7 +96,7 @@
   });
 
   const setup = make('<div id="setup" hidden><h3>Falta baixar o professor</h3><p id="setup-text" role="status"></p><div class="row"><button class="main" id="download">Baixar (2,6 GB)</button><button id="stop-download">Cancelar</button></div></div>');
-  const stopped = make('<div class="card" id="stopped" hidden><p>O Dito está pausado.</p><button class="main">Voltar</button></div>');
+  const stopped = make('<div class="card" id="stopped" hidden><p>O Papadito está pausado.</p><button class="main">Voltar</button></div>');
   document.querySelector('[data-tab=read]').prepend(setup, stopped);
   stopped.querySelector('button').addEventListener('click', () => call('pause', false));
   $('download').addEventListener('click', () => call('download'));
@@ -109,7 +109,7 @@
     const { state, percent, problem } = status.model;
     setup.hidden = state === 'ready';
     $('setup-text').textContent = {
-      missing: problem || 'É só uma vez. Depois disso, o Dito funciona sem internet.',
+      missing: problem || 'É só uma vez. Depois disso, o Papadito funciona sem internet.',
       downloading: `Baixando: ${percent}%. Você pode continuar usando o computador.`,
       checking: 'Conferindo o arquivo…',
     }[state] ?? '';
@@ -152,7 +152,7 @@
     limit: { read: 600, write: 200 },
     // Apresentação da primeira abertura: o que a arara diz e a lista de cada passo.
     intro: [
-      { says: ['Oi, eu sou o Dito!', 'Seu professor de inglês, de graça.'], list: ['Explico textos em inglês, pedaço por pedaço.', 'Ajudo você a responder: eu dito, você escreve e eu corrijo.', 'Corrijo seu inglês e tenho frases prontas para o dia a dia.'] },
+      { says: ['Oi, eu sou o Papadito!', 'Seu professor de inglês, de graça.'], list: ['Explico textos em inglês, pedaço por pedaço.', 'Ajudo você a responder: eu dito, você escreve e eu corrijo.', 'Corrijo seu inglês e tenho frases prontas para o dia a dia.'] },
       { says: ['Como me chamar', 'Escolha o jeito mais fácil para você.'], list: ['Na barra de baixo, clique em "Marcar área" e arraste em volta do texto.', 'Ou copie um texto e clique em "Usar o que copiei".', 'Pausado, eu não leio a tela, não falo e libero a memória.'] },
       { says: ['Seus textos são só seus', 'E eu também posso errar.'], list: ['Nada do que você lê ou escreve sai do computador nem fica guardado.', 'Só uso a internet para baixar o professor, uma vez: 2,6 GB.', 'Sou uma IA. Confira antes de usar em algo importante.'] },
     ],
@@ -162,7 +162,7 @@
       no_model: 'Baixe o professor primeiro, ou treine com o exemplo.',
       no_memory: 'Não consegui abrir o professor. Feche outros programas e tente de novo.',
       too_long: 'O texto é grande demais. Use um pedaço menor.',
-      paused: 'O Dito está pausado. Clique em "Voltar" para continuar.',
+      paused: 'O Papadito está pausado. Clique em "Voltar" para continuar.',
       cancelled: 'A aula foi interrompida.',
     },
     receive: () => {

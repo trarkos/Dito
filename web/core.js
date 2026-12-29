@@ -1,4 +1,4 @@
-// Lógica pura do Dito: correção do ditado, pedido ao professor e validação da aula.
+// Lógica pura do Papadito: correção do ditado, pedido ao professor e validação da aula.
 import { PHRASES } from './phrases.js';
 import { changesOf, daysIn, helpFor, knownPt, lost, lostInEnglish, mustAsk, readyReply, ruleFor, tipFor } from './tips.js';
 

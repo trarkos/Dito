@@ -22,9 +22,9 @@ jobs:
       fail-fast: false
       matrix: { parte: [1, 2, 3] }
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - run: npm test
-      - uses: actions/cache@v6
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: professor.gguf
           key: modelo-${{ env.MODEL_SHA }}
@@ -38,7 +38,7 @@ jobs:
           cmake --build build-cli --target dito-motor -j"$(nproc)"
       - name: Fazer aulas de verdade
         run: node tests/lessons.mjs . "$(find build-cli -name dito-motor -type f | head -1)" ${{ matrix.parte }}/3 | tee aulas.txt; exit "${PIPESTATUS[0]}"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with: { name: 'aulas-${{ matrix.parte }}', path: aulas.txt }
 
@@ -48,14 +48,14 @@ jobs:
     strategy:
       matrix: { abi: [arm64-v8a, x86_64] }
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-java@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with: { distribution: temurin, java-version: 17 }
-      - uses: gradle/actions/setup-gradle@v6
-        with: { gradle-version: 8.14.3 }
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
+        with: { gradle-version: 9.9.4 }
       - run: gradle --no-daemon -p android :app:lintVitalRelease :app:assembleRelease -Pabi=${{ matrix.abi }}
       - run: mv android/app/build/outputs/apk/release/app-release.apk dito-${{ matrix.abi }}.apk && ls -l *.apk
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with: { name: 'apk-${{ matrix.abi }}', path: 'dito-*.apk' }
 
   celular-virtual:
@@ -63,10 +63,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with: { name: apk-x86_64 }
-      - uses: actions/cache@v6
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: professor.gguf
           key: modelo-${{ env.MODEL_SHA }}
@@ -75,7 +75,7 @@ jobs:
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-      - uses: reactivecircus/android-emulator-runner@v2
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
           api-level: 35
           arch: x86_64
@@ -85,7 +85,7 @@ jobs:
           disk-size: 8G
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           script: bash tests/emulator.sh dito-x86_64.apk professor.gguf telas
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with: { name: telas, path: telas }
 
@@ -96,13 +96,13 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with: { name: apk-arm64-v8a }
       - run: |
-          mv dito-arm64-v8a.apk dito.apk
-          sha256sum dito.apk > dito.apk.sha256
-          gh release create "$GITHUB_REF_NAME" dito.apk dito.apk.sha256 --repo "$GITHUB_REPOSITORY" --prerelease \
-            --title "Dito $GITHUB_REF_NAME (teste)" \
-            --notes "Versão de teste para Android 10 ou mais novo. Baixe **dito.apk** no celular e abra. No primeiro uso, o app baixa o professor (2,6 GB) pelo Wi-Fi. Quem já tem uma versão anterior instala por cima e não baixa o professor de novo."
+          mv dito-arm64-v8a.apk papadito.apk
+          sha256sum papadito.apk > papadito.apk.sha256
+          gh release create "$GITHUB_REF_NAME" papadito.apk papadito.apk.sha256 --repo "$GITHUB_REPOSITORY" --prerelease \
+            --title "Papadito $GITHUB_REF_NAME (teste)" \
+            --notes "Versão de teste para Android 10 ou mais novo. Baixe **papadito.apk** no celular e abra. No primeiro uso, o app baixa o professor (2,6 GB) pelo Wi-Fi. Quem já tem uma versão anterior instala por cima e não baixa o professor de novo."
         env:
           GH_TOKEN: ${{ github.token }}

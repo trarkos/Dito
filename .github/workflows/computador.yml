@@ -15,20 +15,24 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/cache@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         id: pronto
         with:
           path: desktop/motor
           key: motor-${{ hashFiles('android/app/src/main/cpp/**', '.github/workflows/computador.yml') }}
-      - uses: ilammy/msvc-dev-cmd@v1
-        if: steps.pronto.outputs.cache-hit != 'true'
       - name: Montar o motor
         if: steps.pronto.outputs.cache-hit != 'true'
         shell: pwsh
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           $ErrorActionPreference = 'Stop'
+          # Liga o compilador do Visual Studio, que já vem na máquina.
+          $vs = & "${env:ProgramFiles(x86)}/Microsoft Visual Studio/Installer/vswhere.exe" -latest -products * -property installationPath
+          cmd /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" >nul && set" | ForEach-Object {
+            $name, $value = $_ -split '=', 2
+            if ($name -and $null -ne $value) { Set-Item -LiteralPath "env:$name" -Value $value }
+          }
           cmake -S android/app/src/main/cpp -B b -G Ninja -DCMAKE_BUILD_TYPE=Release -DDITO_DESKTOP=ON
           # Monta tudo: os cálculos por tipo de processador são carregados ao abrir, não são dependências do motor.
           cmake --build b
@@ -37,7 +41,7 @@ jobs:
           foreach ($name in 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll') { Copy-Item "C:/Windows/System32/$name" desktop/motor }
           if (-not (Test-Path desktop/motor/ggml-cpu-*.dll)) { throw 'Faltam os cálculos por tipo de processador.' }
       - run: Get-ChildItem desktop/motor
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with: { name: motor, path: desktop/motor }
 
   instalador:
@@ -46,35 +50,36 @@ jobs:
     timeout-minutes: 30
     defaults: { run: { working-directory: desktop } }
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with: { node-version: 24, cache: npm, cache-dependency-path: desktop/package-lock.json }
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with: { name: motor, path: desktop/motor }
+      - run: npm audit --audit-level=high
       - run: npm ci
       - run: npm test
       - run: npm run voz
       - run: npm run dist
-      - uses: actions/upload-artifact@v7
-        with: { name: instalador, path: desktop/dist/Dito-Instalador.exe }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with: { name: instalador, path: desktop/dist/Papadito-Instalador.exe }
 
   testar:
     needs: instalador
     runs-on: windows-2025
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with: { node-version: 24 }
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with: { name: instalador }
       - name: Instalar sem administrador e testar
         shell: pwsh
         run: |
-          Start-Process -Wait ./Dito-Instalador.exe -ArgumentList '/S'
-          node desktop/tests/app.mjs "$env:LOCALAPPDATA/Programs/dito/Dito.exe" telas
+          Start-Process -Wait ./Papadito-Instalador.exe -ArgumentList '/S'
+          node desktop/tests/app.mjs "$env:LOCALAPPDATA/Programs/papadito/Papadito.exe" telas
           exit $LASTEXITCODE
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with: { name: telas-computador, path: telas }
 
@@ -85,12 +90,12 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with: { name: instalador }
       - run: |
-          sha256sum Dito-Instalador.exe > Dito-Instalador.exe.sha256
-          gh release create "$GITHUB_REF_NAME" Dito-Instalador.exe Dito-Instalador.exe.sha256 --repo "$GITHUB_REPOSITORY" --prerelease \
-            --title "Dito para Windows ${GITHUB_REF_NAME#pc-} (teste)" \
-            --notes "Versão de teste para Windows 10 ou 11 de 64 bits, com 16 GB de memória de preferência. Baixe **Dito-Instalador.exe** e abra. No primeiro uso, o app baixa o professor (2,6 GB). O instalador ainda não tem assinatura digital, por isso o Windows mostra um aviso."
+          sha256sum Papadito-Instalador.exe > Papadito-Instalador.exe.sha256
+          gh release create "$GITHUB_REF_NAME" Papadito-Instalador.exe Papadito-Instalador.exe.sha256 --repo "$GITHUB_REPOSITORY" --prerelease \
+            --title "Papadito para Windows ${GITHUB_REF_NAME#pc-} (teste)" \
+            --notes "Versão de teste para Windows 10 ou 11 de 64 bits, com 16 GB de memória de preferência. Baixe **Papadito-Instalador.exe** e abra. No primeiro uso, o app baixa o professor (2,6 GB). O instalador ainda não tem assinatura digital, por isso o Windows mostra um aviso."
         env:
           GH_TOKEN: ${{ github.token }}

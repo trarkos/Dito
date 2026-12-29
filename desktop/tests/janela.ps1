@@ -1,4 +1,4 @@
-# Janela com uma mensagem de mentira, para o Dito ler da tela.
+# Janela com uma mensagem de mentira, para o Papadito ler da tela.
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 $form = New-Object Windows.Forms.Form
 $form.Text = 'Mensagens'

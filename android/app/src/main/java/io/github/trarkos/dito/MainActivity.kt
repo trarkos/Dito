@@ -140,7 +140,7 @@ class MainActivity : Activity() {
         if (focused && pasteNext) paste(false)
     }
 
-    /** inside: a pessoa já estava no Dito, então não há outro app atrás para mostrar. */
+    /** inside: a pessoa já estava no Papadito, então não há outro app atrás para mostrar. */
     private fun paste(inside: Boolean) {
         pasteNext = false
         val copied = getSystemService(ClipboardManager::class.java).primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this)
@@ -282,7 +282,7 @@ class MainActivity : Activity() {
         @JavascriptInterface fun hush() { voice?.stop() }
 
         @JavascriptInterface fun copy(text: String) = runOnUiThread {
-            getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Dito", text))
+            getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Papadito", text))
         }
 
         @JavascriptInterface fun take(): String = synchronized(this@MainActivity) { arrived?.toString().orEmpty().also { arrived = null } }
@@ -314,7 +314,7 @@ class MainActivity : Activity() {
 
         @JavascriptInterface fun addTile() = runOnUiThread {
             if (Build.VERSION.SDK_INT >= 33) getSystemService(StatusBarManager::class.java).requestAddTileService(
-                ComponentName(this@MainActivity, ReadTile::class.java), "Ler com o Dito",
+                ComponentName(this@MainActivity, ReadTile::class.java), "Ler com o Papadito",
                 Icon.createWithResource(this@MainActivity, R.drawable.glyph), mainExecutor,
             ) {}
         }

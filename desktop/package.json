@@ -1,11 +1,11 @@
 {
-  "name": "dito",
-  "productName": "Dito",
+  "name": "papadito",
+  "productName": "Papadito",
   "version": "0.4.0",
   "private": true,
   "type": "module",
   "license": "Apache-2.0",
-  "author": "Dito",
+  "author": "Papadito",
   "description": "Professor de inglês gratuito e aberto, que roda no próprio computador",
   "main": "src/main.mjs",
   "scripts": {
@@ -21,14 +21,16 @@
   },
   "devDependencies": {
     "electron": "45.8.2",
-    "electron-builder": "26.18.0"
+    "electron-builder": "26.18.1"
   },
   "overrides": {
     "sharp": "$sharp",
-    "tar": "8.2.3"
+    "tar": "8.2.3",
+    "app-builder-lib": { "minimatch": "11.0.31", "semver": "7.8.6" },
+    "@electron/universal": { "minimatch": "11.0.31" }
   },
   "build": {
-    "appId": "io.github.trarkos.dito",
+    "appId": "io.github.trarkos.papadito",
     "asar": false,
     "npmRebuild": false,
     "files": [
@@ -49,6 +51,6 @@
     ],
     "extraFiles": [{ "from": "motor", "to": ".", "filter": ["msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll"] }],
     "win": { "icon": "pages/icon.png" },
-    "nsis": { "oneClick": true, "perMachine": false, "include": "installer.nsh", "artifactName": "Dito-Instalador.exe", "installerLanguages": ["pt_BR"], "language": "1046" }
+    "nsis": { "oneClick": true, "perMachine": false, "include": "installer.nsh", "artifactName": "Papadito-Instalador.exe", "installerLanguages": ["pt_BR"], "language": "1046" }
   }
 }

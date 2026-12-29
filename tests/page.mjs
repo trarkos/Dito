@@ -1,5 +1,5 @@
 // Abre a página no Edge sem janela, com um professor de mentira, e faz as aulas de ponta a ponta.
-// Uso: npm run test:page [-- pasta-para-imagens]. Não chama o Claude.
+// Uso: npm run test:page [-- pasta-para-imagens]. Não chama nenhuma IA.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
@@ -57,8 +57,8 @@ const phone = () => {
     downloadModel: () => { state = 'ready'; },
     stopDownload() {},
     prepare: (bases) => { window.prepared = JSON.parse(bases).length; },
-    teach: (id, base, turn, grammar, marks) => {
-      window.asked.push({ turn, grammar, marks });
+    teach: (id, base, turn, grammar, marks, retry) => {
+      window.asked.push({ turn, grammar, marks, retry });
       if (state !== 'ready') return setTimeout(() => window.dito.reply(id, false, 'no_model'), 10);
       const text = window.lessons.shift();
       half = text.slice(0, 21);
@@ -142,7 +142,7 @@ try {
   assert.ok(await run('document.getElementById("use-copied").hidden'), 'atalhos do celular não valem na página');
   await look('1-inicio');
 
-  // Exemplo: não chama o Claude, revela só depois de 3 erros e termina com a frase inteira.
+  // Exemplo: não chama o professor, revela só depois de 3 erros e termina com a frase inteira.
   await click('#example');
   await on('learn');
   assert.ok(!(await text('body')).includes('doing'), 'a resposta apareceu antes do ditado');
@@ -257,7 +257,7 @@ try {
   await write('yes I could');
   await look('6-ditado-escuro');
 
-  // Dentro do app, em uma tela menor que a do POCO: texto vindo de outro app, professor e voz do aparelho.
+  // Dentro do app, em uma tela menor que a de um celular comum: texto vindo de outro app, professor e voz do aparelho.
   await size(407, 592);
   await send('Page.addScriptToEvaluateOnNewDocument', { source: `(${phone})()` });
   await send('Page.navigate', { url: `${url}app.html` });
@@ -359,6 +359,15 @@ try {
   await click('#expand');
   assert.equal(await run('window.over'), false);
   await fits('14-app-entender');
+
+  // Refazer: pede de novo, mesmo com a resposta guardada, e mostra a nova.
+  await run('window.lessons.unshift("Em português:\\n1. Você consegue vir à minha festa\\n2. no sábado?")');
+  await click('#redo');
+  await until('/consegue/.test(document.getElementById("chunks").textContent) && document.getElementById("reply").offsetHeight > 0');
+  assert.equal(await run('window.asked.at(-1).retry'), true);
+  await run('window.lessons.unshift("Em português:\\n1. Você pode vir à minha festa\\n2. no sábado?")');
+  await click('#redo');
+  await until('/pode vir/.test(document.getElementById("chunks").textContent) && document.getElementById("reply").offsetHeight > 0');
   await click('#copy-pt');
   await until('window.copied === "Você pode vir à minha festa no sábado?"');
 

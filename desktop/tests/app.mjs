@@ -1,5 +1,5 @@
 // Abre o app instalado, baixa o professor, faz aulas de verdade, lê uma área da tela, fala e pausa.
-// Uso: node tests/app.mjs caminho/Dito.exe pasta-das-imagens
+// Uso: node tests/app.mjs caminho/Papadito.exe pasta-das-imagens
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync } from 'node:fs';

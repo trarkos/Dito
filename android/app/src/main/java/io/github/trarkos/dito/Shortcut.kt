@@ -9,7 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.Icon
 
-/** Notificação fixa: deixa o Dito a um toque, sem nada rodando por trás. */
+/** Notificação fixa: deixa o Papadito a um toque, sem nada rodando por trás. */
 object Shortcut {
     private const val ID = 1
     private const val CHANNEL = "atalho"
@@ -26,7 +26,7 @@ object Shortcut {
 
     fun refresh(context: Context) {
         if (!on(context)) return
-        val channel = NotificationChannel(CHANNEL, "Atalho do Dito", NotificationManager.IMPORTANCE_LOW)
+        val channel = NotificationChannel(CHANNEL, "Atalho do Papadito", NotificationManager.IMPORTANCE_LOW)
         channel.setShowBadge(false)
         manager(context).createNotificationChannel(channel)
         val reads = Reader.allowed(context)
@@ -35,7 +35,7 @@ object Shortcut {
             .setSmallIcon(icon)
             .setColor(context.getColor(R.color.blue))
             .setContentTitle(if (reads) "Toque para ler esta tela" else "Copie um texto em inglês e toque aqui")
-            .setContentText(if (reads) "O Dito só lê quando você toca." else "O Dito explica na hora.")
+            .setContentText(if (reads) "O Papadito só lê quando você toca." else "O Papadito explica na hora.")
             .setContentIntent(readIntent(context))
             .setOngoing(true)
             .setShowWhen(false)

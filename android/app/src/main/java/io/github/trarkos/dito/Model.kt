@@ -28,7 +28,7 @@ class Model(private val context: Context) {
         }
         part.delete()
         val request = DownloadManager.Request(Uri.parse(URL))
-            .setTitle("Dito: baixando o professor")
+            .setTitle("Papadito: baixando o professor")
             .setAllowedOverMetered(false)
             .setDestinationUri(Uri.fromFile(part))
         saved.edit().putLong(ID, downloads.enqueue(request)).apply()

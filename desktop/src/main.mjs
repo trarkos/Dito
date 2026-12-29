@@ -1,4 +1,4 @@
-// Dito para Windows: barra, marcação da tela e painel da aula. Não digita, não clica e não envia nada em outro programa.
+// Papadito para Windows: barra, marcação da tela e painel da aula. Não digita, não clica e não envia nada em outro programa.
 import { app, BrowserWindow, clipboard, desktopCapturer, globalShortcut, ipcMain, Menu, nativeImage, net, protocol, screen, session, Tray, utilityProcess } from 'electron';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
@@ -14,7 +14,7 @@ const WEB = packed ? join(packed, 'web') : here('../../web/');
 const FONTS = packed ? join(packed, 'fonts') : here('../../android/app/src/main/assets/fonts/');
 const MOTOR = packed ? join(packed, 'motor', 'dito-motor.exe') : here('../motor/dito-motor.exe');
 const VOICE = packed ? join(packed, 'voz') : here('../voz/');
-const DATA = process.env.DITO_TESTE || join(process.env.LOCALAPPDATA || app.getPath('appData'), 'Dito');
+const DATA = process.env.DITO_TESTE || join(process.env.LOCALAPPDATA || app.getPath('appData'), 'Papadito');
 app.setPath('userData', DATA);
 mkdirSync(join(DATA, 'prontos'), { recursive: true });
 
@@ -54,7 +54,7 @@ class Helper {
 
   ask(order) {
     if (!this.child) {
-      const child = utilityProcess.fork(here('worker.mjs'), [this.kind, ...this.args], { serviceName: `Dito ${this.kind}`, stdio: process.env.DITO_TESTE ? 'inherit' : 'ignore' });
+      const child = utilityProcess.fork(here('worker.mjs'), [this.kind, ...this.args], { serviceName: `Papadito ${this.kind}`, stdio: process.env.DITO_TESTE ? 'inherit' : 'ignore' });
       child.on('message', ({ id, value, error }) => {
         const call = this.waiting.get(id);
         this.waiting.delete(id);
@@ -97,7 +97,7 @@ const speak = async ({ text, rate }) => {
 // ---- Janelas
 const window = (page, options) => {
   const view = new BrowserWindow({
-    show: false, title: 'Dito', icon: here('../pages/icon.png'), ...options,
+    show: false, title: 'Papadito', icon: here('../pages/icon.png'), ...options,
     webPreferences: { preload: here('preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false, autoplayPolicy: 'no-user-gesture-required' },
   });
   view.setMenu(null);
@@ -295,14 +295,14 @@ else {
     }
 
     tray = new Tray(nativeImage.createFromPath(here('../pages/icon.png')).resize({ width: 32, height: 32 }));
-    tray.setToolTip('Dito');
+    tray.setToolTip('Papadito');
     tray.on('click', () => arrive({}));
     tray.setContextMenu(Menu.buildFromTemplate([
-      { label: 'Chamar o Dito', click: () => arrive({}) },
+      { label: 'Chamar o Papadito', click: () => arrive({}) },
       { label: 'Marcar área', click: mark },
       { label: 'Pausar ou voltar', click: () => setPaused(!paused) },
       { type: 'separator' },
-      { label: 'Sair do Dito', click: () => app.quit() },
+      { label: 'Sair do Papadito', click: () => app.quit() },
     ]));
     setKeys();
     setInterval(() => { if (model.state) tell(); }, 1000);

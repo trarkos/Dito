@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<title>Dito, professor de inglês</title>
+<title>Papadito, professor de inglês</title>
 <meta name="claude:search" content="Professor de inglês em português. A pessoa cola um texto em inglês ou diz em português o que quer escrever; a página explica em pedaços, dita a resposta em inglês por voz e corrige o que foi escrito, palavra por palavra. Uma arara-azul fala em um balão, sobre fundo pêssego. Também: treino de ditado, tutor de inglês, dictation practice.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=Baloo+2:wght@700;800&display=swap">
@@ -18,7 +18,7 @@
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
 </svg>
 <header>
-  <div class="top"><h1>Dito</h1></div>
+  <div class="top"><h1>Papadito</h1></div>
   <div class="scene" id="scene">
     <svg viewBox="0 0 200 190" aria-hidden="true">
       <g id="bird">
@@ -54,7 +54,7 @@
       <textarea id="text"></textarea>
       <div class="row"><button data-goal="understand" class="main">Explicar</button><button data-goal="teach">Treinar</button></div>
       <div id="recent"><h3>Últimas aulas</h3><div class="strip"></div></div>
-      <p class="note" id="privacy">O texto é enviado ao Claude pela sua conta, e cada aula usa o limite do seu plano. Não cole textos do trabalho sem autorização da empresa.</p>
+      <p class="note" id="privacy">O texto é enviado ao serviço de IA da sua conta, e cada aula usa o limite do seu plano. Não cole textos do trabalho sem autorização da empresa.</p>
     </div>
     <div class="tab" data-tab="write">
       <label for="draft">O que você quer dizer?</label>
@@ -91,6 +91,7 @@
       <button class="main" id="reply">Responder</button>
       <button id="train">Treinar</button>
       <button id="copy-pt">Copiar tradução</button>
+      <button id="redo" title="Pedir de novo ao professor">Refazer</button>
       <button id="cancel">Cancelar</button>
       <button class="back quiet">Voltar</button>
     </div>
@@ -176,7 +177,7 @@ const icon = (name) => {
 };
 const fail = (text) => { $('error').textContent = text; };
 
-// Voz: a do Claude e, se faltar, a do navegador.
+// Voz: a do aparelho e, se faltar, a do navegador.
 const tts = window.claude?.use ? window.claude.use('tts').catch(() => null) : Promise.resolve(null);
 let voice = null;
 tts.then((found) => { voice = found; });
@@ -221,7 +222,7 @@ const part = () => state.lesson.replyParts[state.part];
 const speech = () => {
   const { step, lesson, goal, misses, shown, work, lines, fix } = state;
   if (step === 'intro') return app.intro[state.part].says;
-  const waiting = ['Deixa eu pensar…', app?.busy ?? 'Leva alguns segundos. Na primeira vez, o claude.ai pede sua permissão.'];
+  const waiting = ['Deixa eu pensar…', app?.busy ?? 'Leva alguns segundos. Na primeira vez, a página pede sua permissão.'];
   if (step === 'ask') {
     return {
       read: ['Oi! O que vamos ler?', 'Um toque e eu explico.'],
@@ -383,6 +384,8 @@ const drawLesson = () => {
   $('reply').hidden = $('train').hidden = busy || ready;
   $('copy-pt').hidden = busy || !lesson.chunks.length || ready;
   $('cancel').hidden = !busy;
+  // No treino e no exemplo, não há um pedido para repetir.
+  $('redo').hidden = busy || !state.source || goal === 'teach';
 };
 const drawRespond = () => {
   const { source, lesson, work } = state;
@@ -411,7 +414,7 @@ let sheet = null;
 const draw = () => {
   const { step } = state;
   for (const id of ['intro', 'ask', 'pick', 'learn', 'respond', 'dictate', 'fix', 'done']) $(id).hidden = id !== step;
-  // A folha só serve para ler; para escrever, o Dito abre inteiro.
+  // A folha só serve para ler; para escrever, o Papadito abre inteiro.
   const now = state.sheet && ['pick', 'learn'].includes(step);
   document.body.classList.toggle('sheet', now);
   if (now !== sheet) app?.sheet?.(now);
@@ -442,15 +445,15 @@ const go = (changes) => {
 };
 
 const REASONS = {
-  not_granted: 'O claude.ai não recebeu permissão para usar o Claude nesta página. Recarregue a página e permita para criar aulas.',
+  not_granted: 'A página não recebeu permissão para usar o professor. Recarregue e permita para criar aulas.',
   rate_limited: 'O limite do seu plano foi atingido por enquanto. Tente mais tarde; o exemplo continua funcionando.',
   ...app?.reasons,
 };
 
-/** Faz um pedido ao professor. Devolve { answer }, { message } se não deu certo ou null se foi cancelado. */
-const ask = async (order, onText) => {
+/** Faz um pedido ao professor. again: pede de novo, com outra resposta. Devolve { answer }, { message } se não deu certo ou null se foi cancelado. */
+const ask = async (order, onText, again = false) => {
   const key = JSON.stringify(order);
-  if (answered.has(key)) {
+  if (answered.has(key) && !again) {
     request?.abort();
     return { answer: structuredClone(answered.get(key)) };
   }
@@ -460,14 +463,14 @@ const ask = async (order, onText) => {
   try {
     const sample = window.claude?.use ? await window.claude.use('sample') : null;
     if (control.signal.aborted) return null;
-    if (!sample) return { message: 'O Claude não está disponível aqui. Abra esta página no claude.ai, com a sua conta conectada.' };
+    if (!sample) return { message: 'O professor não está disponível aqui. Use o app do Papadito.' };
     const { base, turn } = buildPrompt(order);
     // Uma nova tentativa se vier fora do formato ou se um número, dia ou "não" sumir. Nunca mais que isso.
     let kept = null;
     for (let i = 0; i < 2; i++) {
       const { text } = app
-        ? await sample({ base, turn, grammar: grammarFor(order), marks: marksFor(order), retry: i > 0, signal: control.signal, onText })
-        : await sample(base + turn, { signal: control.signal, cache: i === 0 });
+        ? await sample({ base, turn, grammar: grammarFor(order), marks: marksFor(order), retry: again || i > 0, signal: control.signal, onText })
+        : await sample(base + turn, { signal: control.signal, cache: !again && i === 0 });
       if (control.signal.aborted) return null;
       const answer = parseAnswer(text, order);
       if (answer && (!kept || !answer.doubts?.length)) kept = answer;
@@ -481,7 +484,7 @@ const ask = async (order, onText) => {
     return { message: 'A aula veio incompleta duas vezes. Tente um texto menor ou diga o que quer responder.' };
   } catch (error) {
     if (control.signal.aborted) return null;
-    return { message: REASONS[error?.code] ?? app?.failed ?? 'Não consegui falar com o Claude. Confira a internet e tente de novo.' };
+    return { message: REASONS[error?.code] ?? app?.failed ?? 'Não consegui falar com o professor. Confira a internet e tente de novo.' };
   }
 };
 
@@ -489,14 +492,16 @@ const ask = async (order, onText) => {
 const clearSpeed = () => { if ($('speed')) $('speed').textContent = ''; };
 
 /** Prepara a resposta. want: o que a pessoa quer dizer, em português; vazio para o professor sugerir. */
-const respond = async (want) => {
+let wanted = '';
+const respond = async (want, again) => {
   const { source } = state;
-  state.lesson.questionPt = '';
+  wanted = want;
+  Object.assign(state.lesson, { questionPt: '', replyPt: '', replyParts: [] });
   go({ work: 'reply' });
   clearSpeed();
-  const ready = want ? null : readyAnswer(source);
+  const ready = want || again ? null : readyAnswer(source);
   if (ready) request?.abort();
-  const result = ready ? { answer: ready } : await ask({ kind: want ? 'answer' : 'reply', text: source, want, tone });
+  const result = ready ? { answer: ready } : await ask({ kind: want ? 'answer' : 'reply', text: source, want, tone }, null, again);
   if (!result) return;
   $('answer').value = result.answer ? '' : want;
   Object.assign(state.lesson, result.answer);
@@ -504,20 +509,20 @@ const respond = async (want) => {
   if (result.message) fail(result.message);
 };
 
-const explain = async (goal, source) => {
+const explain = async (goal, source, again) => {
   const before = { ...state };
   const { lines, all: every, outside, sheet: over } = state;
   $('answer').value = '';
   go({ ...fresh(), lines, all: every, outside, sheet: over, step: 'learn', goal, source, work: 'explain', lesson: { ...EMPTY, ...explained('', source) } });
   clearSpeed();
-  const ready = readyMade(source);
+  const ready = again ? null : readyMade(source);
   if (ready) request?.abort();
   const result = ready ? { answer: ready } : await ask({ kind: 'explain', text: source }, (raw) => {
     const { chunks, tipPt } = explained(raw, source);
     Object.assign(state.lesson, { chunks, tipPt });
     drawSpeech();
     drawLesson();
-  });
+  }, again);
   if (!result) return;
   if (result.message) {
     go(before);
@@ -540,9 +545,9 @@ const practice = (pt, en) => {
   openPart(0);
 };
 
-const compose = async (source) => {
+const compose = async (source, again) => {
   go({ ...fresh(), step: 'learn', goal: 'write', source, work: 'reply', lesson: { ...EMPTY, replyPt: source } });
-  const result = await ask({ kind: 'write', text: source, tone });
+  const result = await ask({ kind: 'write', text: source, tone }, null, again);
   if (!result) return;
   if (result.message) {
     go(fresh());
@@ -643,6 +648,12 @@ $('find').addEventListener('input', drawPhrases);
 $('example').addEventListener('click', () => go({ ...fresh(), step: 'learn', goal: 'reply', lesson: { ...EMPTY, ...EXAMPLE } }));
 $('all-lines').addEventListener('click', () => { state.all = true; draw(); });
 $('cancel').addEventListener('click', back);
+$('redo').addEventListener('click', () => {
+  const { goal, source, lesson } = state;
+  if (goal === 'write') compose(source, true);
+  else if (lesson.replyParts.length) respond(wanted, true);
+  else explain('understand', source, true);
+});
 $('reply').addEventListener('click', () => { request?.abort(); go({ step: 'respond', work: '', word: null }); });
 $('train').addEventListener('click', () => { request?.abort(); state.work = ''; train(); });
 $('suggest').addEventListener('click', () => respond(''));
@@ -765,7 +776,7 @@ if (app) {
   app.tour = () => { request?.abort(); go({ ...fresh(), step: 'intro' }); };
   app.fail = fail;
   app.reset = () => { request?.abort(); go(fresh()); };
-  /** Botão "voltar" do celular. false: sai do Dito e volta para o app de antes. */
+  /** Botão "voltar" do celular. false: sai do Papadito e volta para o app de antes. */
   app.back = () => {
     const { step, outside, lines, lesson } = state;
     const leaves = step === 'ask' || step === 'intro' || step === 'pick' || (outside && !lines && step === 'learn' && !lesson.replyParts.length);

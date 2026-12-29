@@ -63,7 +63,7 @@
   // Ajustes: atalho, leitura da tela e voz.
   const gear = make('<button id="gear" aria-label="Ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.500"/><circle cx="8" cy="17" r="2.500"/></svg></button>');
   document.querySelector('.top').append(gear);
-  const card = make('<div class="card" id="shortcut-card" hidden><p>Deixe o Dito nas notificações, a um toque.</p><button class="main">Ligar</button></div>');
+  const card = make('<div class="card" id="shortcut-card" hidden><p>Deixe o Papadito nas notificações, a um toque.</p><button class="main">Ligar</button></div>');
   document.querySelector('[data-tab=read]').append(card);
   $('use-copied').addEventListener('click', () => native.paste());
   $('read-screen').addEventListener('click', () => {
@@ -72,13 +72,13 @@
   });
   const settings = make(`<dialog aria-labelledby="settings-title">
     <h2 id="settings-title">Ajustes</h2>
-    <div class="option"><h3>Atalho nas notificações</h3><p class="note">Copie um texto, puxe a cortina e toque no Dito. A aula já começa.</p><button id="set-shortcut"></button></div>
-    <div class="option"><h3>Ler a tela, sem copiar</h3><p class="note">O Dito lê o texto que está na tela só quando você toca no atalho. Usa a permissão de Acessibilidade do Android. Alguns apps de banco podem não abrir com ela ligada; nesse caso, desligue aqui.</p>
-      <ol class="note" id="reader-steps"><li>Toque em "Ligar" e procure "Dito: ler a tela".</li><li>Se o Android disser que é uma configuração restrita, volte, toque em "Liberar", abra os três pontinhos e permita as configurações restritas.</li></ol>
+    <div class="option"><h3>Atalho nas notificações</h3><p class="note">Copie um texto, puxe a cortina e toque no Papadito. A aula já começa.</p><button id="set-shortcut"></button></div>
+    <div class="option"><h3>Ler a tela, sem copiar</h3><p class="note">O Papadito lê o texto que está na tela só quando você toca no atalho. Usa a permissão de Acessibilidade do Android. Alguns apps de banco podem não abrir com ela ligada; nesse caso, desligue aqui.</p>
+      <ol class="note" id="reader-steps"><li>Toque em "Ligar" e procure "Papadito: ler a tela".</li><li>Se o Android disser que é uma configuração restrita, volte, toque em "Liberar", abra os três pontinhos e permita as configurações restritas.</li></ol>
       <div class="row"><button id="set-reader"></button><button id="free-reader">Liberar</button></div></div>
     <div class="option" id="tile-option"><h3>Botão nas configurações rápidas</h3><p class="note">Fica ao lado do Wi-Fi e da lanterna.</p><button id="add-tile">Colocar botão</button></div>
     <div class="option"><h3><label for="voice">Voz em inglês</label></h3><div class="line"><select id="voice"></select><button id="try-voice">Ouvir</button></div><p class="note" id="voice-note" role="status"></p></div>
-    <div class="option"><h3>Sobre o Dito</h3><p class="note">Gratuito e de código aberto: github.com/trarkos/Dito. Seus textos não são guardados nem enviados. O professor é um modelo de IA e pode errar.</p><button id="tour">Ver a apresentação</button><details id="licenses"><summary>Licenças</summary><pre class="note"></pre></details></div>
+    <div class="option"><h3>Sobre o Papadito</h3><p class="note">Gratuito e de código aberto: github.com/trarkos/Dito. Seus textos não são guardados nem enviados. O professor é um modelo de IA e pode errar.</p><button id="tour">Ver a apresentação</button><details id="licenses"><summary>Licenças</summary><pre class="note"></pre></details></div>
     <button class="main" id="close-settings">Pronto</button>
   </dialog>`);
   document.body.append(settings);
@@ -132,8 +132,8 @@
     limit: { read: 600, write: 200 },
     // Apresentação da primeira abertura: o que a arara diz e a lista de cada passo.
     intro: [
-      { says: ['Oi, eu sou o Dito!', 'Seu professor de inglês, de graça.'], list: ['Explico textos em inglês, pedaço por pedaço.', 'Ajudo você a responder: eu dito, você escreve e eu corrijo.', 'Corrijo seu inglês e tenho frases prontas para o dia a dia.'] },
-      { says: ['Como me chamar', 'Escolha o jeito mais fácil para você.'], list: ['Copie um texto e toque no Dito, nas notificações.', 'Ou selecione o texto em outro app e escolha "Dito".', 'Ou deixe que eu leia a tela, só quando você tocar. Ligue em Ajustes.'] },
+      { says: ['Oi, eu sou o Papadito!', 'Seu professor de inglês, de graça.'], list: ['Explico textos em inglês, pedaço por pedaço.', 'Ajudo você a responder: eu dito, você escreve e eu corrijo.', 'Corrijo seu inglês e tenho frases prontas para o dia a dia.'] },
+      { says: ['Como me chamar', 'Escolha o jeito mais fácil para você.'], list: ['Copie um texto e toque no Papadito, nas notificações.', 'Ou selecione o texto em outro app e escolha "Papadito".', 'Ou deixe que eu leia a tela, só quando você tocar. Ligue em Ajustes.'] },
       { says: ['Seus textos são só seus', 'E eu também posso errar.'], list: ['Nada do que você lê ou escreve sai do celular nem fica guardado.', 'Só uso a internet para baixar o professor, uma vez: 2,6 GB.', 'Sou uma IA. Confira antes de usar em algo importante.'] },
     ],
     busy: 'Tudo acontece no seu celular, sem internet.',
@@ -168,7 +168,7 @@
     const { state, percent, problem } = JSON.parse(native.modelStatus());
     setup.hidden = state === 'ready';
     const text = {
-      missing: problem || 'É só uma vez. Depois disso, o Dito funciona sem internet.',
+      missing: problem || 'É só uma vez. Depois disso, o Papadito funciona sem internet.',
       waiting: `Esperando o Wi-Fi. Já baixou ${percent}%.`,
       downloading: `Baixando: ${percent}%. Você pode sair do app.`,
       checking: 'Conferindo o arquivo…',
