@@ -55,9 +55,9 @@ class Reader : AccessibilityService() {
         following = Follow(this) { following = null; listenTo(null) }.also { it.start() }
     }
 
-    /** O app que está na frente, sem contar teclado, barras do sistema e o próprio balão. */
-    fun inFront(): String? = windows.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
-        .maxByOrNull { it.layer }?.root?.packageName?.toString()
+    /** Os apps que estão na tela, do mais à frente ao mais atrás, sem o Papadito, o teclado e as barras do sistema. */
+    fun onScreen(): List<AccessibilityNodeInfo> = windows.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
+        .sortedByDescending { it.layer }.mapNotNull { it.root }.filter { it.packageName != null && it.packageName.toString() != packageName }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) { event?.let { following?.changed(it) } }
     override fun onInterrupt() = Unit
@@ -70,8 +70,7 @@ class Reader : AccessibilityService() {
 
     /** Espera a cortina de notificações fechar e o app de baixo voltar a aparecer. */
     private fun attempt(left: Int) {
-        val root = windows.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
-            .sortedByDescending { it.layer }.mapNotNull { it.root }.firstOrNull { it.packageName != packageName }
+        val root = onScreen().firstOrNull()
         if (root == null) {
             if (left > 0) clock.postDelayed({ attempt(left - 1) }, 200) else show(emptyList())
             return

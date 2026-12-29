@@ -67,16 +67,17 @@ class Follow(private val reader: Reader, private val ended: () -> Unit) {
 
     /** Confere uma vez por segundo se a pessoa continua no app escolhido. */
     private fun watch() {
-        val now = reader.inFront()
+        val apps = reader.onScreen()
         if (target == null) {
-            if (now != null && now != reader.packageName) {
-                target = now
-                reader.listenTo(now)
+            val root = apps.firstOrNull()
+            if (root != null) {
+                target = root.packageName.toString()
+                reader.listenTo(target)
                 // Pode já haver algo escrito no campo.
-                read(reader.rootInActiveWindow?.takeIf { it.packageName?.toString() == now }?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT))
+                read(root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.takeIf { it.isEditable })
             } else if (++away > 8) return stop()
         } else {
-            away = if (now == target) 0 else away + 1
+            away = if (apps.any { it.packageName.toString() == target }) 0 else away + 1
             if (away >= 3 || ++quiet > MAX_QUIET) return stop()
         }
         clock.postDelayed(::watch, 1000)
@@ -84,7 +85,7 @@ class Follow(private val reader: Reader, private val ended: () -> Unit) {
 
     fun changed(event: AccessibilityEvent) {
         if (!open || target == null || event.packageName?.toString() != target || event.isPassword) return
-        read(event.source)
+        read(event.source ?: return)
     }
 
     private fun read(node: AccessibilityNodeInfo?) {

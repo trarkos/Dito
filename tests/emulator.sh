@@ -65,6 +65,7 @@ sleep 8 # daqui em diante sem uiautomator, que suspende a leitura
 adb shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2))
 sleep 4
 shot 1b-balao
+adb shell dumpsys accessibility > "$out/acessibilidade.txt" || true
 adb shell input text 'Sorry%sfor%sthe%slete'
 sleep 4
 shot 1c-balao-erro
