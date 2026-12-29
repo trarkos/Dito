@@ -1,0 +1,48 @@
+{
+  "name": "dito",
+  "productName": "Dito",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "author": "Dito",
+  "description": "Professor de inglês gratuito e aberto, que roda no próprio computador",
+  "main": "src/main.mjs",
+  "scripts": {
+    "voz": "node scripts/voz.mjs",
+    "dev": "electron .",
+    "test": "node --test tests/unit.test.mjs",
+    "dist": "electron-builder --win nsis --x64 --publish never"
+  },
+  "dependencies": {
+    "@arcships/light-ocr": "0.5.9",
+    "kokoro-js": "1.2.1"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "io.github.trarkos.dito",
+    "asar": false,
+    "npmRebuild": false,
+    "files": [
+      "src/**",
+      "pages/**",
+      "package.json",
+      "!node_modules/onnxruntime-node/bin/napi-v*/{darwin,linux}/**",
+      "!node_modules/onnxruntime-node/bin/napi-v*/win32/arm64/**",
+      "!**/*.map"
+    ],
+    "extraResources": [
+      { "from": "../web", "to": "web" },
+      { "from": "../android/app/src/main/assets/fonts", "to": "fonts" },
+      { "from": "motor", "to": "motor" },
+      { "from": "voz", "to": "voz" },
+      { "from": "../LICENSE", "to": "LICENSE.txt" }
+    ],
+    "extraFiles": [{ "from": "motor", "to": ".", "filter": ["msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll"] }],
+    "win": { "icon": "pages/icon.png" },
+    "nsis": { "oneClick": true, "perMachine": false, "include": "installer.nsh", "artifactName": "Dito-Instalador.exe", "installerLanguages": ["pt_BR"], "language": "1046" }
+  }
+}

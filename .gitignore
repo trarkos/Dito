@@ -6,3 +6,6 @@ local.properties
 *.apk
 *.gguf
 *.log
+desktop/motor/
+desktop/voz/
+desktop/dist/

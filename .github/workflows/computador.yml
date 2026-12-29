@@ -1,0 +1,96 @@
+name: Computador
+on:
+  push:
+    branches: [main, computador]
+    tags: ['pc-v*']
+    paths: ['desktop/**', 'web/**', 'android/app/src/main/cpp/**', '.github/workflows/computador.yml']
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  motor:
+    runs-on: windows-2025
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        id: pronto
+        with:
+          path: desktop/motor
+          key: motor-${{ hashFiles('android/app/src/main/cpp/**', '.github/workflows/computador.yml') }}
+      - uses: ilammy/msvc-dev-cmd@v1
+        if: steps.pronto.outputs.cache-hit != 'true'
+      - name: Montar o motor
+        if: steps.pronto.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $ErrorActionPreference = 'Stop'
+          cmake -S android/app/src/main/cpp -B b -G Ninja -DCMAKE_BUILD_TYPE=Release -DDITO_DESKTOP=ON
+          cmake --build b --target dito-motor
+          # Os cálculos por tipo de processador são carregados ao abrir, então não são dependências do motor.
+          cmake --build b --target ggml-cpu
+          New-Item -ItemType Directory -Force desktop/motor | Out-Null
+          Get-ChildItem b -Recurse -Include dito-motor.exe, *.dll | Copy-Item -Destination desktop/motor
+          foreach ($name in 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll') { Copy-Item "C:/Windows/System32/$name" desktop/motor }
+      - run: Get-ChildItem desktop/motor
+      - uses: actions/upload-artifact@v7
+        with: { name: motor, path: desktop/motor }
+
+  instalador:
+    needs: motor
+    runs-on: windows-2025
+    timeout-minutes: 30
+    defaults: { run: { working-directory: desktop } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: desktop/package-lock.json }
+      - uses: actions/download-artifact@v7
+        with: { name: motor, path: desktop/motor }
+      - run: npm ci
+      - run: npm test
+      - run: npm run voz
+      - run: npm run dist
+      - uses: actions/upload-artifact@v7
+        with: { name: instalador, path: desktop/dist/Dito-Instalador.exe }
+
+  testar:
+    needs: instalador
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - uses: actions/download-artifact@v7
+        with: { name: instalador }
+      - name: Instalar sem administrador e testar
+        shell: pwsh
+        run: |
+          Start-Process -Wait ./Dito-Instalador.exe -ArgumentList '/S'
+          node desktop/tests/app.mjs "$env:LOCALAPPDATA/Programs/dito/Dito.exe" telas
+          exit $LASTEXITCODE
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: telas-computador, path: telas }
+
+  publicar:
+    if: startsWith(github.ref, 'refs/tags/pc-v')
+    needs: testar
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with: { name: instalador }
+      - run: |
+          sha256sum Dito-Instalador.exe > Dito-Instalador.exe.sha256
+          gh release create "$GITHUB_REF_NAME" Dito-Instalador.exe Dito-Instalador.exe.sha256 --repo "$GITHUB_REPOSITORY" --prerelease \
+            --title "Dito para Windows ${GITHUB_REF_NAME#pc-} (teste)" \
+            --notes "Versão de teste para Windows 10 ou 11 de 64 bits, com 16 GB de memória de preferência. Baixe **Dito-Instalador.exe** e abra. No primeiro uso, o app baixa o professor (2,6 GB). O instalador ainda não tem assinatura digital, por isso o Windows mostra um aviso."
+        env:
+          GH_TOKEN: ${{ github.token }}

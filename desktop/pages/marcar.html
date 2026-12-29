@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Dito: marcar área</title>
+<link rel="stylesheet" href="fonts.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;height:100vh;overflow:hidden;cursor:crosshair;user-select:none;font:600 20px "Atkinson Hyperlegible Next","Segoe UI",sans-serif;color:#fff;background:#0a103001}
+#dim{position:fixed;inset:0;background:#0a103099}
+#cut{position:fixed;outline:3px solid #ffd23f;border-radius:6px;box-shadow:0 0 0 9999px #0a103099}
+p{position:fixed;top:12%;left:0;right:0;margin:0;text-align:center;pointer-events:none;text-shadow:0 1px 6px #0a1030}
+#tools{position:fixed;display:flex;gap:8px}
+button{font:600 16px "Atkinson Hyperlegible Next","Segoe UI",sans-serif;min-height:46px;padding:8px 20px;border:0;border-radius:24px;background:#e4eaff;color:#2f49d1;cursor:pointer;white-space:nowrap}
+.main{background:#2f49d1;color:#fff}
+:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="dim"></div>
+<div id="cut" hidden></div>
+<p>Arraste em volta da mensagem. Esc cancela.</p>
+<div id="tools" hidden><button class="main" id="use">Usar esta área</button><button id="cancel">Cancelar</button></div>
+<script>
+const $ = (id) => document.getElementById(id);
+const { call } = window.ditoPC;
+let from = null;
+let area = null;
+const draw = () => {
+  $('cut').hidden = !area;
+  $('dim').hidden = Boolean(area);
+  if (area) for (const [key, name] of [['x', 'left'], ['y', 'top'], ['width', 'width'], ['height', 'height']]) $('cut').style[name] = `${area[key]}px`;
+};
+addEventListener('pointerdown', (event) => {
+  if (event.target.closest('#tools')) return;
+  from = event;
+  area = null;
+  $('tools').hidden = true;
+  draw();
+});
+addEventListener('pointermove', (event) => {
+  if (!from) return;
+  area = { x: Math.min(from.clientX, event.clientX), y: Math.min(from.clientY, event.clientY), width: Math.abs(from.clientX - event.clientX), height: Math.abs(from.clientY - event.clientY) };
+  draw();
+});
+addEventListener('pointerup', () => {
+  if (!from) return;
+  from = null;
+  if (!area || area.width < 10 || area.height < 10) { area = null; return draw(); }
+  const tools = $('tools');
+  tools.hidden = false;
+  const below = area.y + area.height + 14;
+  tools.style.left = `${Math.max(12, Math.min(area.x, innerWidth - tools.offsetWidth - 12))}px`;
+  tools.style.top = `${below + tools.offsetHeight + 12 < innerHeight ? below : Math.max(12, area.y - tools.offsetHeight - 14)}px`;
+  $('use').focus();
+});
+$('use').addEventListener('click', () => call('area', area));
+$('cancel').addEventListener('click', () => call('unmark'));
+addEventListener('keydown', (event) => { if (event.key === 'Escape') call('unmark'); });
+</script>
+</body>
+</html>

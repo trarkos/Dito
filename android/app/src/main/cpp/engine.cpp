@@ -1,5 +1,6 @@
 #include "engine.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
@@ -93,7 +94,7 @@ int Engine::recall(const std::string & base, const std::string & saved, bool & r
     if (!process(tokens, 0)) return 0;
     const std::string part = saved + ".parte";
     if (llama_state_seq_save_file(ctx, part.c_str(), 0, tokens.data(), tokens.size()) == 0 ||
-        std::rename(part.c_str(), saved.c_str()) != 0) {
+        (std::remove(saved.c_str()), std::rename(part.c_str(), saved.c_str())) != 0) {
         std::remove(part.c_str());
     }
     return count;

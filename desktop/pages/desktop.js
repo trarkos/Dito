@@ -1,0 +1,163 @@
+// Liga as telas de web/ ao computador: professor, voz, cópia, marcação da tela e ajustes.
+(() => {
+  const { call, onText, onArrive, onStatus } = window.ditoPC;
+  const $ = (id) => document.getElementById(id);
+  const make = (html) => {
+    const box = document.createElement('template');
+    box.innerHTML = html;
+    return box.content.firstElementChild;
+  };
+  const number = (value) => value.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+
+  const writing = new Map();
+  onText(({ id, text }) => writing.get(id)?.(text));
+  const sample = async ({ base, turn, grammar, retry, signal, onText: show }) => {
+    const id = crypto.randomUUID();
+    const start = performance.now();
+    let first = 0;
+    $('speed').textContent = '';
+    writing.set(id, (text) => {
+      first ||= performance.now() - start;
+      show?.(text);
+    });
+    const stop = () => call('cancel', id);
+    signal.addEventListener('abort', stop);
+    try {
+      const lesson = await call('teach', { id, base, turn, grammar, retry });
+      if (lesson.code) throw lesson;
+      const total = performance.now() - start;
+      $('speed').textContent = `Começou em ${number((first || total) / 1000)} s e terminou em ${number(total / 1000)} s (${number(lesson.speed)} tokens/s).`;
+      return { text: lesson.text };
+    } finally {
+      writing.delete(id);
+      signal.removeEventListener('abort', stop);
+    }
+  };
+
+  let sound;
+  let playing;
+  let turn = 0;
+  const hush = () => {
+    turn++;
+    try { playing?.stop(); } catch { /* já tinha acabado */ }
+  };
+  const speak = async (text, { rate }) => {
+    hush();
+    const mine = turn;
+    const { audio, hertz } = await call('speak', { text, rate });
+    document.body.dataset.spoken = String(audio.length / hertz);
+    if (mine !== turn) return;
+    sound ??= new AudioContext();
+    await sound.resume();
+    const buffer = sound.createBuffer(1, audio.length, hertz);
+    buffer.copyToChannel(audio, 0);
+    playing = Object.assign(sound.createBufferSource(), { buffer });
+    playing.connect(sound.destination);
+    await new Promise((resolve) => {
+      playing.onended = resolve;
+      playing.start();
+    });
+  };
+  window.claude = { use: async (name) => ({ sample, tts: { speak, stop: hush } })[name] ?? null };
+  Object.defineProperty(navigator, 'clipboard', { value: { writeText: (text) => call('copy', text) } });
+
+  $('privacy').textContent = 'O texto não sai do seu computador. O professor pode errar.';
+  $('learn').querySelector('.foot').before(make('<p id="speed" class="note"></p>'));
+  $('read-screen').querySelector('span').replaceChildren('Marcar área', Object.assign(document.createElement('small'), { textContent: 'De qualquer janela' }));
+  $('use-copied').addEventListener('click', () => call('paste'));
+  $('read-screen').addEventListener('click', () => call('mark'));
+
+  const gear = make('<button id="gear" aria-label="Ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.500"/><circle cx="8" cy="17" r="2.500"/></svg></button>');
+  document.querySelector('.top').append(gear);
+  const settings = make(`<dialog aria-labelledby="settings-title">
+    <h2 id="settings-title">Ajustes</h2>
+    <div class="option"><h3><label for="voice">Voz em inglês</label></h3><div class="line"><select id="voice"></select><button id="try-voice">Ouvir</button></div><p class="note" id="voice-note" role="status"></p></div>
+    <div class="option"><h3><label for="keys">Teclas de atalho</label></h3><select id="keys"></select><p class="note">T chama o Dito, A marca uma área e P pausa.</p><p class="error" id="busy-keys"></p></div>
+    <div class="option"><h3>Pausar</h3><p class="note">Pausado, o Dito não lê a tela, não fala e devolve a memória do professor.</p><button id="pause"></button></div>
+    <div class="option"><button id="quit">Sair do Dito</button></div>
+    <button class="main" id="close-settings">Pronto</button>
+  </dialog>`);
+  document.body.append(settings);
+  gear.addEventListener('click', () => settings.showModal());
+  $('close-settings').addEventListener('click', () => settings.close());
+  $('voice').addEventListener('change', () => call('voice', $('voice').value));
+  $('keys').addEventListener('change', () => call('keys', $('keys').value));
+  $('quit').addEventListener('click', () => call('quit'));
+  $('try-voice').addEventListener('click', () => {
+    $('voice-note').textContent = 'Preparando a voz…';
+    speak('Hi! How was your day? I would love to hear about it.', { rate: 1 })
+      .then(() => { $('voice-note').textContent = ''; }, () => { $('voice-note').textContent = 'Não consegui tocar a voz. Tente de novo.'; });
+  });
+
+  const setup = make('<div id="setup" hidden><h3>Falta baixar o professor</h3><p id="setup-text" role="status"></p><div class="row"><button class="main" id="download">Baixar (2,6 GB)</button><button id="stop-download">Cancelar</button></div></div>');
+  const stopped = make('<div class="card" id="stopped" hidden><p>O Dito está pausado.</p><button class="main">Voltar</button></div>');
+  document.querySelector('[data-tab=read]').prepend(setup, stopped);
+  stopped.querySelector('button').addEventListener('click', () => call('pause', false));
+  $('download').addEventListener('click', () => call('download'));
+  $('stop-download').addEventListener('click', () => call('stopDownload'));
+
+  let now = null;
+  const draw = (status) => {
+    const before = now;
+    now = status;
+    const { state, percent, problem } = status.model;
+    setup.hidden = state === 'ready';
+    $('setup-text').textContent = {
+      missing: problem || 'É só uma vez. Depois disso, o Dito funciona sem internet.',
+      downloading: `Baixando: ${percent}%. Você pode continuar usando o computador.`,
+      checking: 'Conferindo o arquivo…',
+    }[state] ?? '';
+    $('download').hidden = state !== 'missing';
+    $('stop-download').hidden = state !== 'downloading';
+    stopped.hidden = !status.paused;
+    $('use-copied').disabled = $('read-screen').disabled = status.paused;
+    $('pause').textContent = status.paused ? 'Voltar' : 'Pausar agora';
+    $('pause').onclick = () => call('pause', !status.paused);
+    if (status.paused && !before?.paused) hush();
+    if ($('voice').options.length !== status.voices.length) $('voice').replaceChildren(...status.voices.map(({ id, name }) => new Option(name, id)));
+    $('voice').value = status.voice;
+    if (!$('keys').options.length) $('keys').replaceChildren(...status.allKeys.map((keys) => new Option(`${keys} + T, A ou P`, keys)));
+    $('keys').value = status.keys;
+    $('busy-keys').textContent = status.busyKeys.length ? `Em uso por outro programa: ${status.busyKeys.join(', ')}. Escolha outra opção.` : '';
+    if (state === 'ready' && before?.model.state !== 'ready') call('prepare', window.dito.bases);
+  };
+
+  const waiting = [];
+  const take = (what) => {
+    settings.close();
+    const { text, copied, problem, reading, tab } = what;
+    if (tab) return document.querySelector(`[data-open=${tab}]`).click();
+    if (reading) {
+      window.dito.reset();
+      document.querySelector('[data-open=read]').click();
+      $('says').textContent = 'Lendo a área…';
+      $('more').textContent = 'Leva só um instante.';
+      return;
+    }
+    if (problem || (copied && !text)) {
+      window.dito.reset();
+      return window.dito.fail(problem ?? 'Você ainda não copiou nenhum texto. Copie em outro programa e tente de novo.');
+    }
+    if (text) window.dito.open(text, false);
+  };
+  onArrive((what) => { if (window.dito.open) take(what); else waiting.push(what); });
+
+  window.dito = {
+    limit: { read: 600, write: 200 },
+    busy: 'Tudo acontece no seu computador, sem internet.',
+    failed: 'O professor não conseguiu montar a aula. Tente de novo ou use um texto menor.',
+    reasons: {
+      no_model: 'Baixe o professor primeiro, ou treine com o exemplo.',
+      no_memory: 'Não consegui abrir o professor. Feche outros programas e tente de novo.',
+      too_long: 'O texto é grande demais. Use um pedaço menor.',
+      paused: 'O Dito está pausado. Clique em "Voltar" para continuar.',
+      cancelled: 'A aula foi interrompida.',
+    },
+    receive: () => {
+      onStatus(draw);
+      call('status').then(draw);
+      for (const what of waiting.splice(0)) take(what);
+    },
+  };
+  addEventListener('keydown', (event) => { if (event.key === 'Escape' && !settings.open) window.dito.back(); });
+})();

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Dito</title>
+<link rel="stylesheet" href="fonts.css">
+<style>
+:root{color-scheme:light dark}
+*{box-sizing:border-box}
+body{margin:0;height:100vh;display:grid;place-items:center;overflow:hidden;user-select:none;font:600 16px "Atkinson Hyperlegible Next","Segoe UI",sans-serif}
+#bar{display:flex;align-items:center;gap:7px;padding:7px 16px 7px 7px;border-radius:34px;background:light-dark(#fff,#1a2247);color:light-dark(#14204a,#eef1ff);box-shadow:0 3px 12px #14204a66;white-space:nowrap}
+#logo{width:50px;height:50px;border-radius:50%;background:#ffd23f;overflow:hidden;-webkit-app-region:drag}
+#logo svg{display:block;width:46px;margin:5px 2px}
+button{font:inherit;min-height:46px;padding:8px 15px;border:0;border-radius:24px;background:light-dark(#e4eaff,#26316a);color:light-dark(#2f49d1,#a9b9ff);cursor:pointer}
+button:hover{filter:brightness(.96)}
+button:disabled{opacity:.5;cursor:default}
+.main{background:light-dark(#2f49d1,#a9b9ff);color:light-dark(#fff,#121a45)}
+#pause{display:flex;align-items:center;gap:8px;background:none;padding-inline:6px;min-width:118px;color:light-dark(#0f6b4a,#7fdba6)}
+#pause i{width:40px;height:23px;border-radius:12px;background:currentColor;position:relative}
+#pause i::after{content:"";position:absolute;top:3px;left:20px;width:17px;height:17px;border-radius:50%;background:light-dark(#fff,#121a45)}
+#pause[aria-checked=false]{color:light-dark(#53608a,#b4bce0)}
+#pause[aria-checked=false] i::after{left:3px}
+:focus-visible{outline:3px solid #ffd23f;outline-offset:1px}
+</style>
+</head>
+<body>
+<div id="bar">
+  <span id="logo" title="Arraste para mover"><!--arara--></span>
+  <button class="main" id="open">Chamar o Dito</button>
+  <button id="mark">Marcar área</button>
+  <button id="write">Escrever</button>
+  <button id="phrases">Frases</button>
+  <button id="pause" role="switch" aria-checked="true"><i></i><span>Ativo</span></button>
+</div>
+<script>
+const { call, onStatus } = window.ditoPC;
+const $ = (id) => document.getElementById(id);
+let paused = false;
+const draw = (status) => {
+  paused = status.paused;
+  $('pause').setAttribute('aria-checked', String(!paused));
+  $('pause').querySelector('span').textContent = paused ? 'Pausado' : 'Ativo';
+  $('mark').disabled = paused;
+  for (const [id, key] of [['open', 'T'], ['mark', 'A'], ['pause', 'P']]) $(id).title = `${status.keys}+${key}`;
+};
+onStatus(draw);
+call('status').then(draw);
+$('open').addEventListener('click', () => call('open'));
+$('mark').addEventListener('click', () => call('mark'));
+$('write').addEventListener('click', () => call('tab', 'write'));
+$('phrases').addEventListener('click', () => call('tab', 'phrases'));
+$('pause').addEventListener('click', () => call('pause', !paused));
+</script>
+</body>
+</html>
