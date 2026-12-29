@@ -45,12 +45,16 @@ const count = (what, quietly) => {
   run('tracerpt', trace, '-o', join(folder, 'a.xml'), '-of', 'XML', '-y');
   const raw = readFileSync(join(folder, 'a.xml'));
   const text = raw[0] === 0xff ? raw.toString('utf16le') : raw.toString('utf8');
-  return text.toLowerCase().split(PROVIDER).length - 1;
+  // O nome de cada evento, para saber o que sobrou.
+  return text.split('<Event ').slice(1).filter((event) => event.toLowerCase().includes(PROVIDER))
+    .map((event) => event.match(/<Task>([^<]*)</)?.[1] || event.match(/<EventName>([^<]*)</)?.[1] || event.slice(0, 1500));
 };
+const left = [];
 for (const what of ['voz', 'ocr']) {
   const before = count(what, false);
   const after = count(what, true);
-  console.log(`${what}: ${before} eventos sem desligar, ${after} depois de desligar`);
-  assert.ok(before > 0, 'a medição não viu nada, então não prova nada');
-  assert.equal(after, 0, 'o registro continua ligado');
+  console.log(`${what}, sem desligar: ${before.join(', ')}\n${what}, depois de desligar: ${after.join(', ') || 'nenhum'}`);
+  assert.ok(before.length > 0, 'a medição não viu nada, então não prova nada');
+  left.push(...after);
 }
+assert.deepEqual(left, [], 'o registro continua ligado');
