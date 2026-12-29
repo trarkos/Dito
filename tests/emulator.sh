@@ -22,11 +22,22 @@ wait_for() { # expressão, segundos
   echo "Não apareceu: $1"
   return 1
 }
+# Rola a tela até o botão aparecer inteiro e só então toca nele.
 tap() {
-  local box
-  box=$(screen | tr '>' '\n' | grep -F "\"$1\"" | grep -oE 'bounds="[^"]+"' | head -1 | grep -oE '[0-9]+' | tr '\n' ' ')
-  read -r x1 y1 x2 y2 <<< "$box"
-  adb shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2))
+  local box x1 y1 x2 y2
+  for _ in 1 2 3 4 5 6 7 8; do
+    box=$(screen | tr '>' '\n' | grep -F "\"$1\"" | grep -oE 'bounds="[^"]+"' | head -1 | grep -oE '[0-9]+' | tr '\n' ' ' || true)
+    read -r x1 y1 x2 y2 <<< "$box" || true
+    echo "Botão $1: ${box:-fora da tela}"
+    if [ -n "$box" ] && [ $((y2 - y1)) -ge 100 ]; then
+      adb shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2))
+      return 0
+    fi
+    adb shell input swipe 610 1650 610 1050 600
+    sleep 1
+  done
+  echo "Não consegui tocar em: $1"
+  return 1
 }
 
 # Tela do POCO X7 Pro, para os botões aparecerem como no celular de verdade.
