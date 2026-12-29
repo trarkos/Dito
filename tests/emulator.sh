@@ -52,6 +52,11 @@ allow_reader() {
 }
 speed() { screen | grep -oE 'Começou em [^"]+' | head -1 || true; }
 
+# O celular virtual às vezes avisa que a tela inicial dele travou, por cima do app. O travamento do Papadito é conferido em healthy.
+adb shell settings put global hide_error_dialogs 1
+healthy() {
+  if adb logcat -d -b main,crash,system | grep -E "ANR in $app|Process: $app,"; then echo 'O Papadito travou ou fechou sozinho.'; return 1; fi
+}
 adb shell wm size 1220x2712
 adb shell wm density 480
 adb install -r "$apk"
@@ -169,6 +174,7 @@ wait_for 'Usar o que copiei' 30
 shot 7-letra-grande
 adb shell settings put system font_scale 1.0
 
+healthy
 echo 'Versão completa: fez aulas com texto de outro app e com a leitura da tela, conferiu o que foi digitado em outro app e abriu com a letra grande.'
 exit 0
 fi
@@ -278,4 +284,5 @@ shot 16-foto
 echo "Lido na foto: $(marked | tr '\n' '|')"
 marked | grep -qi 'bring your own bag' || { echo 'Não leu o texto da foto.'; exit 1; }
 adb logcat -d | grep -oE 'imagem [0-9]+x[0-9]+: .*' | tail -4
+healthy
 echo 'Versão simples: fez aulas, leu a tela pela arara e pela notificação, desligou e leu uma foto.'
