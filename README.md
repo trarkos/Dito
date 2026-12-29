@@ -7,7 +7,12 @@ Um professor de inglês gratuito, que roda **dentro do seu celular**. Você most
 - **Atalho nas notificações e botão rápido:** copie um texto em inglês e toque no Dito. A aula já começa.
 - **Ler a tela, se você permitir:** um toque no atalho mostra os textos em inglês que estão na tela; toque em um para entender.
 - **Menu de texto:** selecione um texto em outro app e escolha **Dito**, ou use **Compartilhar**.
-- Explicação em pedaços, com o português ao lado, que aparece enquanto é escrita.
+- **Por cima do app:** a explicação abre em uma folha, e a conversa continua visível atrás.
+- Explicação em pedaços, com o português ao lado, que aparece enquanto é escrita. Toque em uma palavra para ouvir e saber o que ela quer dizer ali.
+- **Respostas rápidas:** escolha "Sim", "Não posso", "Talvez" ou "Aviso depois", ou diga do seu jeito, em tom normal, com amigo ou formal.
+- **Corrigir meu inglês:** mostra onde está o erro e por quê, antes de mostrar a frase certa.
+- **Frases prontas**, com busca, para treinar na hora.
+- **Últimas aulas**, só enquanto o app está aberto. Nada fica guardado.
 - Ditado por voz, com correção palavra por palavra. A resposta em inglês só aparece depois que você tenta.
 - Depois do primeiro download, tudo funciona sem internet. O texto não sai do aparelho.
 

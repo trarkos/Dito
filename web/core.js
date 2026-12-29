@@ -187,7 +187,17 @@ Resposta: Parabéns! Que ótima notícia!
 Inglês: Congratulations! That's great news!${TURN}`,
   answer: `${INTRO}
 
-O aluno recebeu a mensagem e disse em português o que quer responder. Depois de "Inglês:", escreva essa resposta em inglês simples e natural. Não acrescente nada que ele não disse.
+O aluno recebeu a mensagem e disse em português o que quer responder. Depois de "Inglês:", escreva essa resposta em inglês simples e natural. Não acrescente nada que ele não disse. Se houver uma linha "Jeito:", escreva desse jeito.
+
+Exemplo:
+<mensagem>
+Can you join the call at ten?
+</mensagem>
+<intencao>
+Não posso, tenho outra reunião.
+</intencao>
+Jeito: formal e muito educado
+Inglês: I'm afraid I can't, as I have another meeting.
 
 Exemplo:
 <mensagem>
@@ -208,7 +218,7 @@ Ainda não, estou na metade.
 Inglês: Not yet, I'm halfway through.${TURN}`,
   write: `${INTRO}
 
-O aluno disse em português o que quer escrever. Depois de "Inglês:", escreva o mesmo em inglês simples e natural, sem acrescentar nem tirar nada. Na linha seguinte, depois de "Dica:", explique em português uma palavra em inglês que você usou.
+O aluno disse em português o que quer escrever. Depois de "Inglês:", escreva o mesmo em inglês simples e natural, sem acrescentar nem tirar nada. Se houver uma linha "Jeito:", escreva desse jeito. Na linha seguinte, depois de "Dica:", explique em português uma palavra em inglês que você usou.
 
 Exemplo:
 <intencao>
@@ -216,17 +226,63 @@ Bom dia! Hoje não vou poder ir, estou doente.
 </intencao>
 Inglês: Good morning! I can't go today. I'm sick.
 Dica: 'Sick' quer dizer doente.${TURN}`,
+  fix: `${INTRO}
+
+O aluno tentou escrever em inglês. Depois de "Corrigido:", escreva a mensagem dele em inglês correto e natural, mudando só o que for preciso. Se já estiver certa, repita igual. Na linha seguinte, depois de "Dica:", explique em português o erro mais importante; se não houver erro, diga que está certo.
+
+Exemplo:
+<mensagem>
+I have 30 years old and I live in Brazil.
+</mensagem>
+Corrigido: I am 30 years old and I live in Brazil.
+Dica: Em inglês, idade usa 'to be': 'I am 30', e não 'I have 30'.
+
+Exemplo:
+<mensagem>
+Yesterday I go to the beach with my friends.
+</mensagem>
+Corrigido: Yesterday I went to the beach with my friends.
+Dica: 'Yesterday' pede o passado: 'go' vira 'went'.
+
+Exemplo:
+<mensagem>
+See you tomorrow!
+</mensagem>
+Corrigido: See you tomorrow!
+Dica: Está certo! É um jeito comum de se despedir.${TURN}`,
+  word: `${INTRO}
+
+Depois de "Significado:", diga em português, em poucas palavras, o que a palavra pedida quer dizer nessa mensagem.
+
+Exemplo:
+<mensagem>
+The bus is late, so I will walk home.
+</mensagem>
+Palavra: late
+Significado: atrasado
+
+Exemplo:
+<mensagem>
+Could you give me a hand with these boxes?
+</mensagem>
+Palavra: hand
+Significado: mão; 'give me a hand' é me ajudar${TURN}`,
 };
 /** Partes fixas dos pedidos, na ordem em que vale a pena deixá-las prontas. */
-export const BASES = [BASE.explain, BASE.reply, BASE.answer, BASE.write];
+export const BASES = [BASE.explain, BASE.reply, BASE.word, BASE.answer, BASE.write, BASE.fix];
+
+export const TONES = { normal: '', informal: 'informal, como com um amigo', formal: 'formal e muito educado' };
+const inTone = (tone) => (TONES[tone] ? `\nJeito: ${TONES[tone]}` : '');
 
 const TURNS = {
   explain: ({ text }) => marked('mensagem', listed(clean(text))),
   reply: ({ text }) => marked('mensagem', clean(text)),
-  answer: ({ text, want }) => `${marked('mensagem', clean(text))}\n${marked('intencao', clean(want))}`,
-  write: ({ text }) => marked('intencao', clean(text)),
+  answer: ({ text, want, tone }) => `${marked('mensagem', clean(text))}\n${marked('intencao', clean(want))}${inTone(tone)}`,
+  write: ({ text, tone }) => `${marked('intencao', clean(text))}${inTone(tone)}`,
+  fix: ({ text }) => marked('mensagem', clean(text)),
+  word: ({ text, word }) => `${marked('mensagem', clean(text))}\nPalavra: ${word.replace(/[^\p{L}\p{N}'’-]/gu, '')}`,
 };
-/** Pedido ao professor: { kind: explain | reply | answer | write, text, want }. */
+/** Pedido ao professor: { kind: explain | reply | answer | write | fix | word, text, want, tone, word }. */
 export const buildPrompt = (order) => ({ base: BASE[order.kind], turn: TURNS[order.kind](order) });
 
 const ROOTS = {
@@ -235,6 +291,8 @@ const ROOTS = {
   reply: () => '"Pergunta: " pt | "Resposta: " pt "\\nInglês: " en',
   answer: () => '"Inglês: " en',
   write: () => '"Inglês: " en "\\nDica: " tip',
+  fix: () => '"Corrigido: " en "\\nDica: " tip',
+  word: () => '"Significado: " inicio letra{0,70}',
 };
 /** Regras (GBNF) que obrigam um modelo local a escrever a aula no formato certo. */
 export const grammarFor = ({ kind, text }) => [
@@ -304,6 +362,15 @@ export const parseAnswer = (raw, { kind, text, want = '' }) => {
     return complete && !copied && chunks.length && tipPt ? { chunks, tipPt } : null;
   }
   const lines = linesOf(raw);
+  if (kind === 'word') {
+    const meaning = labelled(lines, 'Significado');
+    return meaning ? { meaning } : null;
+  }
+  if (kind === 'fix') {
+    const fixed = labelled(lines, 'Corrigido');
+    const tipPt = labelled(lines, 'Dica');
+    return looksEnglish(fixed) && tipPt ? { fixed, tipPt } : null;
+  }
   const questionPt = kind === 'reply' ? fromOutside(labelled(lines, 'Pergunta')) : '';
   if (questionPt) return { questionPt, replyPt: '', replyParts: [] };
   const replyEn = labelled(lines, 'Inglês');

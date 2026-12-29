@@ -37,7 +37,7 @@
         }, 100);
       }));
       const total = performance.now() - start;
-      $('speed').textContent = `Começou em ${number((first || total) / 1000)} s e terminou em ${number(total / 1000)} s, no seu celular (${number(lesson.speed)} tokens por segundo).`;
+      $('speed').textContent = `Começou em ${number((first || total) / 1000)} s e terminou em ${number(total / 1000)} s (${number(lesson.speed)} tokens/s).`;
       return { text: lesson.text };
     } finally {
       clearInterval(watch);
@@ -58,14 +58,18 @@
   };
 
   $('privacy').textContent = 'O texto não sai do seu celular. O professor pode errar.';
-  $('example').textContent = 'Treinar com um exemplo';
   $('learn').querySelector('.foot').before(make('<p id="speed" class="note"></p>'));
 
   // Ajustes: atalho, leitura da tela e voz.
   const gear = make('<button id="gear" aria-label="Ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.500"/><circle cx="8" cy="17" r="2.500"/></svg></button>');
   document.querySelector('.top').append(gear);
-  const card = make('<div class="card" id="shortcut-card" hidden><p>Deixe o Dito nas notificações, a um toque de qualquer app.</p><button class="main">Ligar</button></div>');
-  $('ask').append(card);
+  const card = make('<div class="card" id="shortcut-card" hidden><p>Deixe o Dito nas notificações, a um toque.</p><button class="main">Ligar</button></div>');
+  document.querySelector('[data-tab=read]').append(card);
+  $('use-copied').addEventListener('click', () => native.paste());
+  $('read-screen').addEventListener('click', () => {
+    if (JSON.parse(native.settings()).reader) native.readBehind();
+    else settings.showModal();
+  });
   const settings = make(`<dialog aria-labelledby="settings-title">
     <h2 id="settings-title">Ajustes</h2>
     <div class="option"><h3>Atalho nas notificações</h3><p class="note">Copie um texto, puxe a cortina e toque no Dito. A aula já começa.</p><button id="set-shortcut"></button></div>
@@ -117,6 +121,8 @@
     .catch(() => { $('voice-note').textContent = 'Não consegui tocar esta voz. Escolha outra.'; }));
 
   window.dito = {
+    sheet: (on) => native.sheet(on),
+    leave: () => { window.dito.reset(); native.leave(); },
     limit: { read: 600, write: 200 },
     busy: 'Tudo acontece no seu celular, sem internet.',
     failed: 'O professor não conseguiu montar a aula. Tente de novo ou use um texto menor.',
@@ -136,16 +142,16 @@
       const raw = window.dito.open && native.take();
       if (!raw) return;
       settings.close();
-      const { text, copied, lines } = JSON.parse(raw);
+      const { text, copied, lines, inside } = JSON.parse(raw);
       if (lines) return window.dito.pick(lines);
-      window.dito.open(text);
-      if (copied && !text) window.dito.fail('Você ainda não copiou nenhum texto. Copie em outro app e toque no atalho de novo.');
+      window.dito.open(text, Boolean(text) && !inside);
+      if (copied && !text) window.dito.fail('Você ainda não copiou nenhum texto. Copie em outro app e tente de novo.');
     },
   };
 
   // Download do modelo, uma única vez.
   const setup = make('<div id="setup" hidden><h3>Falta baixar o professor</h3><p id="setup-text" role="status"></p><div class="row"><button class="main" id="download">Baixar pelo Wi-Fi (2,6 GB)</button><button id="stop-download">Cancelar</button></div></div>');
-  $('ask').prepend(setup);
+  document.querySelector('[data-tab=read]').prepend(setup);
   const watch = () => {
     const { state, percent, problem } = JSON.parse(native.modelStatus());
     setup.hidden = state === 'ready';

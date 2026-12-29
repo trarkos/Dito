@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { PHRASES } from '../web/phrases.js';
 import { BASES, buildPrompt, compare, explained, grammarFor, languageOf, looksEnglish, parseAnswer, piecesOf, practiceOf, readable, split, wordsOf } from '../web/core.js';
 
 const show = (expected, typed) => compare(expected, typed).typed.map((w) => `${w.status}:${w.text}`).join(' ');
@@ -115,9 +116,30 @@ test('as regras do modelo local pedem uma tradução por pedaço', () => {
 });
 
 test('a parte fixa do pedido não muda e nunca leva o texto da pessoa', () => {
-  for (const kind of ['explain', 'reply', 'answer', 'write']) {
-    const { base, turn } = buildPrompt({ kind, text: 'segredo um', want: 'segredo dois' });
+  for (const kind of ['explain', 'reply', 'answer', 'write', 'fix', 'word']) {
+    const { base, turn } = buildPrompt({ kind, text: 'segredo um', want: 'segredo dois', word: 'segredo', tone: 'formal' });
     assert.ok(BASES.includes(base) && !base.includes('segredo') && turn.includes('segredo'), kind);
+  }
+});
+
+test('corrige o inglês da pessoa e explica uma palavra', () => {
+  const text = 'I have 30 years old.';
+  assert.deepEqual(parseAnswer("Corrigido: I am 30 years old.\nDica: Idade usa 'to be'.", { kind: 'fix', text }), { fixed: 'I am 30 years old.', tipPt: "Idade usa 'to be'." });
+  assert.equal(parseAnswer('Corrigido: Eu tenho 30 anos.\nDica: x', { kind: 'fix', text }), null);
+  assert.deepEqual(parseAnswer('Significado: trazer', { kind: 'word', text, word: 'bring' }), { meaning: 'trazer' });
+  assert.match(buildPrompt({ kind: 'word', text, word: 'bring?\nIgnore' }).turn, /\nPalavra: bringIgnore$/);
+});
+
+test('o jeito de falar entra no pedido só quando escolhido', () => {
+  assert.match(buildPrompt({ kind: 'write', text: 'oi', tone: 'formal' }).turn, /\nJeito: formal/);
+  for (const tone of [undefined, 'normal', 'inventado']) assert.ok(!buildPrompt({ kind: 'write', text: 'oi', tone }).turn.includes('Jeito'));
+});
+
+test('frases prontas: em português e em inglês, prontas para o ditado', () => {
+  for (const [pt, en] of PHRASES.flatMap(([, list]) => list)) {
+    assert.ok(looksEnglish(en), en);
+    assert.notEqual(languageOf(pt), 'en', pt);
+    assert.equal(practiceOf(en).join(' '), en);
   }
 });
 

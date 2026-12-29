@@ -51,16 +51,19 @@ wait_for 'Começou em' 240
 shot 2-aula
 echo "Primeira aula: $(speed)"
 tap 'text="Responder"'
+wait_for 'Me dá uma ideia' 10
+shot 2b-responder
+tap 'text="Me dá uma ideia"'
 wait_for 'Bora escrever' 120
 sleep 45 # o professor deixa os outros pedidos prontos
 shot 3-resposta
 echo "Resposta: $(speed)"
 
 echo '== Atalho nas notificações'
-adb shell input keyevent BACK
-sleep 2
+adb shell am force-stop "$app"
 adb shell am start -W -n "$app/$code.MainActivity"
 wait_for 'text="Ligar"' 30
+shot 3b-inicio
 tap 'text="Ligar"'
 wait_for 'text="Allow"' 20
 tap 'text="Allow"'
@@ -78,7 +81,7 @@ sleep 6
 shot 4-tela-lida
 wait_for 'Qual você quer entender' 20
 # O primeiro texto da lista vira aula.
-line=$(screen | tr '>' '\n' | grep 'class="android.widget.Button"' | grep -oE 'text="[^"]+' | sed 's/text="//' | grep -vE 'Mostrar tudo|Escrever ou colar|Ajustes' | head -1)
+line=$(screen | tr '>' '\n' | grep 'class="android.widget.Button"' | grep -oE 'text="[^"]+' | sed 's/text="//' | grep -vE 'Abrir tudo|Fechar|Mostrar tudo|Escrever ou colar|Ajustes' | head -1)
 echo "Texto lido da tela: $line"
 tap "text=\"$line\""
 wait_for 'Começou em' 240

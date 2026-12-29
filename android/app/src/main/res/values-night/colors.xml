@@ -1,1 +1,4 @@
-<resources><color name="sky">#4A2A4D</color></resources>
+<resources>
+    <color name="sky">#141D5C</color>
+    <color name="card">#1A2247</color>
+</resources>

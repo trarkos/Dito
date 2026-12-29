@@ -20,12 +20,20 @@ const cases = [
   { kind: 'reply', text: 'Do you prefer Monday or Tuesday?', asks: true },
   { kind: 'answer', text: 'Great! Could you bring something to drink?', want: 'Sim, posso levar suco.', en: /yes.*juice/i },
   { kind: 'answer', text: 'Do you prefer Monday or Tuesday?', want: 'Prefiro terça, de manhã.', en: /tuesday.*morning/i },
+  { kind: 'answer', text: 'Can you come to the meeting at three?', want: 'Não posso, estou no médico.', tone: 'formal', en: /(can't|cannot|unable|won't|not be able).*doctor/i },
   { kind: 'write', text: 'Oi! Vou chegar um pouco atrasado, me desculpa.', en: /late/i },
   { kind: 'write', text: 'Você pode me explicar isso de novo? Não entendi a última parte.', en: /(can|could) you.*again.*last part/i },
+  { kind: 'fix', text: 'She dont like coffee, she prefer tea.', fixed: /doesn't like coffee.*prefers tea/i },
+  { kind: 'fix', text: 'I am agree with you.', fixed: /^I agree with you/i },
+  { kind: 'fix', text: 'Thanks, talk to you later!', fixed: /^Thanks, talk to you later!$/ },
+  { kind: 'word', text: 'Can you bring the cake on Saturday?', word: 'bring', means: /trazer|levar/i },
+  { kind: 'word', text: 'I was stuck in traffic for two hours.', word: 'stuck', means: /pres[oa]|parad[oa]/i },
 ];
 
-const show = ({ chunks = [], tipPt, questionPt, replyPt, replyParts }) => [
+const show = ({ chunks = [], fixed, meaning, tipPt, questionPt, replyPt, replyParts }) => [
   ...chunks.map(({ en, pt }) => `  ${en} = ${pt}`),
+  fixed && `  corrigido: ${fixed}`,
+  meaning && `  significado: ${meaning}`,
   tipPt && `  dica: ${tipPt}`,
   questionPt && `  pergunta: ${questionPt}`,
   replyParts?.length && `  resposta: ${replyPt} => ${replyParts.join(' / ')}`,
@@ -45,6 +53,8 @@ try {
     const right = answer
       && (!item.pt || item.pt.test(answer.chunks.map((c) => c.pt).join(' ')))
       && (!item.en || item.en.test(answer.replyParts.join(' ')))
+      && (!item.fixed || item.fixed.test(answer.fixed))
+      && (!item.means || item.means.test(answer.meaning))
       && (!item.asks || (answer.questionPt && !item.not?.test(answer.questionPt)));
     if (!right) bad++;
     console.log(`\n### ${item.kind}: ${item.text}${item.want ? ` [${item.want}]` : ''}\n${right ? 'certo' : answer ? 'SENTIDO ERRADO' : 'FORMATO ERRADO'} | ${run.stderr?.trim()}\n${answer ? show(answer) : run.stdout?.trim()}`);

@@ -49,8 +49,8 @@ class Reader : AccessibilityService() {
     /** Espera a cortina de notificações fechar e o app de baixo voltar a aparecer. */
     private fun attempt(left: Int) {
         val root = windows.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
-            .sortedByDescending { it.layer }.firstNotNullOfOrNull { it.root }
-        if (root == null || root.packageName == packageName) {
+            .sortedByDescending { it.layer }.mapNotNull { it.root }.firstOrNull { it.packageName != packageName }
+        if (root == null) {
             if (left > 0) clock.postDelayed({ attempt(left - 1) }, 200) else show(emptyList())
             return
         }

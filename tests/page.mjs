@@ -11,7 +11,7 @@ import { setTimeout as wait } from 'node:timers/promises';
 const shots = process.argv[2];
 const web = new URL('../web/', import.meta.url);
 const android = await readFile(new URL('../android/app/src/main/assets/android.js', import.meta.url), 'utf8');
-const types = { 'index.html': 'text/html', 'core.js': 'text/javascript', 'style.css': 'text/css' };
+const types = { 'index.html': 'text/html', 'core.js': 'text/javascript', 'phrases.js': 'text/javascript', 'style.css': 'text/css' };
 const server = createServer(async (req, res) => {
   // A mesma troca que o app faz ao abrir a página (MainActivity.kt).
   if (req.url === '/app.html') {
@@ -61,7 +61,7 @@ const phone = () => {
       window.asked.push({ turn, grammar });
       if (state !== 'ready') return setTimeout(() => window.dito.reply(id, false, 'no_model'), 10);
       const text = window.lessons.shift();
-      half = text.slice(0, 5);
+      half = text.slice(0, 21);
       setTimeout(() => { half = ''; window.dito.reply(id, true, JSON.stringify({ text, speed: 8.5 })); }, window.slow ?? 50);
     },
     partial: () => half,
@@ -71,6 +71,8 @@ const phone = () => {
     setShortcut: (on) => { settings.shortcut = on; },
     setVoice: (id) => { settings.voice = id; },
     hush() {},
+    sheet: (on) => { window.over = on; },
+    leave() {},
     copy: (text) => { window.copied = text; },
     take: () => { const now = arrived; arrived = ''; return now; },
   };
@@ -136,8 +138,9 @@ try {
   };
   await size(760);
   await send('Page.navigate', { url });
-  await until('!!document.getElementById("text-label")?.textContent');
-  await look('1-pedido');
+  await until('document.querySelectorAll("#phrases button").length > 20');
+  assert.ok(await run('document.getElementById("use-copied").hidden'), 'atalhos do celular não valem na página');
+  await look('1-inicio');
 
   // Exemplo: não chama o Claude, revela só depois de 3 erros e termina com a frase inteira.
   await click('#example');
@@ -172,29 +175,39 @@ try {
 
   // Pedido vazio avisa e não gasta uso.
   await click('#done .again');
-  await click('[data-goal=reply]');
+  await click('[data-goal=understand]');
   assert.match(await text('#error'), /Cole um texto/);
   assert.equal(await run('window.prompts.length'), 0);
 
   // Pergunta antes da resposta; o texto do modelo aparece como texto, nunca como HTML.
-  const explain = '<img src=x onerror="window.hacked=1">Você pode vir?\nDica: Uma dica.';
+  const explain = 'Em português:\n1. <img src=x onerror="window.hacked=1">Você pode vir?\nDica: Uma dica.';
   const reply = 'Resposta: Sim, posso.\nInglês: Yes, I can.';
   await fill('text', 'Can you come?');
   await answer(explain, 'Pergunta: Você pode ir?', 'Inglês: Yes, I can.');
-  await click('[data-goal=reply]');
-  await until('document.getElementById("question-text").textContent === "Você pode ir?" && document.getElementById("question").offsetHeight > 0');
-  assert.ok(await run('document.getElementById("start").hidden'));
-  await click('#question button');
+  await click('[data-goal=understand]');
+  await until('document.getElementById("reply").offsetHeight > 0');
+  await click('#reply');
+  await on('respond');
+  await click('#suggest');
+  await until('document.getElementById("question-text").textContent === "Você pode ir?"');
+  await click('#question .main');
   assert.equal(await run('window.prompts.length'), 2, 'a pergunta do professor precisa de resposta');
   await fill('answer', 'Sim');
-  await click('#question button');
-  await until('!document.getElementById("start").hidden');
-  assert.match(await run('window.prompts[2]'), /<intencao>\nSim\n/);
+  await click('#question .tones button:last-child');
+  await click('#question .main');
+  await until('document.getElementById("start").offsetHeight > 0');
+  assert.match(await run('window.prompts[2]'), /<intencao>\nSim\n<\/intencao>\nJeito: formal/);
   assert.ok(!(await text('body')).includes('Yes'), 'a resposta apareceu antes do ditado');
   assert.equal(await run('window.hacked ?? document.querySelectorAll("#chunks img").length'), 0);
 
-  // Aula ruim: tenta de novo uma única vez e mostra uma saída.
+  // Voltar leva à explicação, sem perder a aula; de lá, ao início, onde ela fica entre as últimas.
   await click('#learn .back');
+  assert.ok(await run('document.getElementById("reply").offsetHeight > 0'));
+  await click('#learn .back');
+  await on('ask');
+  assert.equal(await text('#recent .strip'), 'Can you come?');
+
+  // Aula ruim: tenta de novo uma única vez e mostra uma saída.
   await answer('ruim', 'ruim', explain);
   await run('window.prompts = []');
   await click('[data-goal=teach]');
@@ -207,38 +220,29 @@ try {
   await click('[data-goal=understand]');
   await until('/limite do seu plano/.test(document.getElementById("error").textContent)');
 
-  // Só entender, e depois pedir a resposta sem traduzir de novo.
+  // Treinar o próprio texto: um pedido só.
   await run('window.prompts = []');
-  await answer(explain, reply);
-  await click('[data-goal=understand]');
-  await until('document.getElementById("question").offsetHeight > 0');
-  await click('#question button');
-  await until('!document.getElementById("start").hidden');
-  assert.equal(await run('window.prompts.length'), 2);
-  assert.match(await text('#chunks'), /Você pode vir/);
-
-  // Treinar o próprio texto: não precisa de outro pedido.
-  await click('#learn .back');
   await answer(explain);
   await click('[data-goal=teach]');
-  await until('!document.getElementById("start").hidden');
-  assert.equal(await run('window.prompts.length'), 3);
+  await until('document.getElementById("start").offsetHeight > 0');
+  assert.equal(await run('window.prompts.length'), 1);
 
   // Escrever em inglês, em tela estreita e escura.
-  await click('#learn .back');
+  await run('document.querySelector("[data-open=write]").click()');
   await size(390);
   await run('document.documentElement.dataset.theme = "dark"');
-  await click('#mode-write');
-  await fill('text', 'Sim, eu posso.');
+  await fill('draft', 'Sim, eu posso.');
+  await click('[data-goal=fix]');
+  assert.match(await text('#error'), /parece português/);
   await answer("Inglês: Yes, I can.\nDica: 'Can' quer dizer poder.");
-  await look('5-escrever-celular-escuro');
+  await look('5-escrever-escuro');
   await click('[data-goal=write]');
-  await until('!document.getElementById("start").hidden');
+  await until('document.getElementById("start").offsetHeight > 0');
   assert.ok(await run('document.getElementById("chunks").hidden'));
   await click('#start');
   await on('dictate');
   await write('yes I could');
-  await look('6-ditado-celular-escuro');
+  await look('6-ditado-escuro');
 
   // Dentro do app, em uma tela menor que a do POCO: texto vindo de outro app, professor e voz do aparelho.
   await size(407, 592);
@@ -250,27 +254,45 @@ try {
   assert.match(await text('#privacy'), /não sai do seu celular/);
   await look('7-app-baixar');
   await click('#download');
-  await until('document.getElementById("setup").hidden && window.prepared === 4');
-  await run('window.dito.back()');
-  await fits('8-app-pedido');
+  await until('document.getElementById("setup").hidden && window.prepared === 6');
+  await run('window.dito.reset(); document.getElementById("text").value = ""');
+  await fits('8-app-inicio');
   await click('#shortcut-card button');
   await until('document.getElementById("shortcut-card").hidden');
+  await click('[data-open=write]');
+  await fits('9-app-escrever');
+  await click('[data-open=phrases]');
+  await look('10-app-frases');
 
-  // Ajustes: a voz escolhida é guardada.
-  await click('#gear');
-  await look('9-app-ajustes');
+  // Frase pronta: abre o ditado na hora, sem o professor e sem mostrar o inglês.
+  const before = await run('window.asked.length');
+  await run('(() => { const f = document.getElementById("find"); f.value = "reuniao"; f.dispatchEvent(new Event("input")); })()');
+  assert.equal(await run('document.querySelectorAll("#phrases button").length'), 1);
+  assert.ok(!(await text('#phrases')).includes('meeting'));
+  await click('#phrases button');
+  await on('dictate');
+  assert.equal(await run('window.asked.length'), before);
+  assert.equal(await run('window.dito.back()'), true);
+  await on('ask');
+
+  // Ajustes: a voz escolhida é guardada. Sem permissão, "Ler a tela" leva aos ajustes.
+  await click('[data-open=read]');
+  await click('#read-screen');
+  assert.ok(await run('document.querySelector("dialog").open'));
+  await look('11-app-ajustes');
   assert.equal(await run('document.getElementById("voice").options.length'), 3);
   await run('(() => { const v = document.getElementById("voice"); v.value = "c"; v.dispatchEvent(new Event("change")); })()');
   assert.equal(await run('JSON.parse(DitoAndroid.settings()).voice'), 'c');
 
-  // Tela lida: só o inglês aparece, e um toque começa a aula, que surge aos poucos.
-  await run('window.lessons = ["Você pode vir à minha festa\\nno sábado?\\nDica: Uma dica bem curta.", "Pergunta: Você quer ir à festa?", "Inglês: Yes, I would love to."]');
+  // Tela lida: folha por cima do app, só com o inglês; um toque começa a aula, que surge aos poucos.
+  await run('window.lessons = ["Em português:\\n1. Você pode vir à minha festa\\n2. no sábado?\\nDica: Uma dica bem curta.", "Significado: festa, comemoração", "Pergunta: Você quer ir à festa?", "Inglês: Yes, I would love to."]');
   await run('window.slow = 700');
   await run('window.arrive({ lines: ["14:32", "Mensagens", "Oi, você viu?", "Can you come to my party on Saturday?", "I will bring the cake and the drinks.", "Digite uma mensagem"] })');
   await on('pick');
   assert.ok(!(await run('document.querySelector("dialog").open')));
+  assert.equal(await run('window.over'), true);
   assert.equal(await run('document.querySelectorAll("#lines button").length'), 2);
-  await fits('10-app-tela-lida');
+  await fits('12-app-tela-lida');
   await click('#all-lines');
   assert.equal(await run('document.querySelectorAll("#lines button").length'), 4);
   await run('[...document.querySelectorAll("#lines button")].find((b) => /party/.test(b.textContent)).click()');
@@ -278,27 +300,44 @@ try {
   assert.match(await text('#chunks'), /Can you come to my party/);
   await until('document.querySelector("#chunks dd").textContent === "Você"');
   assert.equal(await text('#speed'), '', 'o tempo da aula anterior ficou na tela');
-  await until('document.getElementById("question").offsetHeight > 0');
+  await until('document.getElementById("reply").offsetHeight > 0');
   assert.match(await text('#speed'), /Começou em .* s e terminou em .*8,5 tokens/);
-  assert.match(await run('window.asked.at(-1).grammar'), /^root ::= /);
-  await fits('11-app-entender');
-  await click('#question button');
+  await fits('13-app-folha');
+
+  // Palavra tocada: fala na hora e explica; a segunda vez não pergunta ao professor.
+  await run('[...document.querySelectorAll(".tap")].find((w) => w.textContent === "party").click()');
+  await until('document.querySelector("#word p").textContent === "festa, comemoração"');
+  assert.match(await run('window.asked.at(-1).turn'), /Palavra: party$/);
+  const words = await run('window.asked.length');
+  await run('[...document.querySelectorAll(".tap")].find((w) => w.textContent === "party").click()');
+  assert.equal(await run('window.asked.length'), words);
+  await click('#expand');
+  assert.equal(await run('window.over'), false);
+  await fits('14-app-entender');
+  await click('#copy-pt');
+  await until('window.copied === "Você pode vir à minha festa no sábado?"');
+
+  await click('#reply');
+  await on('respond');
+  await fits('15-app-responder');
+  await click('#suggest');
   await until('document.getElementById("question-text").textContent === "Você quer ir à festa?"');
   await fill('answer', 'Quero sim');
-  await click('#question button');
-  await until('!document.getElementById("start").hidden');
-  await fits('12-app-responder');
+  await click('#question .main');
+  await until('document.getElementById("start").offsetHeight > 0');
+  await fits('16-app-resposta');
+  await run('window.spoken = []');
   await click('#start');
   await until('window.spoken.length === 1');
   await write('yes I wood love to');
-  await fits('13-app-ditado');
+  await fits('17-app-ditado');
   await size(407, 330);
-  await look('14-app-teclado');
+  await look('18-app-teclado');
   assert.ok(await run('["typed", "result"].every((id) => document.getElementById(id).getBoundingClientRect().bottom <= innerHeight)'), 'o teclado esconde o campo ou a correção');
   await size(407, 592);
   await write('yes I would love to');
   await on('done');
-  await fits('15-app-pronto');
+  await fits('19-app-pronto');
   await click('#copy');
   await until('window.copied === "Yes, I would love to."');
 
@@ -306,9 +345,28 @@ try {
   await run('window.dito.back()');
   await on('pick');
   assert.equal(await run('window.dito.back()'), false);
+
+  // Corrigir: mostra onde está o erro antes de mostrar a frase certa.
+  await click('[data-open=write]');
+  await run('window.lessons = ["Corrigido: She doesn\'t like coffee.\\nDica: Com \'she\', use \'doesn\\\'t\'.", "Corrigido: See you!\\nDica: Está certo!"]');
+  await fill('draft', 'She dont like coffee');
+  await click('[data-goal=fix]');
+  await until('document.getElementById("show-fixed").offsetHeight > 0');
+  assert.equal(await run('document.querySelector("#mine .wrong").textContent'), 'dont');
+  assert.ok(!(await text('#main')).includes("She doesn't"), 'a correção apareceu antes da hora');
+  await fits('20-app-corrigir');
+  await click('#show-fixed');
+  assert.equal(await text('#fixed'), "She doesn't like coffee.");
+  await click('#copy-fixed');
+  await until('window.copied === "She doesn\'t like coffee."');
+  await click('#fix .back');
+  await fill('draft', 'see you');
+  await click('[data-goal=fix]');
+  await until('document.getElementById("says").textContent === "Está certo!"');
+
   // Texto copiado: em português vai para "Escrever"; vazio avisa.
   await run('window.arrive({ text: "Oi, você pode vir hoje?", copied: true })');
-  assert.ok(await run('document.getElementById("mode-write").checked'));
+  assert.equal(await run('document.getElementById("draft").value'), 'Oi, você pode vir hoje?');
   await run('window.arrive({ text: "", copied: true })');
   assert.match(await text('#error'), /ainda não copiou/);
 

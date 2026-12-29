@@ -12,6 +12,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
+import android.graphics.Color
 import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.Build
@@ -20,6 +21,7 @@ import android.provider.Settings
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.Voice
+import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.webkit.JavascriptInterface
@@ -27,7 +29,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import android.widget.FrameLayout
+import android.widget.LinearLayout
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -40,6 +42,9 @@ import java.util.concurrent.atomic.AtomicInteger
 class MainActivity : Activity() {
     private lateinit var page: WebView
     private lateinit var model: Model
+    private lateinit var above: View
+    private lateinit var below: View
+    private var sheet = false
     private val teacher = Executors.newSingleThreadExecutor()
     @Volatile private var engine: Engine? = null
     @Volatile private var current = ""
@@ -57,7 +62,6 @@ class MainActivity : Activity() {
         super.onCreate(state)
         model = Model(this)
         page = WebView(this)
-        page.setBackgroundColor(getColor(R.color.sky))
         page.settings.javaScriptEnabled = true
         page.settings.allowFileAccess = false
         page.settings.allowContentAccess = false
@@ -65,19 +69,28 @@ class MainActivity : Activity() {
         page.webViewClient = Files()
         page.addJavascriptInterface(Bridge(), "DitoAndroid")
 
-        val root = FrameLayout(this)
-        root.setBackgroundColor(getColor(R.color.sky))
-        root.addView(page)
+        // As faixas acima e abaixo da página ficam atrás das barras do Android.
+        above = View(this)
+        below = View(this)
+        val root = LinearLayout(this)
+        root.orientation = LinearLayout.VERTICAL
+        root.addView(above, LinearLayout.LayoutParams.MATCH_PARENT, 0)
+        root.addView(page, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+        root.addView(below, LinearLayout.LayoutParams.MATCH_PARENT, 0)
         setContentView(root)
+        paintBars()
         if (Build.VERSION.SDK_INT >= 30) {
             root.setOnApplyWindowInsetsListener { view, insets ->
                 val space = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout() or WindowInsets.Type.ime())
-                view.setPadding(space.left, space.top, space.right, space.bottom)
+                view.setPadding(space.left, 0, space.right, 0)
+                above.layoutParams = above.layoutParams.apply { height = space.top }
+                below.layoutParams = below.layoutParams.apply { height = space.bottom }
                 WindowInsets.CONSUMED
             }
             val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
-            val light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
-            window.insetsController?.setSystemBarsAppearance(if (night) 0 else light, light)
+            // Em cima, o fundo é sempre azul; embaixo, acompanha o tema.
+            val light = WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+            window.insetsController?.setSystemBarsAppearance(if (night) 0 else light, light or WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS)
         }
 
         // A voz do Google costuma soar melhor que a do fabricante. Sem ela, usa a padrão do celular.
@@ -93,6 +106,14 @@ class MainActivity : Activity() {
         page.loadUrl("$HOME/index.html")
     }
 
+    /** Na folha, o app em que a pessoa estava continua aparecendo atrás. */
+    private fun paintBars() {
+        above.setBackgroundColor(if (sheet) SHADE else getColor(R.color.sky))
+        below.setBackgroundColor(getColor(R.color.card))
+        page.setBackgroundColor(if (sheet) Color.TRANSPARENT else getColor(R.color.sky))
+        if (Build.VERSION.SDK_INT >= 30) setTranslucent(sheet)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         receive(intent)
@@ -101,7 +122,7 @@ class MainActivity : Activity() {
     private fun receive(intent: Intent) {
         val text = intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT) ?: intent.getCharSequenceExtra(Intent.EXTRA_TEXT)
         when {
-            intent.action == PASTE -> { pasteNext = true; if (hasWindowFocus()) paste() }
+            intent.action == PASTE -> { pasteNext = true; if (hasWindowFocus()) paste(false) }
             intent.action == SCREEN -> arrive(JSONObject().put("lines", JSONArray(intent.getStringArrayExtra(SCREEN).orEmpty().toList())))
             text != null -> arrive(JSONObject().put("text", text.toString().trim()))
         }
@@ -115,13 +136,14 @@ class MainActivity : Activity() {
     /** O Android só mostra o texto copiado para o app que está na frente. */
     override fun onWindowFocusChanged(focused: Boolean) {
         super.onWindowFocusChanged(focused)
-        if (focused && pasteNext) paste()
+        if (focused && pasteNext) paste(false)
     }
 
-    private fun paste() {
+    /** inside: a pessoa já estava no Dito, então não há outro app atrás para mostrar. */
+    private fun paste(inside: Boolean) {
         pasteNext = false
         val copied = getSystemService(ClipboardManager::class.java).primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this)
-        arrive(JSONObject().put("text", copied?.toString().orEmpty().trim()).put("copied", true))
+        arrive(JSONObject().put("text", copied?.toString().orEmpty().trim()).put("copied", true).put("inside", inside))
     }
 
     override fun onResume() {
@@ -244,6 +266,18 @@ class MainActivity : Activity() {
             if (speaker.speak(text, TextToSpeech.QUEUE_FLUSH, null, id) != TextToSpeech.SUCCESS) reply(id, false, "voice")
         }
 
+        @JavascriptInterface fun paste() = runOnUiThread { this@MainActivity.paste(true) }
+
+        /** Sai da frente e lê o app que estava atrás. */
+        @JavascriptInterface fun readBehind() = runOnUiThread {
+            moveTaskToBack(true)
+            Reader.running?.read() ?: run { Reader.asked = true }
+        }
+
+        @JavascriptInterface fun leave() = runOnUiThread { moveTaskToBack(true) }
+
+        @JavascriptInterface fun sheet(on: Boolean) = runOnUiThread { this@MainActivity.sheet = on; paintBars() }
+
         @JavascriptInterface fun hush() { voice?.stop() }
 
         @JavascriptInterface fun copy(text: String) = runOnUiThread {
@@ -309,6 +343,7 @@ class MainActivity : Activity() {
     companion object {
         const val PASTE = "io.github.trarkos.dito.COPIADO"
         const val SCREEN = "io.github.trarkos.dito.TELA"
+        private const val SHADE = 0x800A1030.toInt()
         private const val HOME = "https://dito.local"
         private const val GOOGLE_VOICE = "com.google.android.tts"
         // Muda junto com a versão do llama.cpp, para não usar uma leitura guardada por outra versão.
