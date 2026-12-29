@@ -2,5 +2,7 @@
 header{-webkit-app-region:drag;user-select:none}
 header button,header .bubble{-webkit-app-region:no-drag}
 .top{padding-right:96px}
+/* Mesmo com a janela baixa, os ajustes precisam continuar ao alcance. */
+@media(max-height:480px){.top{display:flex}}
 button:hover{filter:brightness(.96)}
 button:disabled{opacity:.5;cursor:default}

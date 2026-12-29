@@ -43,6 +43,10 @@ const draw = (status) => {
   $('mark').disabled = paused;
   for (const [id, key] of [['open', 'T'], ['mark', 'A'], ['pause', 'P']]) $(id).title = `${status.keys}+${key}`;
 };
+// Com letra grande em tela estreita, a barra encolhe em vez de ficar cortada.
+const fit = () => { $('bar').style.zoom = 1; $('bar').style.zoom = Math.min(1, (innerWidth - 12) / $('bar').offsetWidth); };
+addEventListener('resize', fit);
+document.fonts.ready.then(fit);
 onStatus(draw);
 call('status').then(draw);
 $('open').addEventListener('click', () => call('open'));

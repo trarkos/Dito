@@ -114,13 +114,19 @@ const tell = () => { for (const view of [bar, panel]) if (view && !view.isDestro
 
 const placePanel = (width) => {
   const { workArea } = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
-  const height = Math.min(Math.round(720 * saved.letters), workArea.height - 112); // sem cobrir a barra
-  panel.setBounds({ x: workArea.x + workArea.width - width - 20, y: workArea.y + Math.max(8, Math.round((workArea.height - 100 - height) / 2)), width, height });
+  const height = Math.min(Math.round(720 * saved.letters), workArea.height - Math.round(84 * saved.letters) - 28); // sem cobrir a barra
+  panel.setBounds({ x: workArea.x + workArea.width - width - 20, y: workArea.y + Math.max(8, Math.round((workArea.height - 84 * saved.letters - 16 - height) / 2)), width, height });
 };
-/** Letra maior: a janela cresce junto, até onde a tela deixa. */
+const placeBar = ({ workArea }) => {
+  const width = Math.min(Math.round(740 * saved.letters), workArea.width);
+  const height = Math.round(84 * saved.letters);
+  bar.setBounds({ x: workArea.x + Math.round((workArea.width - width) / 2), y: workArea.y + workArea.height - height - 8, width, height });
+};
+/** Letra maior: as janelas crescem junto, até onde a tela deixa. O zoom vale para todas as telas do app. */
 const setLetters = () => {
   const { workArea } = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
-  panel.webContents.setZoomFactor(saved.letters);
+  for (const view of [bar, panel]) view.webContents.setZoomFactor(saved.letters);
+  placeBar(screen.getDisplayMatching(bar.getBounds()));
   placePanel(Math.min(Math.round(440 * saved.letters), workArea.width - 40));
 };
 const showPanel = () => {
@@ -157,6 +163,7 @@ const mark = () => {
 /** Tira uma imagem da tela, separa só o pedaço marcado e lê. A imagem nunca vai para o disco. */
 const readArea = async (view, area) => {
   const { display } = view;
+  const zoom = view.webContents.getZoomFactor(); // com letra maior, a página mede em pontos maiores
   endMarking();
   if (!validArea(area)) return stopMarking();
   await new Promise((resolve) => setTimeout(resolve, 250));
@@ -166,7 +173,7 @@ const readArea = async (view, area) => {
     const shots = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize });
     const shot = shots.find((source) => source.display_id === String(display.id)) ?? (shots.length === 1 ? shots[0] : null);
     if (!shot || shot.thumbnail.isEmpty()) throw new Error('sem imagem');
-    const image = shot.thumbnail.crop(toPixels(area, display.size, shot.thumbnail.getSize())).toPNG();
+    const image = shot.thumbnail.crop(toPixels(area, { width: display.size.width / zoom, height: display.size.height / zoom }, shot.thumbnail.getSize())).toPNG();
     bar.showInactive();
     arrive({ reading: true });
     text = joinLines(await ocr.ask({ image }));

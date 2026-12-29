@@ -26,9 +26,19 @@ O professor roda dentro do seu celular ou computador. Não tem conta, mensalidad
 
 ## Como funciona
 
+**No celular**
+
 <p align="center">
   <img src=".github/imagens/passos.png" alt="Quatro telas do app: entender a mensagem em pedaços, dizer em português o que responder, escrever o que o Papadito dita e copiar a frase pronta." width="100%">
 </p>
+
+**No computador**
+
+<p align="center">
+  <img src=".github/imagens/windows.gif" alt="Simulação animada do app de Windows. Uma conversa mostra a mensagem Can you come to my party on Saturday? A pessoa marca essa área da tela, lê a explicação em português, escreve o que quer responder, faz o ditado, corrige um erro e envia a frase pronta." width="100%">
+</p>
+
+<p align="center"><sub>Simulação com as telas do app e uma conversa inventada. O tempo de cada aula depende do computador.</sub></p>
 
 ## Instalar
 
