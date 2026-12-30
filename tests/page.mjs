@@ -11,7 +11,7 @@ import { setTimeout as wait } from 'node:timers/promises';
 const shots = process.argv[2];
 const web = new URL('../web/', import.meta.url);
 const android = await readFile(new URL('../android/app/src/main/assets/android.js', import.meta.url), 'utf8');
-const types = { 'index.html': 'text/html', 'core.js': 'text/javascript', 'licencas.txt': 'text/plain', 'phrases.js': 'text/javascript', 'tips.js': 'text/javascript', 'style.css': 'text/css' };
+const types = { 'index.html': 'text/html', 'core.js': 'text/javascript', 'licencas.txt': 'text/plain', 'phrases.js': 'text/javascript', 'guide.js': 'text/javascript', 'tips.js': 'text/javascript', 'style.css': 'text/css' };
 // Imita o ajuste de letra do Android, que aumenta todas as fontes e deixa o resto igual.
 let letters = 1;
 const enlarge = (css) => css.replace(/(font(?:-size)?:[^;}]*?)(\d+(?:\.\d+)?)px/g, (_all, start, size) => `${start}${size * letters}px`);
@@ -326,12 +326,47 @@ try {
   await fits('8b-app-apresentacao');
   await click('#next');
   assert.match(await text('#intro'), /Sou uma IA/);
-  assert.ok(await run('document.getElementById("skip").hidden'));
+  // O último passo leva à ajuda, que mostra cada tarefa com desenhos.
+  assert.equal(await text('#skip'), 'Ver como usar');
   await fits('8c-app-apresentacao');
   assert.equal(await run('localStorage.getItem("apresentado")'), null);
   await click('#next');
   await on('ask');
   assert.equal(await run('localStorage.getItem("apresentado")'), '1');
+
+  // Ajuda: todos os passos cabem na tela e nenhum desenho fica cortado.
+  const tutorial = async (name) => {
+    const topics = await run('[...document.querySelectorAll("#guide .list button")].map((b) => b.textContent)');
+    assert.equal(topics.length, 4);
+    for (let topic = 0; topic < topics.length; topic++) {
+      await run(`document.querySelectorAll("#guide .list button")[${topic}].click()`);
+      for (let step = 0; ; step++) {
+        await look(`${name}-${topic + 1}-${step + 1}`);
+        const where = `${topics[topic]}, passo ${step + 1}`;
+        assert.equal(await run('document.activeElement.id'), 'guide-title', `${where}: o foco não foi para o passo novo`);
+        if (await run('Boolean(document.querySelector("#guide .shot"))')) {
+          assert.ok(await run('(() => { const g = document.getElementById("guide"); return g.scrollHeight <= g.clientHeight; })()'), `${where}: precisa rolar`);
+          assert.deepEqual(await run('(() => { const s = document.querySelector("#guide .shot").getBoundingClientRect(); return [...document.querySelectorAll("#guide .shot *")].filter((e) => { const r = e.getBoundingClientRect(); return !e.closest("svg") && r.width && (r.left < s.left || r.right > s.right || r.top < s.top || r.bottom > s.bottom || !e.matches(".aim, :has(.aim)") && e.scrollWidth > e.clientWidth + 3 && getComputedStyle(e).display !== "inline"); }).map((e) => e.textContent); })()'), [], `${where}: desenho cortado`);
+          const [balloon, field] = await run('[".balloon", ".field"].map((q) => document.querySelector(`#guide ${q}`)?.getBoundingClientRect()).map((r) => r && [r.top, r.bottom])');
+          if (balloon) assert.ok(balloon[1] <= field[0], `${where}: o balão cobre o campo`);
+        }
+        const next = await run('document.querySelector("#guide .row .main").textContent');
+        if (next === 'Entendi') break;
+        await click('#guide .row .main');
+      }
+      while (!(await run('Boolean(document.querySelector("#guide .list"))'))) await click('#guide .row button');
+    }
+    await click('#guide .row .main');
+    assert.ok(!(await run('document.getElementById("guide").open')));
+  };
+  await click('#help');
+  await named('ajuda');
+  await look('8d-ajuda');
+  await tutorial('8e-ajuda');
+  // O botão "voltar" fecha a ajuda sem mexer na aula.
+  await click('#help');
+  assert.equal(await run('window.dito.back()'), true);
+  assert.ok(!(await run('document.getElementById("guide").open')));
 
   // Por cima dos apps: liga pelos ajustes, e "Ler a tela" passa a ler de verdade.
   await click('#shortcut-card button');
@@ -554,6 +589,10 @@ try {
   await roomy('30-grande-apresentacao');
   await click('#gear');
   await roomy('31-grande-ajustes');
+  await click('#close-settings');
+  await click('#help');
+  await click('#guide .list button');
+  await roomy('31b-grande-ajuda');
   letters = 1;
 
   // Versão simples do Android: lê a tela e confere o chat pela captura; nada da Acessibilidade aparece.
@@ -609,6 +648,11 @@ try {
   await until('document.getElementById("reply").offsetHeight > 0');
   await run('window.arrive({ write: true })');
   await on('respond');
+
+  // Ajuda do Windows, na janela do computador.
+  await size(420, 640);
+  await run('import("./guide.js").then(({ guide }) => { document.getElementById("guide").remove(); guide("computador")(); })');
+  await tutorial('35-ajuda-pc');
 
   // Windows: marcar a área só com o teclado.
   await size(1280, 720);

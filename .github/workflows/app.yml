@@ -144,6 +144,6 @@ jobs:
           sha256sum papadito.apk > papadito.apk.sha256
           gh release create "$GITHUB_REF_NAME" papadito.apk papadito.apk.sha256 --repo "$GITHUB_REPOSITORY" --prerelease \
             --title "Papadito $GITHUB_REF_NAME (teste)" \
-            --notes "Versão de teste para Android 10 ou mais novo. Baixe **papadito.apk** no celular e abra. No primeiro uso, o app baixa o professor (2,6 GB) pelo Wi-Fi. Novidade: o Papadito fica por cima dos outros apps e lê o texto da tela, até dentro de fotos, quando você toca. O Android pede sua confirmação ao ligar. A partir da 0.4.0, o app tem nome e assinatura novos: quem usava o Dito instala o Papadito, baixa o professor de novo e depois apaga o Dito."
+            --notes "Versão de teste para Android 10 ou mais novo. Baixe **papadito.apk** no celular e abra. No primeiro uso, o app baixa o professor (2,6 GB) pelo Wi-Fi. Novidade: o botão **Ajuda** mostra, com desenhos, como ler um texto da tela, como escrever em inglês no chat e o que fazer se algo não funcionar. A partir da 0.4.0, o app tem nome e assinatura novos: quem usava o Dito instala o Papadito, baixa o professor de novo e depois apaga o Dito."
         env:
           GH_TOKEN: ${{ github.token }}

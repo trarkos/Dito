@@ -18,7 +18,7 @@
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
 </svg>
 <header>
-  <div class="top"><h1>Papadito</h1><button class="listen" aria-label="Ouvir em português" hidden><svg aria-hidden="true"><use href="#i-sound"/></svg>PT</button></div>
+  <div class="top"><h1>Papadito</h1><button id="help" hidden>Ajuda</button><button class="listen" aria-label="Ouvir em português" hidden><svg aria-hidden="true"><use href="#i-sound"/></svg>PT</button></div>
   <div class="scene" id="scene">
     <svg viewBox="0 0 200 190" aria-hidden="true">
       <g id="bird">
@@ -138,6 +138,7 @@
 </main>
 <script type="module">
 import { BASES, buildPrompt, compare, explained, follow, grammarFor, languageOf, marksFor, memoryWarning, parseAnswer, practiceOf, readable, readyAnswer, readyMade, wordsOf, writtenIn } from './core.js';
+import { guide } from './guide.js';
 import { PHRASES } from './phrases.js';
 // Até aqui a página fica vazia, para não aparecer desmontada enquanto abre.
 document.body.classList.remove('opening');
@@ -336,7 +337,7 @@ const drawIntro = () => {
   const last = state.part + 1 === app.intro.length;
   $('intro').querySelector('ul').replaceChildren(...app.intro[state.part].list.map((text) => node('li', text)));
   $('next').textContent = last ? 'Começar' : 'Continuar';
-  $('skip').hidden = last;
+  $('skip').textContent = last ? 'Ver como usar' : 'Pular';
 };
 const drawAsk = () => {
   for (const box of all('[data-tab]')) box.hidden = box.dataset.tab !== tab;
@@ -782,7 +783,11 @@ const seen = (now) => {
   }
 };
 const endIntro = () => { seen(true); go(fresh()); };
-$('skip').addEventListener('click', endIntro);
+$('skip').addEventListener('click', () => {
+  const last = state.part + 1 === app.intro.length;
+  endIntro();
+  if (last) $('help').click();
+});
 $('next').addEventListener('click', () => (state.part + 1 < app.intro.length ? go({ part: state.part + 1 }) : endIntro()));
 
 // Mantém a aula se a página for atualizada enquanto está aberta.
@@ -810,9 +815,14 @@ if (hot?.ready) hot.ready(boot);
 else boot(hot?.data);
 
 if (app) {
+  $('help').hidden = false;
+  const openGuide = guide(app.device);
+  const closeGuide = () => $('guide').close();
+  $('help').addEventListener('click', () => { hush(); openGuide(); });
   /** Texto que chegou de fora. Em inglês, a aula já começa. over: mostra por cima do app de origem. */
   app.open = (text, over) => {
     request?.abort();
+    closeGuide();
     const reads = languageOf(text) !== 'pt';
     const limit = reads ? LIMIT.read : LIMIT.write;
     const kept = text.slice(0, limit);
@@ -825,6 +835,7 @@ if (app) {
   /** Textos lidos da tela, para a pessoa escolher um. */
   app.pick = (lines) => {
     request?.abort();
+    closeGuide();
     go({ ...fresh(), outside: true, sheet: true, step: 'pick', lines: readable(lines) });
   };
   // A pessoa escreve direto no chat; o balão do celular pergunta aqui o que dizer.
@@ -883,6 +894,7 @@ if (app) {
   app.reveal = () => (chat && chat.misses >= 3 ? { state: 'clue', title: 'Escreva assim', text: chatPart(), show: true } : null);
   /** "Escrever", na arara ou na notificação: responde o que acabou de ser lido ou começa uma frase nova. */
   app.write = () => {
+    closeGuide();
     const { step, work, lesson } = state;
     if (step === 'learn' && !work && lesson.chunks.length && !lesson.replyParts.length) return go({ step: 'respond', word: null });
     if (step === 'respond' && !work) return;
@@ -904,6 +916,7 @@ if (app) {
   app.reset = () => { request?.abort(); go(fresh()); };
   /** Botão "voltar" do celular. false: sai do Papadito e volta para o app de antes. */
   app.back = () => {
+    if ($('guide').open) { closeGuide(); return true; }
     const { step, outside, lines, lesson } = state;
     const leaves = step === 'ask' || step === 'intro' || step === 'pick' || (outside && !lines && step === 'learn' && !lesson.replyParts.length);
     back();
