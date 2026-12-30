@@ -11,6 +11,7 @@
 
 <p align="center">
   <a href="#instalar"><b>Instalar</b></a> ·
+  <a href="#como-usar">Como usar</a> ·
   <a href="#o-que-ele-faz">O que ele faz</a> ·
   <a href="#seus-textos-são-só-seus">Privacidade</a> ·
   <a href="#perguntas-frequentes">Perguntas</a> ·
@@ -24,23 +25,43 @@ O professor roda dentro do seu celular ou computador. Não tem conta, mensalidad
 > [!NOTE]
 > O projeto está em **fase de teste**. O professor é uma inteligência artificial pequena, e ela erra. Confira antes de usar em algo importante.
 
-## Como funciona
+<p align="center">
+  <a href="../../releases/download/v0.9.0/papadito.apk"><b>⬇️ Baixar para Android</b></a> &nbsp;·&nbsp;
+  <a href="../../releases/download/pc-v0.7.0/Papadito-Instalador.exe"><b>⬇️ Baixar para Windows</b></a> &nbsp;·&nbsp;
+  <a href="https://trarkos.github.io/Papadito/">Conhecer no site</a>
+</p>
 
-**No celular**
+## Como funciona
 
 <p align="center">
   <img src=".github/imagens/passos.png" alt="Quatro telas do app: entender a mensagem em pedaços, dizer em português o que responder, escrever o que o Papadito dita e copiar a frase pronta." width="100%">
 </p>
 
-**Por cima do chat, no Android**
+## Como usar
+
+Dentro do app, o botão **Ajuda** mostra estes passos com desenhos.
+
+### No celular, sem sair da conversa
+
+Na primeira vez, abra **Ajustes**, toque em **Ligar com a arara** e aceite o que o Android pedir.
+
+**Para entender um texto**
 
 <p align="center">
-  <img src=".github/imagens/por-cima.png" alt="Três momentos de uma conversa com o balão do Papadito no alto. Ele dita a frase, avisa para olhar de novo a palavra lete e, depois da correção, diz que está certo." width="100%">
+  <img src=".github/imagens/ler.png" alt="Quatro passos: tocar na arara, tocar em Ler esta tela, escolher o texto marcado e ver a explicação em português." width="100%">
 </p>
 
-<p align="center"><sub>Telas do app em um celular virtual, com uma conversa inventada.</sub></p>
+**Para responder em inglês**
 
-**No computador**
+<p align="center">
+  <img src=".github/imagens/chat.png" alt="Quatro passos: dizer em português o que quer responder, ouvir e escrever na conversa, tocar em Conferir para ver qual palavra olhar e enviar a frase certa." width="100%">
+</p>
+
+<p align="center"><sub>Desenhos do passo a passo, com uma conversa inventada.</sub></p>
+
+### No computador
+
+Clique em **Marcar área**, arraste em volta do texto e confirme.
 
 <p align="center">
   <img src=".github/imagens/windows.gif" alt="Simulação animada do app de Windows. Uma conversa mostra a mensagem Can you come to my party on Saturday? A pessoa marca essa área da tela, lê a explicação em português, escreve o que quer responder, faz o ditado, corrige um erro e envia a frase pronta." width="100%">
@@ -52,7 +73,7 @@ O professor roda dentro do seu celular ou computador. Não tem conta, mensalidad
 
 | | 📱 Android | 💻 Windows |
 |---|---|---|
-| **Baixe** | `papadito.apk`, em [versões](../../releases) | `Papadito-Instalador.exe`, em [versões](../../releases) |
+| **Baixe** | [papadito.apk](../../releases/download/v0.9.0/papadito.apk) (45 MB) | [Papadito-Instalador.exe](../../releases/download/pc-v0.7.0/Papadito-Instalador.exe) (309 MB) |
 | **Precisa de** | Android 10 ou mais novo, de 64 bits | Windows 10 ou 11, de 64 bits |
 | **Memória** | De preferência, 8 GB ou mais | De preferência, 16 GB |
 | **Espaço livre** | Cerca de 3 GB | Cerca de 4 GB |
@@ -62,9 +83,12 @@ Baixe só por aqui. No primeiro uso, o app baixa o professor, **uma única vez (
 <details>
 <summary><b>Passo a passo no celular</b></summary>
 
-1. No celular, abra a página de [versões](../../releases) e baixe `papadito.apk`.
+1. No celular, baixe [papadito.apk](../../releases/download/v0.9.0/papadito.apk).
 2. Abra o arquivo e permita a instalação por esse navegador.
 3. No Papadito, toque em **Baixar pelo Wi-Fi**.
+4. Em **Ajustes**, toque em **Ligar com a arara**.
+
+Se o Google Play Protect bloquear, não desligue essa proteção: [conte o que apareceu](../../issues/new/choose).
 
 Para atualizar depois: **Ajustes → Procurar atualização**. Vindo da 0.4.0 ou da 0.5.0, instale a nova por cima.
 
@@ -74,7 +98,7 @@ Usava o Dito, o nome antigo? Instale o Papadito, baixe o professor e depois apag
 <details>
 <summary><b>Passo a passo no Windows</b></summary>
 
-1. Na página de [versões](../../releases), abra a mais recente "Papadito para Windows" e baixe `Papadito-Instalador.exe`.
+1. Baixe o [Papadito-Instalador.exe](../../releases/download/pc-v0.7.0/Papadito-Instalador.exe).
 2. Abra o arquivo. O instalador ainda não tem assinatura digital, então o Windows mostra um aviso. Continue só se você baixou daqui.
 3. No Papadito, clique em **Baixar**.
 
@@ -91,11 +115,11 @@ Não precisa de senha de administrador. Em um computador da empresa, peça autor
 - ⚡ **Traz frases prontas** para situações comuns, com busca.
 - ♿ **Pensado para mais gente:** lê a tela em português no botão **PT**, acompanha a letra grande do aparelho, tem nomes para leitores de tela e, no Windows, funciona só com o teclado. Ainda falta testar com quem usa leitor de tela no dia a dia: [conte o que falhar](../../issues/new/choose).
 
-**Para chamar o Papadito:**
+**Outros jeitos de chamar o Papadito:**
 
 | No celular | No computador |
 |---|---|
-| Toque na arara, que fica por cima dos outros apps, e escolha um texto da tela | Clique em **Marcar área** e arraste em volta do texto |
+| Com a arara ligada, use **Ler** e **Escrever** na notificação | Clique em **Escrever** ou **Frases**, na barra |
 | Selecione um texto em outro app e escolha **Papadito** | Copie um texto e clique em **Usar o que copiei** |
 | Compartilhe uma foto ou um texto com o **Papadito** | Use os atalhos do teclado, que dá para trocar nos ajustes |
 
@@ -156,6 +180,7 @@ Ainda não.
 | [`web/`](web) | Telas e lógica da aula, sem dependências |
 | [`android/`](android) | O app em Kotlin e o motor em C++, sobre o llama.cpp |
 | [`desktop/`](desktop) | O app de Windows em Electron, com o mesmo motor |
+| [`site/`](site) | O gerador da página do projeto e dos desenhos do passo a passo |
 | [`tests/`](tests) | Correção, telas, aulas reais e celular virtual |
 
 ```sh

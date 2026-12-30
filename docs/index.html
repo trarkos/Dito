@@ -53,6 +53,9 @@ h1{font-size:clamp(36px,5.4vw,60px);font-weight:800}
 .passos{list-style:none;padding:0;margin-top:36px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px}
 .passos img{display:block;width:100%;height:auto;border:6px solid #14204a;border-radius:24px;margin-top:16px}
 .passos p{color:var(--fraca);font-size:17px;line-height:1.45;margin-top:4px;min-height:4.4em}
+.chat h3{margin-top:44px}.chat h3+.passos{margin-top:16px}
+.junto{padding-top:0}
+h4{font-size:19px;font-weight:700;line-height:1.2}
 /* Simulação */
 .pc{background:light-dark(#e4eaff,#161d42)}
 .cena{margin-top:28px;border-radius:16px;overflow:hidden;background:#14204a;color:#fff}
@@ -90,11 +93,11 @@ footer p+p{margin-top:8px}
 <a class="pular" href="#conteudo">Ir para o conteúdo</a>
 <header class="topo">
   <div class="meio">
-    <nav aria-label="Partes da página"><strong>Papadito</strong><a href="#como">Como funciona</a><a href="#instalar">Instalar</a><a href="#perguntas">Perguntas</a><a href="https://github.com/trarkos/Papadito">Código</a></nav>
+    <nav aria-label="Partes da página"><strong>Papadito</strong><a href="#celular">No celular</a><a href="#computador">No computador</a><a href="#instalar">Instalar</a><a href="#perguntas">Perguntas</a><a href="https://github.com/trarkos/Papadito">Código</a></nav>
     <div class="fala">
       <h1>Aprenda inglês com as mensagens do seu dia</h1>
       <p>O Papadito explica em português, dita a resposta em inglês e corrige o que você escreve. É grátis e funciona sem internet.</p>
-      <div class="baixar"><a href="https://github.com/trarkos/Papadito/releases/download/v0.8.0/papadito.apk">Baixar para Android<small>45 MB, Android 10 ou mais novo</small></a><a href="https://github.com/trarkos/Papadito/releases/download/pc-v0.6.0/Papadito-Instalador.exe">Baixar para Windows<small>309 MB, Windows 10 ou 11</small></a></div>
+      <div class="baixar"><a href="https://github.com/trarkos/Papadito/releases/download/v0.9.0/papadito.apk">Baixar para Android<small>45 MB, Android 10 ou mais novo</small></a><a href="https://github.com/trarkos/Papadito/releases/download/pc-v0.7.0/Papadito-Instalador.exe">Baixar para Windows<small>309 MB, Windows 10 ou 11</small></a></div>
       <p class="aviso">Em fase de teste. No primeiro uso, o app baixa o professor (2,6 GB), uma única vez.</p>
     </div>
     <div class="arara" aria-hidden="true"><svg viewBox="0 0 200 190" aria-hidden="true">
@@ -126,7 +129,28 @@ footer p+p{margin-top:8px}
     </ol>
   </div>
 </section>
-<section class="pc">
+<section id="celular" class="chat">
+  <div class="meio">
+    <h2>No celular, sem sair da conversa</h2>
+    <p>Em Ajustes, toque em "Ligar com a arara" e aceite o que o Android pedir. Depois, ela ajuda por cima dos outros apps.</p>
+    <h3>Para entender um texto</h3>
+    <ol class="passos">
+      <li><h4>1. Toque na arara</h4><p>Ela fica por cima do app em que você está.</p><img src="img/ler-1.webp" width="814" height="1184" loading="lazy" alt=""></li>
+      <li><h4>2. Peça para ler</h4><p>Só nessa hora o Papadito olha a tela.</p><img src="img/ler-2.webp" width="814" height="1184" loading="lazy" alt=""></li>
+      <li><h4>3. Escolha o texto</h4><p>O inglês aparece marcado, até dentro de uma foto.</p><img src="img/ler-3.webp" width="814" height="1184" loading="lazy" alt=""></li>
+      <li><h4>4. Entenda</h4><p>O português fica embaixo de cada pedaço.</p><img src="img/ler-4.webp" width="814" height="1184" loading="lazy" alt=""></li>
+    </ol>
+    <h3>Para responder em inglês</h3>
+    <ol class="passos">
+      <li><h4>1. Diga em português</h4><p>Toque na arara, em "Escrever", e conte o que quer dizer.</p><img src="img/chat-1.webp" width="814" height="1184" loading="lazy" alt=""></li>
+      <li><h4>2. Ouça e escreva</h4><p>Um balão dita a frase, e você digita na própria conversa.</p><img src="img/chat-2.webp" width="814" height="1184" loading="lazy" alt=""></li>
+      <li><h4>3. Confira</h4><p>Ele diz qual palavra olhar de novo, sem mostrar a certa.</p><img src="img/chat-3.webp" width="814" height="1184" loading="lazy" alt=""></li>
+      <li><h4>4. Envie</h4><p>Quem envia é você. Ele não toca em nada na conversa.</p><img src="img/chat-4.webp" width="814" height="1184" loading="lazy" alt=""></li>
+    </ol>
+    <p class="nota">Desenhos do passo a passo, com uma conversa inventada. No app, toque em "Ajuda" para ver de novo.</p>
+  </div>
+</section>
+<section class="pc" id="computador">
   <div class="meio">
     <h2>No computador, marque e pergunte</h2>
     <p>Funciona com o texto de qualquer janela que você marcar.</p>
@@ -144,7 +168,7 @@ footer p+p{margin-top:8px}
       <li><h3>Corrige palavra por palavra</h3><p>O erro aparece sublinhado antes da frase certa. Assim, você tem a chance de acertar.</p></li>
       <li><h3>Ajuda do seu jeito</h3><p>Escolha o tom normal, com amigo ou formal. A resposta segue o que você quis dizer.</p></li>
       <li><h3>Frases prontas</h3><p>Atraso, reunião, conta, agradecimento: procure em português e treine em inglês.</p></li>
-      <li><h3>Por cima do seu app</h3><p>No Android, a arara lê um texto da tela ou dita a sua resposta enquanto você digita no chat. Ela só olha quando você toca.</p></li>
+      <li><h3>Treino sem som</h3><p>Está em público? Treine pela primeira letra e pelo tamanho de cada palavra.</p></li>
       <li><h3>Também confere o seu inglês</h3><p>Escreva uma frase e veja o que mudar, com a explicação em português.</p></li>
       <li><h3>Pensado para mais gente</h3><p>Tem letra grande, leitura em português e nomes para leitores de tela. No Windows, dá para usar só o teclado.</p></li>
     </ul>
@@ -155,7 +179,7 @@ footer p+p{margin-top:8px}
     <h2>Seus textos são só seus</h2>
     <ul class="lista">
       <li><h3>Nada sai do aparelho</h3><p>A inteligência artificial roda no seu celular ou computador. As mensagens não são enviadas nem guardadas.</p></li>
-      <li><h3>Só lê quando você pede</h3><p>No Windows, só a área que você marca. No Android, só o texto que você copia, seleciona ou compartilha.</p></li>
+      <li><h3>Só lê quando você pede</h3><p>No Windows, só a área que você marca. No Android, só o que você copia, seleciona ou compartilha, e a tela quando você toca em Ler ou Conferir.</p></li>
       <li><h3>Sem conta e sem anúncio</h3><p>Você instala e usa. Ninguém pede e-mail, cartão ou cadastro.</p></li>
       <li><h3>Código aberto</h3><p>Qualquer pessoa pode conferir como ele funciona no <a href="https://github.com/trarkos/Papadito">GitHub</a>.</p></li>
     </ul>
@@ -166,13 +190,23 @@ footer p+p{margin-top:8px}
     <h2>Instalar</h2>
     <div class="rola"><table>
       <tr><td></td><th scope="col">Android</th><th scope="col">Windows</th></tr>
-      <tr><th scope="row">Baixe</th><td><a href="https://github.com/trarkos/Papadito/releases/download/v0.8.0/papadito.apk">papadito.apk</a></td><td><a href="https://github.com/trarkos/Papadito/releases/download/pc-v0.6.0/Papadito-Instalador.exe">Papadito-Instalador.exe</a></td></tr>
+      <tr><th scope="row">Baixe</th><td><a href="https://github.com/trarkos/Papadito/releases/download/v0.9.0/papadito.apk">papadito.apk</a></td><td><a href="https://github.com/trarkos/Papadito/releases/download/pc-v0.7.0/Papadito-Instalador.exe">Papadito-Instalador.exe</a></td></tr>
       <tr><th scope="row">Precisa de</th><td>Android 10 ou mais novo, de 64 bits</td><td>Windows 10 ou 11, de 64 bits</td></tr>
       <tr><th scope="row">Memória</th><td>De preferência, 8 GB</td><td>De preferência, 16 GB</td></tr>
       <tr><th scope="row">Espaço livre</th><td>Cerca de 3 GB</td><td>Cerca de 4 GB</td></tr>
       <tr><th scope="row">Ao abrir o arquivo</th><td>Permita a instalação pelo navegador</td><td>O Windows mostra um aviso, porque o instalador ainda não tem assinatura digital</td></tr>
     </table></div>
     <p>Baixe só por aqui ou pela <a href="https://github.com/trarkos/Papadito/releases">página de versões</a>. Em um computador da empresa, peça autorização antes.</p>
+  </div>
+</section>
+<section id="ajuda" class="junto">
+  <div class="meio">
+    <h2>Se algo não funcionar</h2>
+    <details><summary>O Android não deixou instalar</summary><p>O Google Play Protect pode barrar apps baixados fora da loja. Não desligue essa proteção para instalar o Papadito. <a href="https://github.com/trarkos/Papadito/issues/new/choose">Conte o que apareceu</a>.</p></details>
+    <details><summary>A arara sumiu</summary><p>Alguns celulares a desligam ao bloquear a tela. Abra o Papadito e ligue de novo.</p></details>
+    <details><summary>Toco na arara e nada abre</summary><p>Use os botões "Ler" e "Escrever" da notificação. Em alguns celulares, é preciso permitir "Abrir novas janelas enquanto está em segundo plano".</p></details>
+    <details><summary>Ele não achou o texto em inglês</summary><p>Alguns apps, como os de banco, não deixam ler a tela. Se der, copie o texto e toque em "Usar o que copiei".</p></details>
+    <details><summary>A aula demora</summary><p>A primeira é a mais lenta. Fechar outros apps ajuda. Com pouca memória, o professor pode não abrir.</p></details>
   </div>
 </section>
 <section id="perguntas">
